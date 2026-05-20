@@ -1,14 +1,14 @@
 # Default owner
-* @YOUR_GITHUB_USERNAME
+* @damnmerced
 
 # Frontend
-/frontend/ @YOUR_GITHUB_USERNAME
+/frontend/ @damnmerced
 
 # Backend
-/backend/ @YOUR_GITHUB_USERNAME
+/backend/ @damnmerced
 
 # Documentation
-/docs/ @YOUR_GITHUB_USERNAME
+/docs/ @damnmerced
 
 # Infrastructure
-/infra/ @YOUR_GITHUB_USERNAME
+/infra/ @damnmerced

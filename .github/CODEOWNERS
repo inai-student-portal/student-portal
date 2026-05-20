@@ -1,0 +1,14 @@
+# Default owner
+* @YOUR_GITHUB_USERNAME
+
+# Frontend
+/frontend/ @YOUR_GITHUB_USERNAME
+
+# Backend
+/backend/ @YOUR_GITHUB_USERNAME
+
+# Documentation
+/docs/ @YOUR_GITHUB_USERNAME
+
+# Infrastructure
+/infra/ @YOUR_GITHUB_USERNAME

@@ -49,6 +49,62 @@ def get_my_clubs(
     return result
 
 
+@router.get("/slug/{slug}", response_model=ClubResponse)
+def get_club_by_slug(slug: str, db: Session = Depends(get_db)):
+    """
+    Get single club by slug
+    """
+    club = db.query(Club).filter(Club.slug == slug).first()
+    if not club:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Club not found"
+        )
+    return club
+
+
+@router.get("/{club_id}", response_model=ClubResponse)
+def get_club_by_id(club_id: int, db: Session = Depends(get_db)):
+    """
+    Get single club by ID
+    """
+    club = db.query(Club).filter(Club.id == club_id).first()
+    if not club:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Club not found"
+        )
+    return club
+
+
+@router.get("/my-clubs", response_model=List[ClubMembershipResponse])
+def get_my_clubs(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get current student's club memberships
+    """
+    memberships = db.query(ClubMembership).filter(
+        ClubMembership.user_id == current_user.id,
+        ClubMembership.status == "active"
+    ).all()
+
+    result = []
+    for membership in memberships:
+        club = db.query(Club).filter(Club.id == membership.club_id).first()
+        if club:
+            result.append({
+                "id": membership.id,
+                "club_id": club.id,
+                "club_name": club.name,
+                "status": membership.status,
+                "joined_at": membership.joined_at
+            })
+
+    return result
+
+
 @router.post("/join", response_model=ClubMembershipResponse)
 def join_club(
     join_data: JoinClubRequest,

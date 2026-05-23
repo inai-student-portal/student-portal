@@ -3,6 +3,7 @@
 import { PasswordInput, Button, SimpleGrid, Text, Stack, Group, Transition, Paper } from "@mantine/core";
 import { useState } from "react";
 import { IconCheck } from "@tabler/icons-react";
+import { authAPI } from "@/lib/api";
 
 export const ChangePassword = () => {
     const [currentPassword, setCurrentPassword] = useState("");
@@ -10,6 +11,7 @@ export const ChangePassword = () => {
     const [confirmPassword, setConfirmPassword] = useState("");
     const [errors, setErrors] = useState({ current: "", new: "", confirm: "" });
     const [success, setSuccess] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     const inputStyles = {
         label: { marginBottom: '6px', fontSize: '15px', fontWeight: 600, color: '#1A1A1A' },
@@ -62,14 +64,22 @@ export const ChangePassword = () => {
         return isValid;
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         setSuccess(false);
         if (validate()) {
-            setSuccess(true);
-            setCurrentPassword("");
-            setNewPassword("");
-            setConfirmPassword("");
-            setTimeout(() => setSuccess(false), 1500);
+            setLoading(true);
+            try {
+                await authAPI.changePassword(currentPassword, newPassword);
+                setSuccess(true);
+                setCurrentPassword("");
+                setNewPassword("");
+                setConfirmPassword("");
+                setTimeout(() => setSuccess(false), 3000);
+            } catch (error: any) {
+                setErrors({ ...errors, current: error.message || "Неверный текущий пароль" });
+            } finally {
+                setLoading(false);
+            }
         }
     };
 
@@ -156,6 +166,8 @@ export const ChangePassword = () => {
                     px={40}
                     style={{ backgroundColor: '#1DB4AD', height: '48px', fontSize: '16px' }}
                     onClick={handleSubmit}
+                    loading={loading}
+                    disabled={loading}
                 >
                     Изменить пароль
                 </Button>

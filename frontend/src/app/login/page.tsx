@@ -1,14 +1,17 @@
 "use client";
 
-import { TextInput, PasswordInput, Button, Stack } from "@mantine/core";
+import { TextInput, PasswordInput, Button, Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { authAPI } from "@/lib/api";
 
 
 export default function LoginPage() {
     const router = useRouter();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
     const inputStyles = {
         input: {
@@ -20,9 +23,28 @@ export default function LoginPage() {
         },
     };
 
-    const handleLogin = () => {
-        document.cookie = "auth_token=test_token; path=/";
-        router.push("/students/profile");
+    const handleLogin = async () => {
+        setError("");
+        setLoading(true);
+
+        try {
+            const response = await authAPI.login(email, password);
+            document.cookie = `auth_token=${response.access_token}; path=/`;
+
+            // Get user info to check role
+            const userInfo = await authAPI.getMe();
+
+            // Redirect based on role
+            if (userInfo.role === "admin") {
+                router.push("/admin");
+            } else {
+                router.push("/students/profile");
+            }
+        } catch (err: any) {
+            setError(err.message || "Неверный email или пароль");
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -60,17 +82,29 @@ export default function LoginPage() {
                 </Stack>
 
                 <Stack gap="md">
+                    {error && (
+                        <Text c="red" size="sm" ta="center">
+                            {error}
+                        </Text>
+                    )}
                     <TextInput
                         placeholder="E-mail"
                         value={email}
                         onChange={(e) => setEmail(e.currentTarget.value)}
                         styles={inputStyles}
+                        disabled={loading}
                     />
                     <PasswordInput
                         placeholder="Пароль"
                         value={password}
                         onChange={(e) => setPassword(e.currentTarget.value)}
                         styles={{ input: inputStyles.input }}
+                        disabled={loading}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !loading) {
+                                handleLogin();
+                            }
+                        }}
                     />
                     <Button
                         fullWidth
@@ -83,6 +117,7 @@ export default function LoginPage() {
                             fontWeight: 600,
                         }}
                         onClick={handleLogin}
+                        loading={loading}
                     >
                         Войти
                     </Button>

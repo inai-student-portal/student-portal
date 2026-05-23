@@ -8,6 +8,7 @@ import { notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
 
 import { clubsData, groupOptions, clubOptions } from '../../../../data/clubData';
+import { clubsAPI } from '@/lib/api';
 import { getProfileState, joinClub, leaveClub, PROFILE_EVENT, type ProfileState } from '../../../../data/profileStore';
 
 const validateContact = (value: string): boolean => {
@@ -19,30 +20,57 @@ const validateContact = (value: string): boolean => {
 export default function ClubDetailsPage() {
   const params = useParams();
   const currentId = params?.id as string;
-  const club = (clubsData as any)[currentId];
 
-  const [profileState, setProfileState] = useState<ProfileState>(getProfileState());
+  const [club, setClub] = useState<any>(null);
+  const [myClubs, setMyClubs] = useState<any[]>([]);
+  const [loadingClubs, setLoadingClubs] = useState(true);
+  const [loadingClub, setLoadingClub] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
     group: '',
     contact: '',
-    directions: club ? [club.title] : [],
+    directions: [] as string[],
   });
   const [errors, setErrors] = useState({ name: false, group: false, contact: false, directions: false });
   const [isSuccess, setIsSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    setProfileState(getProfileState());
-    const handleUpdate = (e: Event) => {
-      setProfileState((e as CustomEvent<ProfileState>).detail);
-    };
-    window.addEventListener(PROFILE_EVENT, handleUpdate);
-    return () => window.removeEventListener(PROFILE_EVENT, handleUpdate);
-  }, []);
+    loadClubData();
+    loadMyClubs();
+  }, [currentId]);
+
+  const loadClubData = async () => {
+    try {
+      const clubData = await clubsAPI.getClubBySlug(currentId);
+      setClub(clubData);
+      setFormData(prev => ({ ...prev, directions: [clubData.name] }));
+    } catch (error) {
+      console.error("Failed to load club:", error);
+    } finally {
+      setLoadingClub(false);
+    }
+  };
+
+  const loadMyClubs = async () => {
+    try {
+      const clubs = await clubsAPI.getMyClubs();
+      setMyClubs(clubs);
+    } catch (error) {
+      console.error("Failed to load clubs:", error);
+    } finally {
+      setLoadingClubs(false);
+    }
+  };
+
+  if (loadingClub) {
+    return <Container size="lg" py={80}>Loading...</Container>;
+  }
 
   if (!club) return notFound();
 
-  const isAlreadyInThisClub = profileState.clubs.includes(club.title);
+  // Check if user is already in this club by matching club name
+  const isAlreadyInThisClub = myClubs.some(c => c.club_name === club.name);
 
   const handleContactChange = (value: string) => {
     // Если начинается с @ — это Telegram username, не трогаем
@@ -63,7 +91,7 @@ export default function ClubDetailsPage() {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const newErrors = {
       name: formData.name.trim() === '',
       group: formData.group === '',
@@ -73,15 +101,35 @@ export default function ClubDetailsPage() {
     setErrors(newErrors);
 
     if (!Object.values(newErrors).includes(true)) {
-      // Записываем все выбранные направления в store
-      formData.directions.forEach(dir => joinClub(dir));
-      setIsSuccess(true);
+      setSubmitting(true);
+      try {
+        await clubsAPI.joinClub(club.id);
+        await loadMyClubs();
+        setIsSuccess(true);
+      } catch (error: any) {
+        console.error("Failed to join club:", error);
+        alert(error.message || "Не удалось вступить в клуб");
+      } finally {
+        setSubmitting(false);
+      }
     }
   };
 
-  const handleLeave = () => {
-    leaveClub(club.title);
-    setIsSuccess(false);
+  const handleLeave = async () => {
+    setSubmitting(true);
+    try {
+      const clubToLeave = myClubs.find(c => c.club_name === club.name);
+      if (clubToLeave) {
+        await clubsAPI.leaveClub(clubToLeave.club_id);
+        await loadMyClubs();
+        setIsSuccess(false);
+      }
+    } catch (error: any) {
+      console.error("Failed to leave club:", error);
+      alert(error.message || "Не удалось покинуть клуб");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputStyles = (isError: boolean) => ({
@@ -118,7 +166,7 @@ export default function ClubDetailsPage() {
           {/* Заголовок */}
           <Box style={{ position: 'relative', display: 'inline-block', marginBottom: '60px' }}>
             <Title order={1} c="#1A235E" style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase', position: 'relative', zIndex: 2 }}>
-              {club.title}
+              {club.name}
             </Title>
             <Box style={{ position: 'absolute', bottom: '4px', left: 0, right: '-10px', height: '14px', backgroundColor: '#FFD700', opacity: 0.6, zIndex: 1 }} />
           </Box>
@@ -126,7 +174,7 @@ export default function ClubDetailsPage() {
           {/* Основные направления */}
           <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>Основные направления деятельности</Title>
           <List spacing="sm" size="md" c="#495057" mb={60} style={{ paddingLeft: '20px' }}>
-            {club.activities.map((act: string, idx: number) => <List.Item key={idx}>{act}</List.Item>)}
+            {club.activities?.map((act: string, idx: number) => <List.Item key={idx}>{act}</List.Item>)}
           </List>
 
           {/* Почему стоит вступить */}
@@ -139,7 +187,7 @@ export default function ClubDetailsPage() {
             </Grid.Col>
             <Grid.Col span={{ base: 12, md: 5 }}>
               <Box style={{ position: 'relative', width: '100%', height: '250px' }}>
-                <Image src={club.image} alt="Club image" fill style={{ objectFit: 'contain' }} unoptimized />
+                <Image src={club.image_url} alt="Club image" fill style={{ objectFit: 'contain' }} unoptimized />
               </Box>
             </Grid.Col>
           </Grid>
@@ -147,7 +195,7 @@ export default function ClubDetailsPage() {
           {/* Что это дает */}
           <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>Что это дает студенту?</Title>
           <List spacing="sm" size="md" c="#495057" mb={80} style={{ paddingLeft: '20px' }}>
-            {club.benefits.map((ben: string, idx: number) => <List.Item key={idx}>{ben}</List.Item>)}
+            {club.benefits?.map((ben: string, idx: number) => <List.Item key={idx}>{ben}</List.Item>)}
           </List>
 
           {/* Карточка лидера */}
@@ -158,13 +206,13 @@ export default function ClubDetailsPage() {
           }}>
             <Box style={{ position: 'relative', width: '120px', height: '140px', backgroundColor: '#1A235E', borderRadius: '12px' }}>
               <Box style={{ position: 'absolute', top: 0, left: '15px', right: 0, bottom: 0, overflow: 'hidden', borderRadius: '0 12px 12px 0' }}>
-                <Image src={club.leader.image} alt={club.leader.name} fill style={{ objectFit: 'cover' }} unoptimized />
+                <Image src={club.leader_image} alt={club.leader_name} fill style={{ objectFit: 'cover' }} unoptimized />
               </Box>
             </Box>
             <Box flex={1}>
-              <Title order={3} style={{ fontSize: '22px' }} c="#1A235E" mb={8}>{club.leader.name}</Title>
-              <Text c="dimmed" fz="13px" mb={12} lh={1.4}>{club.leader.role}</Text>
-              <Text c="dimmed" fz="13px">{club.leader.email}</Text>
+              <Title order={3} style={{ fontSize: '22px' }} c="#1A235E" mb={8}>{club.leader_name}</Title>
+              <Text c="dimmed" fz="13px" mb={12} lh={1.4}>{club.leader_role}</Text>
+              <Text c="dimmed" fz="13px">{club.leader_email}</Text>
             </Box>
           </Box>
 
@@ -256,14 +304,16 @@ export default function ClubDetailsPage() {
                           Перейти в профиль
                         </Button>
                         <Button radius="xl" size="md" variant="outline" color="red"
-                                style={{ padding: '0 32px', height: 48 }} onClick={handleLeave}>
+                                style={{ padding: '0 32px', height: 48 }} onClick={handleLeave}
+                                loading={submitting} disabled={submitting}>
                           Покинуть клуб
                         </Button>
                       </Group>
                     </Box>
                 ) : (
                     <Button fullWidth size="lg" radius="xl" color="#FFD700" c="#212529"
-                            style={{ height: '54px' }} onClick={handleSubmit}>
+                            style={{ height: '54px' }} onClick={handleSubmit}
+                            loading={submitting} disabled={submitting}>
                       Отправить заявку
                     </Button>
                 )}

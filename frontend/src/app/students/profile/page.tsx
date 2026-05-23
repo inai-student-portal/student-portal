@@ -8,9 +8,8 @@ import { ChangePassword } from "../../../components/profile/ChangePassword";
 import { ProfileActions } from "../../../components/profile/ProfileActions";
 import { ClubApplicationForm } from "../../../components/profile/ClubApplicationForm";
 import { ResumeForm } from "../../../components/profile/ResumeForm";
-import { student } from "../../../data/ProfileStudent";
+import { profileAPI, clubsAPI } from "@/lib/api";
 import {
-    getProfileState,
     setResumeStatus,
     PROFILE_EVENT,
     type ProfileState,
@@ -20,18 +19,35 @@ type ActiveView = "profile" | "club" | "resume";
 
 export default function ProfilePage() {
     const [activeView, setActiveView] = useState<ActiveView>("profile");
-    const [profileState, setProfileState] = useState<ProfileState>(getProfileState());
+    const [profileData, setProfileData] = useState<any>(null);
+    const [myClubs, setMyClubs] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        setProfileState(getProfileState());
-        const handleUpdate = (e: Event) => {
-            setProfileState((e as CustomEvent<ProfileState>).detail);
-        };
-        window.addEventListener(PROFILE_EVENT, handleUpdate);
-        return () => window.removeEventListener(PROFILE_EVENT, handleUpdate);
+        loadProfileData();
     }, []);
 
+    const loadProfileData = async () => {
+        try {
+            const [profile, clubs] = await Promise.all([
+                profileAPI.getProfile(),
+                clubsAPI.getMyClubs()
+            ]);
+            setProfileData(profile);
+            setMyClubs(clubs);
+        } catch (error: any) {
+            console.error("Failed to load profile:", error);
+            // If unauthorized, redirect to login
+            if (error.message && (error.message.includes('401') || error.message.includes('Unauthorized'))) {
+                window.location.href = '/login';
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const handleClubSubmit = (clubName: string) => {
+        loadProfileData();
         setActiveView("profile");
     };
 
@@ -40,9 +56,13 @@ export default function ProfilePage() {
         setActiveView("profile");
     };
 
+    if (loading || !profileData) {
+        return <Container size="xl" py="xl">Loading...</Container>;
+    }
+
     // Формируем строку клубов для ProfileInfo
-    const organizationsText = profileState.clubs.length > 0
-        ? profileState.clubs.join(", ")
+    const organizationsText = myClubs.length > 0
+        ? myClubs.map(c => c.club_name).join(", ")
         : null;
 
     const renderRightBlock = () => {
@@ -100,7 +120,13 @@ export default function ProfilePage() {
                     <Tabs.Tab value="change_password">Изменить пароль</Tabs.Tab>
                 </Tabs.List>
                 <Tabs.Panel value="personal_data">
-                    <ProfileInfo {...student} organizations={organizationsText} />
+                    <ProfileInfo
+                        fullName={profileData.full_name}
+                        course={profileData.course || ""}
+                        group={profileData.group || ""}
+                        direction={profileData.direction || ""}
+                        organizations={organizationsText}
+                    />
                 </Tabs.Panel>
                 <Tabs.Panel value="change_password">
                     <ChangePassword />
@@ -115,18 +141,19 @@ export default function ProfilePage() {
                 <Grid.Col span={{ base: 12, md: 3.5 }}>
                     <Grid gutter="md">
                         <Grid.Col span={12}>
-                            <ProfileCard name={student.shortName} role={student.role} />
+                            <ProfileCard
+                                name={profileData.short_name || profileData.full_name}
+                                role={profileData.role === "student" ? "Студент" : profileData.role}
+                            />
                         </Grid.Col>
                         <Grid.Col span={12}>
                             <ProfileActions
-                                resumeStatus={profileState.resumeStatus}
-                                clubStatus={profileState.clubs.length > 0 ? "member" : "none"}
+                                resumeStatus={"none"}
+                                clubStatus={myClubs.length > 0 ? "member" : "none"}
                                 onAddResume={() => setActiveView("resume")}
                                 onJoinClub={() => setActiveView("club")}
                                 onLeaveClub={() => {
-                                    import("../../../data/profileStore").then(m => {
-                                        profileState.clubs.forEach(c => m.leaveClub(c));
-                                    });
+                                    // Handle leave club
                                 }}
                                 onEditResume={() => setActiveView("resume")}
                                 onRevokeResume={() => setResumeStatus("none")}

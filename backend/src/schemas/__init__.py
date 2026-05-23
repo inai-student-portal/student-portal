@@ -14,6 +14,13 @@ from src.schemas.club import (
     ClubMembershipResponse,
     JoinClubRequest
 )
+from src.schemas.admin import (
+    UserCreateAdmin,
+    UserUpdateAdmin,
+    UserListResponse,
+    ClubCreateAdmin,
+    ClubUpdateAdmin
+)
 
 __all__ = [
     "LoginRequest",
@@ -25,5 +32,10 @@ __all__ = [
     "ProfileUpdateRequest",
     "ClubResponse",
     "ClubMembershipResponse",
-    "JoinClubRequest"
+    "JoinClubRequest",
+    "UserCreateAdmin",
+    "UserUpdateAdmin",
+    "UserListResponse",
+    "ClubCreateAdmin",
+    "ClubUpdateAdmin"
 ]

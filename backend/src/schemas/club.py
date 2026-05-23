@@ -1,13 +1,22 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
 
 class ClubResponse(BaseModel):
     id: int
     name: str
+    slug: Optional[str] = None
     description: Optional[str] = None
     category: Optional[str] = None
+    activities: Optional[List[str]] = None
+    quote: Optional[str] = None
+    image_url: Optional[str] = None
+    benefits: Optional[List[str]] = None
+    leader_name: Optional[str] = None
+    leader_role: Optional[str] = None
+    leader_email: Optional[str] = None
+    leader_image: Optional[str] = None
     is_active: bool
     created_at: datetime
 

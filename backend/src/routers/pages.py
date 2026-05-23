@@ -1,0 +1,208 @@
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.orm import Session
+from typing import List, Optional
+from datetime import datetime
+from src.config.database import get_db
+from src.models.user import User
+from src.models.page import Page
+from src.schemas.page import PageCreate, PageUpdate, PageResponse, PageListItem
+from src.utils.dependencies import get_current_user
+
+router = APIRouter(prefix="/api/admin/pages", tags=["Pages"])
+
+
+def require_admin(current_user: User = Depends(get_current_user)):
+    """
+    Dependency to check if user is admin
+    """
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+    return current_user
+
+
+def generate_slug(title: str) -> str:
+    """
+    Generate URL-friendly slug from title
+    """
+    import re
+    slug = title.lower()
+    slug = re.sub(r'[^\w\s-]', '', slug)
+    slug = re.sub(r'[-\s]+', '-', slug)
+    return slug.strip('-')
+
+
+@router.get("", response_model=List[PageListItem])
+def list_pages(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=100),
+    is_published: Optional[bool] = None,
+    template_type: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    List all pages with filtering (admin only)
+    """
+    query = db.query(Page).filter(Page.is_active == True)
+
+    # Filter by published status
+    if is_published is not None:
+        query = query.filter(Page.is_published == is_published)
+
+    # Filter by template type
+    if template_type:
+        query = query.filter(Page.template_type == template_type)
+
+    # Order by created date
+    query = query.order_by(Page.created_at.desc())
+
+    # Pagination
+    pages = query.offset(skip).limit(limit).all()
+
+    return pages
+
+
+@router.get("/{page_id}", response_model=PageResponse)
+def get_page(
+    page_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Get single page by ID (admin only)
+    """
+    page = db.query(Page).filter(Page.id == page_id, Page.is_active == True).first()
+    if not page:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Page not found"
+        )
+    return page
+
+
+@router.post("", response_model=PageResponse, status_code=status.HTTP_201_CREATED)
+def create_page(
+    page_data: PageCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Create new page (admin only)
+    """
+    # Check if slug already exists
+    existing_page = db.query(Page).filter(Page.slug == page_data.slug).first()
+    if existing_page:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Page with this slug already exists"
+        )
+
+    # Auto-generate slug if not provided or empty
+    slug = page_data.slug if page_data.slug else generate_slug(page_data.title)
+
+    # Create new page
+    new_page = Page(
+        title=page_data.title,
+        slug=slug,
+        content=page_data.content,
+        template_type=page_data.template_type,
+        meta_title=page_data.meta_title,
+        meta_description=page_data.meta_description,
+        meta_keywords=page_data.meta_keywords,
+        is_published=page_data.is_published,
+        author_id=current_user.id
+    )
+
+    db.add(new_page)
+    db.commit()
+    db.refresh(new_page)
+
+    return new_page
+
+
+@router.put("/{page_id}", response_model=PageResponse)
+def update_page(
+    page_id: int,
+    page_data: PageUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Update page (admin only)
+    """
+    page = db.query(Page).filter(Page.id == page_id, Page.is_active == True).first()
+    if not page:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Page not found"
+        )
+
+    # Update only provided fields
+    update_data = page_data.model_dump(exclude_unset=True)
+
+    # Check if slug is being changed and if it's already taken
+    if "slug" in update_data and update_data["slug"] != page.slug:
+        existing_page = db.query(Page).filter(Page.slug == update_data["slug"]).first()
+        if existing_page:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Page with this slug already exists"
+            )
+
+    for field, value in update_data.items():
+        setattr(page, field, value)
+
+    page.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(page)
+
+    return page
+
+
+@router.delete("/{page_id}")
+def delete_page(
+    page_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Delete (soft delete) page (admin only)
+    """
+    page = db.query(Page).filter(Page.id == page_id, Page.is_active == True).first()
+    if not page:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Page not found"
+        )
+
+    # Soft delete
+    page.is_active = False
+    db.commit()
+
+    return {"message": "Page deleted successfully"}
+
+
+@router.get("/slug/{slug}", response_model=PageResponse)
+def get_page_by_slug(
+    slug: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Get page by slug (public endpoint for frontend)
+    """
+    page = db.query(Page).filter(
+        Page.slug == slug,
+        Page.is_active == True,
+        Page.is_published == True
+    ).first()
+
+    if not page:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Page not found"
+        )
+
+    return page

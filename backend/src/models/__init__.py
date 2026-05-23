@@ -1,5 +1,9 @@
 from src.models.user import User
 from src.models.club import Club
 from src.models.club_membership import ClubMembership
+from src.models.news import News
+from src.models.event import Event
+from src.models.page import Page
+from src.models.setting import Setting
 
-__all__ = ["User", "Club", "ClubMembership"]
+__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting"]

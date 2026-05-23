@@ -1,0 +1,235 @@
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from sqlalchemy.orm import Session
+from typing import Optional
+import os
+import uuid
+import shutil
+from pathlib import Path
+from src.config.database import get_db
+from src.models.user import User
+from src.schemas.upload import UploadResponse, DeleteFileRequest
+from src.utils.dependencies import get_current_user
+
+router = APIRouter(prefix="/api/admin/upload", tags=["Upload"])
+
+# Upload directory configuration
+UPLOAD_DIR = Path("uploads")
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+
+
+def require_admin(current_user: User = Depends(get_current_user)):
+    """
+    Dependency to check if user is admin
+    """
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+    return current_user
+
+
+def validate_image(file: UploadFile) -> None:
+    """
+    Validate uploaded image file
+    """
+    # Check file extension
+    file_ext = Path(file.filename).suffix.lower()
+    if file_ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid file type. Allowed: {', '.join(ALLOWED_EXTENSIONS)}"
+        )
+
+    # Check content type
+    if not file.content_type.startswith("image/"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File must be an image"
+        )
+
+
+def generate_unique_filename(original_filename: str) -> str:
+    """
+    Generate unique filename to avoid collisions
+    """
+    file_ext = Path(original_filename).suffix.lower()
+    unique_id = uuid.uuid4().hex[:12]
+    return f"{unique_id}{file_ext}"
+
+
+@router.post("/news", response_model=UploadResponse)
+async def upload_news_image(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Upload image for news (admin only)
+    """
+    # Validate file
+    validate_image(file)
+
+    # Check file size
+    file.file.seek(0, 2)  # Seek to end
+    file_size = file.file.tell()
+    file.file.seek(0)  # Reset to beginning
+
+    if file_size > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size: {MAX_FILE_SIZE / 1024 / 1024}MB"
+        )
+
+    # Generate unique filename
+    filename = generate_unique_filename(file.filename)
+    file_path = UPLOAD_DIR / "news" / filename
+
+    # Save file
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save file: {str(e)}"
+        )
+
+    # Return response
+    return UploadResponse(
+        filename=filename,
+        url=f"/uploads/news/{filename}",
+        size=file_size,
+        content_type=file.content_type
+    )
+
+
+@router.post("/events", response_model=UploadResponse)
+async def upload_event_image(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Upload image for events (admin only)
+    """
+    # Validate file
+    validate_image(file)
+
+    # Check file size
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+
+    if file_size > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size: {MAX_FILE_SIZE / 1024 / 1024}MB"
+        )
+
+    # Generate unique filename
+    filename = generate_unique_filename(file.filename)
+    file_path = UPLOAD_DIR / "events" / filename
+
+    # Save file
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save file: {str(e)}"
+        )
+
+    # Return response
+    return UploadResponse(
+        filename=filename,
+        url=f"/uploads/events/{filename}",
+        size=file_size,
+        content_type=file.content_type
+    )
+
+
+@router.post("/clubs", response_model=UploadResponse)
+async def upload_club_image(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Upload image for clubs (admin only)
+    """
+    # Validate file
+    validate_image(file)
+
+    # Check file size
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+
+    if file_size > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size: {MAX_FILE_SIZE / 1024 / 1024}MB"
+        )
+
+    # Generate unique filename
+    filename = generate_unique_filename(file.filename)
+    file_path = UPLOAD_DIR / "clubs" / filename
+
+    # Save file
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save file: {str(e)}"
+        )
+
+    # Return response
+    return UploadResponse(
+        filename=filename,
+        url=f"/uploads/clubs/{filename}",
+        size=file_size,
+        content_type=file.content_type
+    )
+
+
+@router.delete("/file")
+async def delete_file(
+    request: DeleteFileRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Delete uploaded file (admin only)
+    """
+    # Validate path (security check)
+    if ".." in request.file_path or request.file_path.startswith("/"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid file path"
+        )
+
+    # Construct full path
+    file_path = Path(request.file_path.lstrip("/"))
+
+    # Check if file exists
+    if not file_path.exists():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="File not found"
+        )
+
+    # Delete file
+    try:
+        os.remove(file_path)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete file: {str(e)}"
+        )
+
+    return {"message": "File deleted successfully"}

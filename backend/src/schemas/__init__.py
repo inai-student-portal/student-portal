@@ -21,6 +21,39 @@ from src.schemas.admin import (
     ClubCreateAdmin,
     ClubUpdateAdmin
 )
+from src.schemas.news import (
+    NewsCreate,
+    NewsUpdate,
+    NewsResponse,
+    NewsListItem
+)
+from src.schemas.event import (
+    EventCreate,
+    EventUpdate,
+    EventResponse,
+    EventListItem
+)
+from src.schemas.dashboard import (
+    DashboardStats,
+    ActivityItem,
+    MessagePreview
+)
+from src.schemas.upload import (
+    UploadResponse,
+    DeleteFileRequest
+)
+from src.schemas.page import (
+    PageCreate,
+    PageUpdate,
+    PageResponse,
+    PageListItem
+)
+from src.schemas.setting import (
+    SettingCreate,
+    SettingUpdate,
+    SettingResponse,
+    SettingsBulkUpdate
+)
 
 __all__ = [
     "LoginRequest",
@@ -37,5 +70,26 @@ __all__ = [
     "UserUpdateAdmin",
     "UserListResponse",
     "ClubCreateAdmin",
-    "ClubUpdateAdmin"
+    "ClubUpdateAdmin",
+    "NewsCreate",
+    "NewsUpdate",
+    "NewsResponse",
+    "NewsListItem",
+    "EventCreate",
+    "EventUpdate",
+    "EventResponse",
+    "EventListItem",
+    "DashboardStats",
+    "ActivityItem",
+    "MessagePreview",
+    "UploadResponse",
+    "DeleteFileRequest",
+    "PageCreate",
+    "PageUpdate",
+    "PageResponse",
+    "PageListItem",
+    "SettingCreate",
+    "SettingUpdate",
+    "SettingResponse",
+    "SettingsBulkUpdate"
 ]

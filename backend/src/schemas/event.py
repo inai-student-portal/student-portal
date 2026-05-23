@@ -1,0 +1,76 @@
+from pydantic import BaseModel, Field
+from typing import Optional, List
+from datetime import datetime, date
+
+
+class EventBase(BaseModel):
+    title: str = Field(..., min_length=1, max_length=500)
+    slug: str = Field(..., min_length=1, max_length=200)
+    excerpt: Optional[str] = None
+    content: str = Field(..., min_length=1)
+    category: Optional[str] = None
+    tags: Optional[List[str]] = None
+    status: str = Field(default="draft", pattern="^(draft|published|archived)$")
+    event_date: Optional[date] = None
+    event_time: Optional[str] = None
+    location: Optional[str] = None
+    organizer: Optional[str] = None
+    cover_image: Optional[str] = None
+    is_featured: bool = False
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
+
+
+class EventCreate(EventBase):
+    """Schema for creating event"""
+    pass
+
+
+class EventUpdate(BaseModel):
+    """Schema for updating event - all fields optional"""
+    title: Optional[str] = Field(None, min_length=1, max_length=500)
+    slug: Optional[str] = Field(None, min_length=1, max_length=200)
+    excerpt: Optional[str] = None
+    content: Optional[str] = Field(None, min_length=1)
+    category: Optional[str] = None
+    tags: Optional[List[str]] = None
+    status: Optional[str] = Field(None, pattern="^(draft|published|archived)$")
+    event_date: Optional[date] = None
+    event_time: Optional[str] = None
+    location: Optional[str] = None
+    organizer: Optional[str] = None
+    cover_image: Optional[str] = None
+    is_featured: Optional[bool] = None
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
+
+
+class EventResponse(EventBase):
+    """Schema for event response"""
+    id: int
+    views: int
+    author_id: Optional[int]
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class EventListItem(BaseModel):
+    """Schema for event list item (simplified)"""
+    id: int
+    title: str
+    category: Optional[str]
+    status: str
+    event_date: Optional[date]
+    event_time: Optional[str]
+    location: Optional[str]
+    is_featured: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

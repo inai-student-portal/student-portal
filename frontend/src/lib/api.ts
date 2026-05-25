@@ -221,3 +221,285 @@ export const adminAPI = {
     });
   },
 };
+
+// ==================== NEWS API ====================
+
+export const newsAPI = {
+  async getAll(params?: {
+    status?: 'draft' | 'published' | 'archived';
+    category?: string;
+    search?: string;
+    skip?: number;
+    limit?: number;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.status) query.append('status', params.status);
+    if (params?.category) query.append('category', params.category);
+    if (params?.search) query.append('search', params.search);
+    if (params?.skip) query.append('skip', params.skip.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+
+    return fetchWithAuth(`/api/admin/news?${query.toString()}`);
+  },
+
+  async getById(id: number) {
+    return fetchWithAuth(`/api/admin/news/${id}`);
+  },
+
+  async create(data: any) {
+    return fetchWithAuth('/api/admin/news', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: any) {
+    return fetchWithAuth(`/api/admin/news/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number) {
+    return fetchWithAuth(`/api/admin/news/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getPublicList(params?: { skip?: number; limit?: number; category?: string }) {
+    const query = new URLSearchParams();
+    if (params?.skip) query.append('skip', params.skip.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+    if (params?.category) query.append('category', params.category);
+
+    return fetch(`${API_BASE_URL}/api/admin/news/public/list?${query.toString()}`).then(r => r.json());
+  },
+};
+
+// ==================== EVENTS API ====================
+
+export const eventsAPI = {
+  async getAll(params?: {
+    status?: 'draft' | 'published' | 'archived';
+    category?: string;
+    search?: string;
+    skip?: number;
+    limit?: number;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.status) query.append('status', params.status);
+    if (params?.category) query.append('category', params.category);
+    if (params?.search) query.append('search', params.search);
+    if (params?.skip) query.append('skip', params.skip.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+
+    return fetchWithAuth(`/api/admin/events?${query.toString()}`);
+  },
+
+  async getById(id: number) {
+    return fetchWithAuth(`/api/admin/events/${id}`);
+  },
+
+  async create(data: any) {
+    return fetchWithAuth('/api/admin/events', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: any) {
+    return fetchWithAuth(`/api/admin/events/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number) {
+    return fetchWithAuth(`/api/admin/events/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+// ==================== DASHBOARD API ====================
+
+export const dashboardAPI = {
+  async getStats() {
+    return fetchWithAuth('/api/admin/dashboard/stats');
+  },
+
+  async getActivity(limit = 10) {
+    return fetchWithAuth(`/api/admin/dashboard/activity?limit=${limit}`);
+  },
+
+  async getMessages(limit = 5) {
+    return fetchWithAuth(`/api/admin/dashboard/messages?limit=${limit}`);
+  },
+};
+
+// ==================== UPLOAD API ====================
+
+export const uploadAPI = {
+  async uploadNewsImage(file: File) {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/upload/news`, {
+      method: 'POST',
+      headers: {
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+      throw new Error(error.detail || 'Upload failed');
+    }
+
+    return response.json();
+  },
+
+  async uploadEventImage(file: File) {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/upload/events`, {
+      method: 'POST',
+      headers: {
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+      throw new Error(error.detail || 'Upload failed');
+    }
+
+    return response.json();
+  },
+
+  async uploadClubImage(file: File) {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/upload/clubs`, {
+      method: 'POST',
+      headers: {
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+      throw new Error(error.detail || 'Upload failed');
+    }
+
+    return response.json();
+  },
+
+  async deleteFile(filePath: string) {
+    return fetchWithAuth('/api/admin/upload/file', {
+      method: 'DELETE',
+      body: JSON.stringify({ file_path: filePath }),
+    });
+  },
+};
+
+// ==================== PAGES API ====================
+
+export const pagesAPI = {
+  async getAll(params?: {
+    is_published?: boolean;
+    template_type?: string;
+    skip?: number;
+    limit?: number;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.is_published !== undefined) query.append('is_published', params.is_published.toString());
+    if (params?.template_type) query.append('template_type', params.template_type);
+    if (params?.skip) query.append('skip', params.skip.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+
+    return fetchWithAuth(`/api/admin/pages?${query.toString()}`);
+  },
+
+  async getById(id: number) {
+    return fetchWithAuth(`/api/admin/pages/${id}`);
+  },
+
+  async create(data: any) {
+    return fetchWithAuth('/api/admin/pages', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: any) {
+    return fetchWithAuth(`/api/admin/pages/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number) {
+    return fetchWithAuth(`/api/admin/pages/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+// ==================== SETTINGS API ====================
+
+export const settingsAPI = {
+  async getAll(category?: string) {
+    const query = category ? `?category=${category}` : '';
+    return fetchWithAuth(`/api/admin/settings${query}`);
+  },
+
+  async getPublic() {
+    return fetch(`${API_BASE_URL}/api/admin/settings/public`).then(r => r.json());
+  },
+
+  async getById(id: number) {
+    return fetchWithAuth(`/api/admin/settings/${id}`);
+  },
+
+  async create(data: {
+    key: string;
+    value?: string;
+    category?: string;
+    description?: string;
+  }) {
+    return fetchWithAuth('/api/admin/settings', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: any) {
+    return fetchWithAuth(`/api/admin/settings/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async bulkUpdate(settings: Record<string, string>) {
+    return fetchWithAuth('/api/admin/settings/bulk-update', {
+      method: 'POST',
+      body: JSON.stringify({ settings }),
+    });
+  },
+
+  async delete(id: number) {
+    return fetchWithAuth(`/api/admin/settings/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};
+

@@ -1,0 +1,153 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { TextInput, Select, Badge, Pagination } from '@mantine/core';
+import {
+  IconSearch, IconPlus, IconEdit, IconTrash, IconFilter
+} from '@tabler/icons-react';
+import Link from 'next/link';
+import { pagesAPI } from '@/lib/api';
+
+export default function PagesListPage() {
+  const [search, setSearch] = useState('');
+  const [pages, setPages] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadPages();
+  }, [search]);
+
+  async function loadPages() {
+    try {
+      setLoading(true);
+      const data = await pagesAPI.getAll();
+      setPages(data);
+    } catch (error) {
+      console.error('Failed to load pages:', error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleDelete(id: number) {
+    if (!confirm('Удалить страницу?')) return;
+
+    try {
+      await pagesAPI.delete(id);
+      loadPages();
+    } catch (error) {
+      console.error('Failed to delete page:', error);
+      alert('Ошибка при удалении страницы');
+    }
+  }
+
+  const filteredPages = pages.filter((page) =>
+    page.title.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="max-w-[1400px] mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl font-bold text-[#1a2744]">Страницы</h1>
+          <p className="text-xs text-gray-400">Управление статическими страницами сайта</p>
+        </div>
+
+        <Link
+          href="/admin/pages/create"
+          className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm"
+        >
+          <IconPlus size={16} />
+          Добавить страницу
+        </Link>
+      </div>
+
+      <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
+        <TextInput
+          placeholder="Поиск по названию страницы..."
+          leftSection={<IconSearch size={16} className="text-gray-400" />}
+          value={search}
+          onChange={(e) => setSearch(e.currentTarget.value)}
+          radius="md"
+          size="sm"
+        />
+      </div>
+
+      <div className="bg-white border border-[#e4e8f0] rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Название</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Slug</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Шаблон</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e4e8f0]/60">
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="text-center p-10 text-xs text-gray-400 font-medium">
+                    Загрузка...
+                  </td>
+                </tr>
+              ) : filteredPages.length > 0 ? (
+                filteredPages.map((page) => (
+                  <tr key={page.id} className="hover:bg-gray-50/60 transition-colors">
+                    <td className="p-4">
+                      <div className="font-semibold text-sm text-[#1a2744]">
+                        {page.title}
+                      </div>
+                    </td>
+                    <td className="p-4 text-xs text-gray-600 font-mono">
+                      /{page.slug}
+                    </td>
+                    <td className="p-4 text-xs text-gray-500">
+                      {page.template_type || 'default'}
+                    </td>
+                    <td className="p-4">
+                      {page.is_published ? (
+                        <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">
+                          Опубликовано
+                        </Badge>
+                      ) : (
+                        <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">
+                          Черновик
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="p-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Link
+                          href={`/admin/pages/${page.id}/edit`}
+                          className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
+                          title="Редактировать"
+                        >
+                          <IconEdit size={16} />
+                        </Link>
+                        <button
+                          onClick={() => handleDelete(page.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                          title="Удалить"
+                        >
+                          <IconTrash size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="text-center p-10 text-xs text-gray-400 font-medium">
+                    Страницы не найдены.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

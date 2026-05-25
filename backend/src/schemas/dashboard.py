@@ -23,7 +23,7 @@ class DashboardStats(BaseModel):
 
 class ActivityItem(BaseModel):
     """Recent activity item"""
-    id: int
+    id: str  # Changed to string to support unique prefixed IDs like "news_1", "event_1"
     user: str
     action: str
     target: str

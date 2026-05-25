@@ -110,7 +110,7 @@ def get_recent_activity(
             time_str = f"{time_diff.days} дней назад"
 
         activities.append(ActivityItem(
-            id=news.id,
+            id=f"news_{news.id}",  # Unique ID with prefix
             user=author_name,
             action="опубликовал новость",
             target=news.title,
@@ -136,17 +136,15 @@ def get_recent_activity(
             time_str = f"{time_diff.days} дней назад"
 
         activities.append(ActivityItem(
-            id=event.id,
+            id=f"event_{event.id}",  # Unique ID with prefix
             user=author_name,
             action="создал мероприятие",
             target=event.title,
             time=time_str
         ))
 
-    # Sort by most recent and limit
-    activities = sorted(activities, key=lambda x: x.id, reverse=True)[:limit]
-
-    return activities
+    # Sort by creation time and limit
+    return activities[:limit]
 
 
 @router.get("/messages", response_model=List[MessagePreview])

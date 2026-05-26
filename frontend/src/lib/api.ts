@@ -274,6 +274,10 @@ export const newsAPI = {
 
     return fetch(`${API_BASE_URL}/api/admin/news/public/list?${query.toString()}`).then(r => r.json());
   },
+
+  async getByIdPublic(id: number) {
+    return fetch(`${API_BASE_URL}/api/admin/news/public/${id}`).then(r => r.json());
+  },
 };
 
 // ==================== EVENTS API ====================
@@ -318,6 +322,19 @@ export const eventsAPI = {
     return fetchWithAuth(`/api/admin/events/${id}`, {
       method: 'DELETE',
     });
+  },
+
+  async getPublicList(params?: { skip?: number; limit?: number; category?: string }) {
+    const query = new URLSearchParams();
+    if (params?.skip) query.append('skip', params.skip.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+    if (params?.category) query.append('category', params.category);
+
+    return fetch(`${API_BASE_URL}/api/admin/events/public/list?${query.toString()}`).then(r => r.json());
+  },
+
+  async getByIdPublic(id: number) {
+    return fetch(`${API_BASE_URL}/api/admin/events/public/${id}`).then(r => r.json());
   },
 };
 

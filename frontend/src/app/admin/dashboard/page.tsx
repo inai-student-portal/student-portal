@@ -28,6 +28,12 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Check if user is authenticated
+    const token = document.cookie.split(';').find(c => c.trim().startsWith('auth_token='));
+    if (!token) {
+      window.location.href = '/login';
+      return;
+    }
     loadDashboardData();
   }, []);
 

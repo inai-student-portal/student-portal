@@ -58,6 +58,8 @@ class NewsListItem(BaseModel):
     """Schema for news list item (simplified)"""
     id: int
     title: str
+    excerpt: Optional[str]
+    cover_image: Optional[str]
     category: Optional[str]
     status: str
     publish_date: Optional[datetime]

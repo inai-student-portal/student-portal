@@ -24,6 +24,12 @@ export default function ProfilePage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        // Check if user is authenticated before making API calls
+        const token = document.cookie.split(';').find(c => c.trim().startsWith('auth_token='));
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
         loadProfileData();
     }, []);
 
@@ -37,10 +43,14 @@ export default function ProfilePage() {
             setMyClubs(clubs);
         } catch (error: any) {
             console.error("Failed to load profile:", error);
-            // If unauthorized, redirect to login
-            if (error.message && (error.message.includes('401') || error.message.includes('Unauthorized'))) {
+            // If unauthorized, clear token and redirect to login
+            if (error.message && (error.message.includes('Not authenticated') || error.message.includes('401') || error.message.includes('Unauthorized'))) {
+                // Clear invalid token
+                document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
                 window.location.href = '/login';
+                return;
             }
+            setLoading(false);
         } finally {
             setLoading(false);
         }
@@ -56,8 +66,12 @@ export default function ProfilePage() {
         setActiveView("profile");
     };
 
-    if (loading || !profileData) {
+    if (loading) {
         return <Container size="xl" py="xl">Loading...</Container>;
+    }
+
+    if (!profileData) {
+        return <Container size="xl" py="xl">Failed to load profile data.</Container>;
     }
 
     // Формируем строку клубов для ProfileInfo

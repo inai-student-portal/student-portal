@@ -7,7 +7,7 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 
 export function Hero() {
   return (
-      <section className="relative h-[600px] w-full mb-40 md:mb-32">
+      <section className="relative h-[600px] w-full mt-6 mb-0">
 
         {/* 1. Фоновое изображение */}
         <div className="absolute inset-0 z-0 overflow-hidden">
@@ -21,10 +21,10 @@ export function Hero() {
           <div className="absolute inset-0 bg-black/20 md:bg-transparent" />
         </div>
 
-        <Container size="lg" className="relative z-10 h-full flex items-end">
+        <Container size="lg" className="relative z-10 h-full flex items-end pb-12">
 
           {/* 2. Синяя карточка с контентом */}
-          <div className="bg-[#1A235E]/[0.97] p-8 md:p-12 text-white max-w-[700px] shadow-2xl rounded-sm translate-y-1/2 flex flex-col gap-[32px]">
+          <div className="bg-[#1A235E]/[0.97] p-8 md:p-12 text-white max-w-[700px] shadow-2xl rounded-sm flex flex-col gap-[32px]">
 
             <Title
                 order={1}

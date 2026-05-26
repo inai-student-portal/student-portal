@@ -250,3 +250,30 @@ def list_public_news(
     news_list = query.offset(skip).limit(limit).all()
 
     return news_list
+
+
+@router.get("/public/{news_id}", response_model=NewsResponse)
+def get_public_news_by_id(
+    news_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Get news by ID (public endpoint for frontend)
+    """
+    news = db.query(News).filter(
+        News.id == news_id,
+        News.is_active == True,
+        News.status == "published"
+    ).first()
+
+    if not news:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="News not found"
+        )
+
+    # Increment views
+    news.views += 1
+    db.commit()
+
+    return news

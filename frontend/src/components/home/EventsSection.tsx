@@ -21,16 +21,17 @@ export function EventsSection() {
   async function loadEvents() {
     try {
       setLoading(true);
-      const params: any = { status: 'published' };
+      const params: any = { limit: 50 };
 
       if (activeTab !== 'Предстоящие') {
         params.category = activeTab;
       }
 
-      const data = await eventsAPI.getAll(params);
-      setEvents(data);
+      const data = await eventsAPI.getPublicList(params);
+      setEvents(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to load events:', error);
+      setEvents([]);
     } finally {
       setLoading(false);
     }

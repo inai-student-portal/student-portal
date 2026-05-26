@@ -3,9 +3,14 @@ import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
     const token = request.cookies.get('auth_token')?.value;
-    const isProfilePage = request.nextUrl.pathname.startsWith('/students/profile');
+    const { pathname } = request.nextUrl;
 
-    if (isProfilePage && !token) {
+    // Protected routes that require authentication
+    const isProfilePage = pathname.startsWith('/students/profile');
+    const isAdminPage = pathname.startsWith('/admin');
+
+    // Redirect to login if accessing protected pages without token
+    if ((isProfilePage || isAdminPage) && !token) {
         return NextResponse.redirect(new URL('/login', request.url));
     }
 
@@ -13,5 +18,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/students/profile/:path*'],
+    // Only run middleware on protected routes
+    matcher: ['/students/profile/:path*', '/admin/:path*'],
 };

@@ -18,10 +18,11 @@ export function NewsAndEvents() {
   async function loadNews() {
     try {
       setLoading(true);
-      const data = await newsAPI.getAll({ status: 'published', limit: 4 });
-      setNews(data);
+      const data = await newsAPI.getPublicList({ limit: 4 });
+      setNews(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to load news:', error);
+      setNews([]);
     } finally {
       setLoading(false);
     }
@@ -65,7 +66,7 @@ export function NewsAndEvents() {
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 -mt-64 mb-16">
-                {news.slice(0, 4).map((item: any) => (
+                {Array.isArray(news) && news.slice(0, 4).map((item: any) => (
                   <Link
                     href={`/news/${item.id}`}
                     key={item.id}

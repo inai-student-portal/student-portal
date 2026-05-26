@@ -64,6 +64,8 @@ class EventListItem(BaseModel):
     """Schema for event list item (simplified)"""
     id: int
     title: str
+    excerpt: Optional[str]
+    cover_image: Optional[str]
     category: Optional[str]
     status: str
     event_date: Optional[date]

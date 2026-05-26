@@ -253,3 +253,30 @@ def list_public_events(
     events_list = query.offset(skip).limit(limit).all()
 
     return events_list
+
+
+@router.get("/public/{event_id}", response_model=EventResponse)
+def get_public_event_by_id(
+    event_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Get event by ID (public endpoint for frontend)
+    """
+    event = db.query(Event).filter(
+        Event.id == event_id,
+        Event.is_active == True,
+        Event.status == "published"
+    ).first()
+
+    if not event:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found"
+        )
+
+    # Increment views
+    event.views += 1
+    db.commit()
+
+    return event

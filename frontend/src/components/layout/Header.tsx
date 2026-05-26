@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from 'react'; 
-import { useRouter } from 'next/navigation'; 
-import { Group, Burger, Drawer, UnstyledButton, TextInput, ActionIcon, Menu, Divider, Stack } from '@mantine/core';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Group, Burger, Drawer, UnstyledButton, TextInput, Menu, Divider, Stack } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconSearch, IconSun, IconChevronDown, IconExternalLink } from '@tabler/icons-react';
+import { IconSearch, IconChevronDown, IconExternalLink } from '@tabler/icons-react';
 import Image from 'next/image';
-import Link from 'next/link';
-import { ThemeToggle } from '@/components/ThemeToggle'; 
+import Link from 'next/link'; 
 
 const links = [
     { link: '/', label: 'Главная', hasDropdown: false },
@@ -98,7 +97,7 @@ export function Header() {
 
     return (
         <header className="pt-4 px-4 md:px-6 bg-gray-50">
-            <div className="max-w-7xl mx-auto bg-white dark:bg-gray-900 border border-gray-200 rounded-xl shadow-sm">
+            <div className="max-w-7xl mx-auto bg-white border border-gray-200 rounded-xl shadow-sm">
 
                 <div className="flex items-center justify-between py-3 px-6">
                     <Link href="/" className="flex items-center">
@@ -121,10 +120,9 @@ export function Header() {
                             variant="filled"
                             className="w-64"
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.currentTarget.value)} // <-- СЛЕДИМ ЗА ВВОДОМ
+                            onChange={(e) => setSearchQuery(e.currentTarget.value)}
                             onKeyDown={handleSearch}
                         />
-                        <ThemeToggle />
                         <Menu shadow="md" width={100} position="bottom-end">
                             <Menu.Target>
                                 <UnstyledButton className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-gray-100 hover:bg-gray-200 transition-colors text-sm font-medium text-gray-700">

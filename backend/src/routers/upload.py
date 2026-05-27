@@ -85,9 +85,13 @@ async def upload_news_image(
             detail=f"File too large. Maximum size: {MAX_FILE_SIZE / 1024 / 1024}MB"
         )
 
+    # Create news directory if it doesn't exist
+    news_dir = UPLOAD_DIR / "news"
+    news_dir.mkdir(parents=True, exist_ok=True)
+
     # Generate unique filename
     filename = generate_unique_filename(file.filename)
-    file_path = UPLOAD_DIR / "news" / filename
+    file_path = news_dir / filename
 
     # Save file
     try:
@@ -131,9 +135,13 @@ async def upload_event_image(
             detail=f"File too large. Maximum size: {MAX_FILE_SIZE / 1024 / 1024}MB"
         )
 
+    # Create events directory if it doesn't exist
+    events_dir = UPLOAD_DIR / "events"
+    events_dir.mkdir(parents=True, exist_ok=True)
+
     # Generate unique filename
     filename = generate_unique_filename(file.filename)
-    file_path = UPLOAD_DIR / "events" / filename
+    file_path = events_dir / filename
 
     # Save file
     try:
@@ -177,9 +185,13 @@ async def upload_club_image(
             detail=f"File too large. Maximum size: {MAX_FILE_SIZE / 1024 / 1024}MB"
         )
 
+    # Create clubs directory if it doesn't exist
+    clubs_dir = UPLOAD_DIR / "clubs"
+    clubs_dir.mkdir(parents=True, exist_ok=True)
+
     # Generate unique filename
     filename = generate_unique_filename(file.filename)
-    file_path = UPLOAD_DIR / "clubs" / filename
+    file_path = clubs_dir / filename
 
     # Save file
     try:

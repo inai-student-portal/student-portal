@@ -42,12 +42,17 @@ Backend API для студенческого портала КГИИПИ (INAI.
    pip install -r req.txt
    ```
 
-4. **Создайте файл `.env`:**
+4. **Запустите скрипт настройки (создаст необходимые папки):**
+   ```bash
+   python setup.py
+   ```
+
+5. **Создайте файл `.env`:**
    ```bash
    cp .env.example .env
    ```
 
-5. **Запустите сервер:**
+6. **Запустите сервер:**
    ```bash
    python run.py
    ```
@@ -103,10 +108,15 @@ backend/
 │   ├── schemas/        # Pydantic схемы (валидация)
 │   ├── utils/          # Вспомогательные функции
 │   └── main.py         # Главный файл приложения
-├── uploads/            # Загруженные файлы
+├── uploads/            # Загруженные файлы (создаются автоматически)
 │   ├── news/
 │   ├── events/
-│   └── clubs/
+│   ├── clubs/
+│   ├── teachers/
+│   ├── programs/
+│   ├── documents/
+│   ├── partners/
+│   └── pages/
 ├── tests/              # Тесты
 ├── .env.example        # Пример переменных окружения
 ├── Dockerfile          # Docker конфигурация

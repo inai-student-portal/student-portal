@@ -470,6 +470,27 @@ export const uploadAPI = {
     return response.json();
   },
 
+  async uploadDocument(file: File) {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/upload/documents`, {
+      method: 'POST',
+      headers: {
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+      throw new Error(error.detail || 'Upload failed');
+    }
+
+    return response.json();
+  },
+
   async deleteFile(filePath: string) {
     return fetchWithAuth('/api/admin/upload/file', {
       method: 'DELETE',
@@ -662,6 +683,58 @@ export const programsAPI = {
   async delete(id: number) {
     return fetchWithAuth(`/api/admin/programs/${id}`, {
       method: 'DELETE',
+    });
+  },
+};
+
+// ==================== DOCUMENTS API ====================
+
+export const documentsAPI = {
+  async getAll(params?: {
+    category?: string;
+    skip?: number;
+    limit?: number;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.category) query.append('category', params.category);
+    if (params?.skip) query.append('skip', params.skip.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+
+    return fetchWithAuth(`/api/admin/documents?${query.toString()}`);
+  },
+
+  async getPublic(category?: string) {
+    const query = category ? `?category=${category}` : '';
+    return fetch(`${API_BASE_URL}/api/admin/documents/public${query}`).then(r => r.json());
+  },
+
+  async getById(id: number) {
+    return fetchWithAuth(`/api/admin/documents/${id}`);
+  },
+
+  async create(data: any) {
+    return fetchWithAuth('/api/admin/documents', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: any) {
+    return fetchWithAuth(`/api/admin/documents/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number) {
+    return fetchWithAuth(`/api/admin/documents/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async incrementDownload(id: number) {
+    return fetch(`${API_BASE_URL}/api/admin/documents/public/${id}/download`, {
+      method: 'POST',
     });
   },
 };

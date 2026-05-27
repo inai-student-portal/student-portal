@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   IconLayoutDashboard, IconFileText, IconSpeakerphone,
   IconCalendarEvent, IconMessage2, IconSettings,
-  IconUsers, IconChevronDown, IconBook,
+  IconUsers, IconChevronDown, IconBook, IconFile,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -37,6 +37,14 @@ const navItems: NavItem[] = [
     children: [
       { label: 'Все программы', href: '/admin/programs' },
       { label: 'Добавить программу', href: '/admin/programs/create' },
+    ],
+  },
+  {
+    label: 'Документы',
+    icon: <IconFile size={20} />,
+    children: [
+      { label: 'Все документы', href: '/admin/documents' },
+      { label: 'Добавить документ', href: '/admin/documents/create' },
     ],
   },
   {

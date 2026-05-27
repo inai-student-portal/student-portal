@@ -15,8 +15,10 @@ router = APIRouter(prefix="/api/admin/upload", tags=["Upload"])
 # Upload directory configuration
 UPLOAD_DIR = Path("uploads")
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+ALLOWED_DOCUMENT_EXTENSIONS = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".zip", ".rar"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 MAX_TEACHER_PHOTO_SIZE = 10 * 1024 * 1024  # 10MB for teacher photos
+MAX_DOCUMENT_SIZE = 50 * 1024 * 1024  # 50MB for documents
 
 
 def require_admin(current_user: User = Depends(get_current_user)):
@@ -294,6 +296,62 @@ async def upload_program_image(
     return UploadResponse(
         filename=filename,
         url=f"/uploads/programs/{filename}",
+        size=file_size,
+        content_type=file.content_type
+    )
+
+
+@router.post("/documents", response_model=UploadResponse)
+async def upload_document(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Upload document file (admin only) - allows up to 50MB
+    Supports: PDF, Word, Excel, PowerPoint, text files, archives
+    """
+    # Check file extension
+    file_ext = Path(file.filename).suffix.lower()
+    if file_ext not in ALLOWED_DOCUMENT_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid file type. Allowed: {', '.join(ALLOWED_DOCUMENT_EXTENSIONS)}"
+        )
+
+    # Check file size (50MB for documents)
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+
+    if file_size > MAX_DOCUMENT_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size: {MAX_DOCUMENT_SIZE / 1024 / 1024}MB"
+        )
+
+    # Create documents directory if it doesn't exist
+    documents_dir = UPLOAD_DIR / "documents"
+    documents_dir.mkdir(parents=True, exist_ok=True)
+
+    # Generate unique filename
+    filename = generate_unique_filename(file.filename)
+    file_path = documents_dir / filename
+
+    # Save file
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save file: {str(e)}"
+        )
+
+    # Return response
+    return UploadResponse(
+        filename=filename,
+        url=f"/uploads/documents/{filename}",
         size=file_size,
         content_type=file.content_type
     )

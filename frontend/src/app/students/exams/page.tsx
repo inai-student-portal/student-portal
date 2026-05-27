@@ -1,16 +1,51 @@
 "use client";
 
-import { Container, Title, Text, Group } from '@mantine/core';
-import { IconSchool } from '@tabler/icons-react';
-import { examScheduleData } from '../../../data/examScheduleData';
-import { ExamScheduleList } from '../../../components/students/ExamScheduleList';
+import { useState, useEffect } from 'react';
+import { Container, Title, Text, Group, Box, SimpleGrid } from '@mantine/core';
+import { IconSchool, IconDownload, IconFile, IconCalendar } from '@tabler/icons-react';
+import { documentsAPI, getImageUrl } from '@/lib/api';
 
 export default function ExamSchedulePage() {
+    const [documents, setDocuments] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadExamSchedules();
+    }, []);
+
+    async function loadExamSchedules() {
+        try {
+            setLoading(true);
+            const data = await documentsAPI.getPublic('schedules-exams');
+            setDocuments(data);
+        } catch (error) {
+            console.error('Failed to load exam schedules:', error);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    async function handleDownload(doc: any) {
+        try {
+            await documentsAPI.incrementDownload(doc.id);
+            const fullUrl = getImageUrl(doc.file_path);
+            window.open(fullUrl, '_blank');
+        } catch (error) {
+            console.error('Failed to download document:', error);
+        }
+    }
+
+    const formatFileSize = (bytes: number) => {
+        if (!bytes) return '';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    };
+
     return (
         <main className="bg-white py-16 md:py-24 min-h-screen">
             <Container size="lg" className="max-w-[1200px]">
 
-                {/* Breadcrumbs */}
                 <Group gap={8} mb={20}>
                     <IconSchool size={20} className="text-[#1A235E]" stroke={1.5} />
                     <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
@@ -18,7 +53,6 @@ export default function ExamSchedulePage() {
                     </Text>
                 </Group>
 
-                {/* Заголовок страницы */}
                 <Title
                     order={1}
                     className="text-[32px] md:text-[42px] uppercase tracking-wider mb-16"
@@ -30,9 +64,70 @@ export default function ExamSchedulePage() {
                     График сессии
                 </Title>
 
-                <div className="mt-12 animate-fadeIn">
-                    <ExamScheduleList data={examScheduleData} />
-                </div>
+                {loading ? (
+                    <Text ta="center" c="dimmed" py={40}>Загрузка расписаний...</Text>
+                ) : documents.length === 0 ? (
+                    <Box style={{ textAlign: 'center', padding: '60px 20px' }}>
+                        <IconCalendar size={64} color="#cbd5e1" stroke={1.5} style={{ margin: '0 auto 20px' }} />
+                        <Text c="dimmed" size="lg">Расписание сессии пока не загружено</Text>
+                        <Text c="dimmed" size="sm" mt={8}>Проверьте позже или обратитесь в деканат</Text>
+                    </Box>
+                ) : (
+                    <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing={30} className="mt-12 animate-fadeIn">
+                        {documents.map((doc) => (
+                            <Box
+                                key={doc.id}
+                                style={{
+                                    border: '1px solid #e9ecef',
+                                    borderRadius: '12px',
+                                    padding: '24px',
+                                    backgroundColor: 'white',
+                                    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                                    transition: 'all 0.3s',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    height: '100%'
+                                }}
+                                className="hover:shadow-xl hover:-translate-y-1"
+                                onClick={() => handleDownload(doc)}
+                            >
+                                <Box mb={16} style={{ display: 'flex', justifyContent: 'center' }}>
+                                    <IconFile size={40} color="#1A235E" stroke={1.5} />
+                                </Box>
+
+                                <Title order={4} size="16px" c="#1A235E" mb={8} ta="center" lh={1.4}>
+                                    {doc.title}
+                                </Title>
+
+                                {doc.description && (
+                                    <Text size="13px" c="dimmed" mb={12} ta="center" lh={1.5} style={{ flex: 1 }}>
+                                        {doc.description}
+                                    </Text>
+                                )}
+
+                                <Box style={{ borderTop: '1px solid #e9ecef', paddingTop: '12px', marginTop: 'auto' }}>
+                                    <Group justify="space-between" gap={8}>
+                                        <Text size="11px" c="dimmed">
+                                            {formatFileSize(doc.file_size)}
+                                        </Text>
+                                        <Group gap={4}>
+                                            <IconDownload size={12} color="#868e96" />
+                                            <Text size="11px" c="dimmed">
+                                                {doc.download_count || 0}
+                                            </Text>
+                                        </Group>
+                                    </Group>
+                                    {doc.version && (
+                                        <Text size="11px" c="dimmed" mt={4}>
+                                            Версия: {doc.version}
+                                        </Text>
+                                    )}
+                                </Box>
+                            </Box>
+                        ))}
+                    </SimpleGrid>
+                )}
             </Container>
         </main>
     );

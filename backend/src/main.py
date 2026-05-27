@@ -14,6 +14,7 @@ from src.routers.pages import router as pages_router
 from src.routers.settings import router as settings_router
 from src.routers.teachers import router as teachers_router
 from src.routers.programs import router as programs_router
+from src.routers.documents import router as documents_router
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -45,6 +46,7 @@ app.include_router(pages_router)
 app.include_router(settings_router)
 app.include_router(teachers_router)
 app.include_router(programs_router)
+app.include_router(documents_router)
 
 # Mount static files for uploads
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")

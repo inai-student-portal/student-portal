@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Group, Burger, Drawer, UnstyledButton, TextInput, Menu, Divider, Stack } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconSearch, IconChevronDown, IconExternalLink } from '@tabler/icons-react';
 import Image from 'next/image';
-import Link from 'next/link'; 
+import Link from 'next/link';
+import { pagesAPI } from '@/lib/api';
 
 const links = [
     { link: '/', label: 'Главная', hasDropdown: false },
@@ -14,6 +15,7 @@ const links = [
         link: '/about',
         label: 'О нас',
         hasDropdown: true,
+        menuLocation: 'about',
         sublinks: [
             { label: 'О нас', link: '/about' },
             { label: 'Органиграмма', link: '/about/organigram' },
@@ -26,6 +28,7 @@ const links = [
         link: '/applicants',
         label: 'Абитуриентам',
         hasDropdown: true,
+        menuLocation: 'applicants',
         sublinks: [
             { label: 'Учебные программы', link: '/applicants/programs' },
             { label: 'Правила приема студентов', link: '/applicants/rules' },
@@ -37,11 +40,13 @@ const links = [
         label: 'Студентам',
         hasDropdown: true,
         isSpecialStudents: true,
+        menuLocation: 'students',
     },
     {
         link: '/alumni',
         label: 'Выпускникам',
         hasDropdown: true,
+        menuLocation: 'alumni',
         sublinks: [
             { label: 'Ассоциация выпускников', link: '/alumni/association' },
             { label: 'Нормативные документы Ассоциации', link: '/alumni/docs' },
@@ -56,16 +61,36 @@ const links = [
 
 export function Header() {
     const [opened, { toggle, close }] = useDisclosure(false);
-
     const [searchQuery, setSearchQuery] = useState('');
+    const [dynamicPages, setDynamicPages] = useState<any[]>([]);
     const router = useRouter();
+
+    useEffect(() => {
+        loadMenuPages();
+    }, []);
+
+    async function loadMenuPages() {
+        try {
+            const pages = await pagesAPI.getMenuPages();
+            setDynamicPages(pages);
+        } catch (error) {
+            console.error('Failed to load menu pages:', error);
+        }
+    }
 
     const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter' && searchQuery.trim() !== '') {
             router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-            close(); // Закрываем мобильное меню, если оно было открыто
-            setSearchQuery(''); // Очищаем строку после поиска
+            close();
+            setSearchQuery('');
         }
+    };
+
+    // Get dynamic pages for a specific menu location
+    const getDynamicPagesForLocation = (location: string) => {
+        return dynamicPages
+            .filter(page => page.menu_location === location)
+            .sort((a, b) => a.menu_order - b.menu_order);
     };
 
     const StudentsDropdown = () => (
@@ -169,16 +194,35 @@ export function Header() {
                                     {link.isSpecialStudents ? (
                                         <StudentsDropdown />
                                     ) : (
-                                        link.sublinks?.map((sub) => (
-                                            <Menu.Item
-                                                key={sub.label}
-                                                component={Link}
-                                                href={sub.link}
-                                                className="text-sm py-2.5 px-4 rounded-md"
-                                            >
-                                                {sub.label}
-                                            </Menu.Item>
-                                        ))
+                                        <>
+                                            {link.sublinks?.map((sub) => (
+                                                <Menu.Item
+                                                    key={sub.label}
+                                                    component={Link}
+                                                    href={sub.link}
+                                                    className="text-sm py-2.5 px-4 rounded-md"
+                                                >
+                                                    {sub.label}
+                                                </Menu.Item>
+                                            ))}
+                                            {link.menuLocation && getDynamicPagesForLocation(link.menuLocation).length > 0 && (
+                                                <>
+                                                    {link.sublinks && link.sublinks.length > 0 && (
+                                                        <Divider my="xs" />
+                                                    )}
+                                                    {getDynamicPagesForLocation(link.menuLocation).map((page) => (
+                                                        <Menu.Item
+                                                            key={page.id}
+                                                            component={Link}
+                                                            href={`/pages/${page.slug}`}
+                                                            className="text-sm py-2.5 px-4 rounded-md"
+                                                        >
+                                                            {page.title}
+                                                        </Menu.Item>
+                                                    ))}
+                                                </>
+                                            )}
+                                        </>
                                     )}
                                 </Menu.Dropdown>
                             </Menu>

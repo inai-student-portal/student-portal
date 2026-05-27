@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge, Pagination } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconFilter
+  IconSearch, IconPlus, IconEdit, IconTrash, IconFilter, IconEye
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { pagesAPI } from '@/lib/api';
@@ -119,6 +119,17 @@ export default function PagesListPage() {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        {page.is_published && (
+                          <a
+                            href={`/pages/${page.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"
+                            title="Просмотреть"
+                          >
+                            <IconEye size={16} />
+                          </a>
+                        )}
                         <Link
                           href={`/admin/pages/${page.id}/edit`}
                           className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"

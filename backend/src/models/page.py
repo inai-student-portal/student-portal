@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, JSON
 from datetime import datetime
 from src.config.database import Base
 
@@ -10,11 +10,20 @@ class Page(Base):
     title = Column(String, nullable=False, index=True)
     slug = Column(String, unique=True, nullable=False, index=True)
 
-    # Content
-    content = Column(Text, nullable=False)
+    # Content blocks (JSON array of blocks)
+    # Each block: { type: 'text' | 'image' | 'text-image', content: str, image_url: str, layout: 'left' | 'right' }
+    content_blocks = Column(JSON, nullable=True)
+
+    # Legacy content field (for backward compatibility)
+    content = Column(Text, nullable=True)
 
     # Template type (for different page layouts)
     template_type = Column(String, default="default")  # default, home, about, contact, etc.
+
+    # Menu settings
+    show_in_menu = Column(Boolean, default=False)
+    menu_location = Column(String, default="none")  # none, about, applicants, students, alumni
+    menu_order = Column(Integer, default=0)
 
     # SEO
     meta_title = Column(String, nullable=True)

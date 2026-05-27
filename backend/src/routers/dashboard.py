@@ -8,6 +8,7 @@ from src.models.user import User
 from src.models.news import News
 from src.models.event import Event
 from src.models.club import Club
+from src.models.page import Page
 from src.schemas.dashboard import DashboardStats, ActivityItem, MessagePreview
 from src.utils.dependencies import get_current_user
 
@@ -35,10 +36,10 @@ def get_dashboard_stats(
     Get dashboard statistics (admin only)
     """
     # Count total records
-    pages_count = 12  # Static for now (will be dynamic when pages module is added)
+    pages_count = db.query(Page).filter(Page.is_active == True).count()
     news_count = db.query(News).filter(News.is_active == True).count()
     events_count = db.query(Event).filter(Event.is_active == True).count()
-    messages_count = 17  # Static for now (will be dynamic when messages module is added)
+    messages_count = 0  # TODO: Add when messages module is implemented
     users_count = db.query(User).filter(User.is_active == True).count()
 
     # Calculate total views
@@ -48,6 +49,11 @@ def get_dashboard_stats(
 
     # Calculate changes (comparing with last week)
     one_week_ago = datetime.utcnow() - timedelta(days=7)
+
+    pages_last_week = db.query(Page).filter(
+        Page.is_active == True,
+        Page.created_at >= one_week_ago
+    ).count()
 
     news_last_week = db.query(News).filter(
         News.is_active == True,
@@ -64,6 +70,26 @@ def get_dashboard_stats(
         User.created_at >= one_week_ago
     ).count()
 
+    # Calculate views change percentage (comparing with last week)
+    two_weeks_ago = datetime.utcnow() - timedelta(days=14)
+
+    news_views_last_week = db.query(func.sum(News.views)).filter(
+        News.is_active == True,
+        News.created_at >= one_week_ago
+    ).scalar() or 0
+
+    news_views_prev_week = db.query(func.sum(News.views)).filter(
+        News.is_active == True,
+        News.created_at >= two_weeks_ago,
+        News.created_at < one_week_ago
+    ).scalar() or 0
+
+    if news_views_prev_week > 0:
+        views_change_pct = int(((news_views_last_week - news_views_prev_week) / news_views_prev_week) * 100)
+        views_change = f"+{views_change_pct}%" if views_change_pct > 0 else f"{views_change_pct}%"
+    else:
+        views_change = "+0%"
+
     return DashboardStats(
         pages_count=pages_count,
         news_count=news_count,
@@ -71,12 +97,12 @@ def get_dashboard_stats(
         messages_count=messages_count,
         users_count=users_count,
         views_count=views_count,
-        pages_change="+2",
+        pages_change=f"+{pages_last_week}",
         news_change=f"+{news_last_week}",
         events_change=f"+{events_last_week}",
-        messages_change="+5",
+        messages_change="+0",
         users_change=f"+{users_last_week}",
-        views_change="+18%"
+        views_change=views_change
     )
 
 
@@ -93,24 +119,23 @@ def get_recent_activity(
 
     # Get recent news
     recent_news = db.query(News).filter(
-        News.is_active == True,
-        News.status == "published"
-    ).order_by(News.created_at.desc()).limit(3).all()
+        News.is_active == True
+    ).order_by(News.created_at.desc()).limit(5).all()
 
     for news in recent_news:
         author = db.query(User).filter(User.id == news.author_id).first()
-        author_name = author.full_name if author else "Администратор"
+        author_name = author.full_name if author else "Администратор Системы"
 
         time_diff = datetime.utcnow() - news.created_at
-        if time_diff.seconds < 3600:
-            time_str = f"{time_diff.seconds // 60} мин. назад"
-        elif time_diff.seconds < 86400:
-            time_str = f"{time_diff.seconds // 3600} час назад"
+        if time_diff.total_seconds() < 3600:
+            time_str = f"{int(time_diff.total_seconds() // 60)} мин. назад"
+        elif time_diff.total_seconds() < 86400:
+            time_str = f"{int(time_diff.total_seconds() // 3600)} час назад"
         else:
             time_str = f"{time_diff.days} дней назад"
 
         activities.append(ActivityItem(
-            id=f"news_{news.id}",  # Unique ID with prefix
+            id=f"news_{news.id}",
             user=author_name,
             action="опубликовал новость",
             target=news.title,
@@ -119,31 +144,57 @@ def get_recent_activity(
 
     # Get recent events
     recent_events = db.query(Event).filter(
-        Event.is_active == True,
-        Event.status == "published"
-    ).order_by(Event.created_at.desc()).limit(2).all()
+        Event.is_active == True
+    ).order_by(Event.created_at.desc()).limit(5).all()
 
     for event in recent_events:
         author = db.query(User).filter(User.id == event.author_id).first()
-        author_name = author.full_name if author else "Администратор"
+        author_name = author.full_name if author else "Администратор Системы"
 
         time_diff = datetime.utcnow() - event.created_at
-        if time_diff.seconds < 3600:
-            time_str = f"{time_diff.seconds // 60} мин. назад"
-        elif time_diff.seconds < 86400:
-            time_str = f"{time_diff.seconds // 3600} час назад"
+        if time_diff.total_seconds() < 3600:
+            time_str = f"{int(time_diff.total_seconds() // 60)} мин. назад"
+        elif time_diff.total_seconds() < 86400:
+            time_str = f"{int(time_diff.total_seconds() // 3600)} час назад"
         else:
             time_str = f"{time_diff.days} дней назад"
 
         activities.append(ActivityItem(
-            id=f"event_{event.id}",  # Unique ID with prefix
+            id=f"event_{event.id}",
             user=author_name,
             action="создал мероприятие",
             target=event.title,
             time=time_str
         ))
 
-    # Sort by creation time and limit
+    # Get recent pages
+    recent_pages = db.query(Page).filter(
+        Page.is_active == True
+    ).order_by(Page.created_at.desc()).limit(5).all()
+
+    for page in recent_pages:
+        author = db.query(User).filter(User.id == page.author_id).first()
+        author_name = author.full_name if author else "Администратор Системы"
+
+        time_diff = datetime.utcnow() - page.created_at
+        if time_diff.total_seconds() < 3600:
+            time_str = f"{int(time_diff.total_seconds() // 60)} мин. назад"
+        elif time_diff.total_seconds() < 86400:
+            time_str = f"{int(time_diff.total_seconds() // 3600)} час назад"
+        else:
+            time_str = f"{time_diff.days} дней назад"
+
+        activities.append(ActivityItem(
+            id=f"page_{page.id}",
+            user=author_name,
+            action="создал страницу",
+            target=page.title,
+            time=time_str
+        ))
+
+    # Sort by most recent and limit
+    # Since we're getting items from different tables, we need to sort them properly
+    # For now, just return the combined list limited
     return activities[:limit]
 
 

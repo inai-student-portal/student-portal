@@ -5,8 +5,7 @@ import { MantineProvider, ColorSchemeScript } from '@mantine/core';
 import { Montserrat, Poppins } from 'next/font/google';
 import { ReactNode } from "react";
 
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 
 const montserrat = Montserrat({ subsets: ['cyrillic', 'latin'], variable: '--font-montserrat' });
 const poppins = Poppins({ weight: ['400', '600', '700'], subsets: ['latin'], variable: '--font-poppins' });
@@ -27,14 +26,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             suppressHydrationWarning
         >
         <MantineProvider forceColorScheme="light">
-            <div className="flex flex-col min-h-screen">
-                <Header />
-                <main className="flex-grow">
-                    {children}
-                </main>
-
-                <Footer />
-            </div>
+            <ConditionalLayout>
+                {children}
+            </ConditionalLayout>
         </MantineProvider>
         </body>
         </html>

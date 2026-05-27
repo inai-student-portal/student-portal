@@ -206,3 +206,17 @@ def get_page_by_slug(
         )
 
     return page
+
+
+@router.get("/menu/all", response_model=List[PageResponse])
+def get_menu_pages(db: Session = Depends(get_db)):
+    """
+    Get all pages that should be shown in menu (public endpoint)
+    """
+    pages = db.query(Page).filter(
+        Page.is_active == True,
+        Page.is_published == True,
+        Page.show_in_menu == True
+    ).order_by(Page.menu_order, Page.title).all()
+
+    return pages

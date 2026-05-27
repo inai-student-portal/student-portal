@@ -1,13 +1,17 @@
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, List, Any
 from datetime import datetime
 
 
 class PageBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=500)
     slug: str = Field(..., min_length=1, max_length=200)
-    content: str = Field(..., min_length=1)
+    content: Optional[str] = None  # Legacy field, now optional
+    content_blocks: Optional[List[Any]] = None  # Array of content blocks
     template_type: str = Field(default="default")
+    show_in_menu: bool = False
+    menu_location: str = Field(default="none")
+    menu_order: int = Field(default=0)
     meta_title: Optional[str] = None
     meta_description: Optional[str] = None
     meta_keywords: Optional[str] = None
@@ -23,8 +27,12 @@ class PageUpdate(BaseModel):
     """Schema for updating page - all fields optional"""
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     slug: Optional[str] = Field(None, min_length=1, max_length=200)
-    content: Optional[str] = Field(None, min_length=1)
+    content: Optional[str] = None
+    content_blocks: Optional[List[Any]] = None
     template_type: Optional[str] = None
+    show_in_menu: Optional[bool] = None
+    menu_location: Optional[str] = None
+    menu_order: Optional[int] = None
     meta_title: Optional[str] = None
     meta_description: Optional[str] = None
     meta_keywords: Optional[str] = None

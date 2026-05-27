@@ -512,6 +512,27 @@ export const uploadAPI = {
     return response.json();
   },
 
+  async uploadPageImage(file: File) {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/upload/pages`, {
+      method: 'POST',
+      headers: {
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+      throw new Error(error.detail || 'Upload failed');
+    }
+
+    return response.json();
+  },
+
   async deleteFile(filePath: string) {
     return fetchWithAuth('/api/admin/upload/file', {
       method: 'DELETE',
@@ -560,6 +581,17 @@ export const pagesAPI = {
     return fetchWithAuth(`/api/admin/pages/${id}`, {
       method: 'DELETE',
     });
+  },
+
+  async getBySlug(slug: string) {
+    return fetch(`${API_BASE_URL}/api/admin/pages/slug/${slug}`).then(r => {
+      if (!r.ok) throw new Error('Page not found');
+      return r.json();
+    });
+  },
+
+  async getMenuPages() {
+    return fetch(`${API_BASE_URL}/api/admin/pages/menu/all`).then(r => r.json());
   },
 };
 

@@ -20,9 +20,6 @@ function getAuthToken(): string | null {
 async function fetchWithAuth(url: string, options: RequestInit = {}) {
   const token = getAuthToken();
 
-  console.log(`[API] Calling: ${url}`);
-  console.log(`[API] Token exists: ${!!token}`);
-
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
@@ -37,26 +34,20 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
 
   try {
     const fullUrl = `${API_BASE_URL}${url}`;
-    console.log(`[API] Full URL: ${fullUrl}`);
 
     const response = await fetch(fullUrl, {
       ...options,
       headers,
     });
 
-    console.log(`[API] Response status: ${response.status}`);
-
     if (!response.ok) {
       const error = await response.json().catch(() => ({ detail: 'Request failed' }));
-      console.error(`[API] Error response:`, error);
       throw new Error(error.detail || `HTTP ${response.status}: ${response.statusText}`);
     }
 
     const data = await response.json();
-    console.log(`[API] Success:`, data);
     return data;
   } catch (error: any) {
-    console.error(`[API] Exception for ${url}:`, error);
     throw error;
   }
 }

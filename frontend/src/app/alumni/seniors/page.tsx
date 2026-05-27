@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Container, Title, Text, Group } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -13,7 +13,7 @@ const menuTabs = [
     'Выпускникам магистратуры'
 ];
 
-export default function GraduatesInfoPage() {
+function GraduatesContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
 
@@ -94,5 +94,13 @@ export default function GraduatesInfoPage() {
                 </div>
             </Container>
         </div>
+    );
+}
+
+export default function GraduatesInfoPage() {
+    return (
+        <Suspense fallback={<div className="py-20 text-center">Загрузка...</div>}>
+            <GraduatesContent />
+        </Suspense>
     );
 }

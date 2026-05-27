@@ -23,10 +23,13 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
   console.log(`[API] Calling: ${url}`);
   console.log(`[API] Token exists: ${!!token}`);
 
-  const headers: HeadersInit = {
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...options.headers,
   };
+
+  if (options.headers) {
+    Object.assign(headers, options.headers);
+  }
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;

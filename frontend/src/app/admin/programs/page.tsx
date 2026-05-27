@@ -1,0 +1,240 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { TextInput, Select, Badge } from '@mantine/core';
+import {
+  IconSearch, IconPlus, IconEdit, IconTrash, IconBook
+} from '@tabler/icons-react';
+import Link from 'next/link';
+import { programsAPI, getImageUrl } from '@/lib/api';
+
+const categories = [
+  { value: 'all', label: 'Все программы' },
+  { value: 'bachelor', label: 'Бакалавриат' },
+  { value: 'master', label: 'Магистратура' }
+];
+
+export default function ProgramsListPage() {
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState<string>('all');
+  const [programs, setPrograms] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadPrograms();
+  }, [category]);
+
+  async function loadPrograms() {
+    try {
+      setLoading(true);
+      const params: any = {};
+
+      if (category !== 'all') {
+        params.category = category;
+      }
+
+      const data = await programsAPI.getAll(params);
+      setPrograms(data);
+    } catch (error) {
+      console.error('Failed to load programs:', error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleDelete(id: number) {
+    if (!confirm('Удалить программу?')) return;
+
+    try {
+      await programsAPI.delete(id);
+      loadPrograms();
+    } catch (error) {
+      console.error('Failed to delete program:', error);
+      alert('Ошибка при удалении');
+    }
+  }
+
+  const filteredPrograms = programs.filter((program) =>
+    program.title.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const getCategoryLabel = (cat: string) => {
+    const found = categories.find(c => c.value === cat);
+    return found ? found.label : cat;
+  };
+
+  const getCategoryColor = (cat: string) => {
+    switch (cat) {
+      case 'bachelor': return 'blue';
+      case 'master': return 'violet';
+      default: return 'gray';
+    }
+  };
+
+  return (
+    <div className="max-w-[1400px] mx-auto space-y-6">
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl font-bold text-[#1a2744]">Образовательные программы</h1>
+          <p className="text-xs text-gray-400">Управление программами бакалавриата и магистратуры</p>
+        </div>
+
+        <Link
+          href="/admin/programs/create"
+          className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm"
+        >
+          <IconPlus size={16} />
+          Добавить программу
+        </Link>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
+
+        {/* Category tabs */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-[#e4e8f0] pb-3.5">
+          {categories.map((cat) => {
+            const count = cat.value === 'all'
+              ? programs.length
+              : programs.filter(p => p.category === cat.value).length;
+
+            return (
+              <button
+                key={cat.value}
+                type="button"
+                onClick={() => setCategory(cat.value)}
+                className={`text-xs font-bold uppercase tracking-wider transition-colors duration-200 ${
+                  category === cat.value ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
+                }`}
+              >
+                {cat.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search */}
+        <TextInput
+          placeholder="Поиск по названию..."
+          leftSection={<IconSearch size={16} className="text-gray-400" />}
+          value={search}
+          onChange={(e) => setSearch(e.currentTarget.value)}
+          radius="md"
+          size="sm"
+        />
+      </div>
+
+      {/* Table */}
+      <div className="bg-white border border-[#e4e8f0] rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Изображение</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Название</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Slug</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Категория</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e4e8f0]/60">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
+                    Загрузка...
+                  </td>
+                </tr>
+              ) : filteredPrograms.length > 0 ? (
+                filteredPrograms.map((program) => (
+                  <tr key={program.id} className="hover:bg-gray-50/60 transition-colors">
+                    <td className="p-4">
+                      {program.image ? (
+                        <img
+                          src={getImageUrl(program.image)}
+                          alt={program.title}
+                          className="w-16 h-16 rounded-lg object-cover border-2 border-gray-100"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-lg bg-gray-100 flex items-center justify-center">
+                          <IconBook size={24} className="text-gray-400" />
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-4">
+                      <div className="font-semibold text-sm text-[#1a2744]">
+                        {program.title}
+                      </div>
+                      {program.description && (
+                        <div className="text-xs text-gray-500 mt-0.5 line-clamp-1">
+                          {program.description}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-4 text-xs text-gray-600 font-mono">
+                      {program.slug}
+                    </td>
+                    <td className="p-4">
+                      <Badge
+                        size="sm"
+                        variant="light"
+                        color={getCategoryColor(program.category)}
+                        radius="sm"
+                        className="font-bold"
+                      >
+                        {getCategoryLabel(program.category)}
+                      </Badge>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex items-center gap-1.5">
+                        <Badge
+                          size="sm"
+                          variant="light"
+                          color={program.is_published ? 'green' : 'gray'}
+                          radius="sm"
+                        >
+                          {program.is_published ? 'Опубликовано' : 'Черновик'}
+                        </Badge>
+                        {!program.is_active && (
+                          <Badge size="sm" variant="light" color="red" radius="sm">
+                            Неактивно
+                          </Badge>
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Link
+                          href={`/admin/programs/${program.id}/edit`}
+                          className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
+                          title="Редактировать"
+                        >
+                          <IconEdit size={16} />
+                        </Link>
+                        <button
+                          onClick={() => handleDelete(program.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                          title="Удалить"
+                        >
+                          <IconTrash size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
+                    {search ? 'Ничего не найдено.' : 'Нет программ.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

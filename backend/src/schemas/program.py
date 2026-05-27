@@ -1,0 +1,52 @@
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+from datetime import datetime
+
+
+class ProgramBase(BaseModel):
+    title: str
+    slug: str
+    description: str
+    image: Optional[str] = None
+    category: str  # "bachelor" or "master"
+    hero_image: Optional[str] = None
+    intro_text: Optional[str] = None
+    career_text: Optional[str] = None
+    conclusion_text: Optional[str] = None
+    features: Optional[List[Dict[str, Any]]] = None
+    skills: Optional[List[str]] = None
+    curriculum: Optional[List[Dict[str, Any]]] = None
+    order: int = 0
+    is_active: bool = True
+    is_published: bool = False
+
+
+class ProgramCreate(ProgramBase):
+    pass
+
+
+class ProgramUpdate(BaseModel):
+    title: Optional[str] = None
+    slug: Optional[str] = None
+    description: Optional[str] = None
+    image: Optional[str] = None
+    category: Optional[str] = None
+    hero_image: Optional[str] = None
+    intro_text: Optional[str] = None
+    career_text: Optional[str] = None
+    conclusion_text: Optional[str] = None
+    features: Optional[List[Dict[str, Any]]] = None
+    skills: Optional[List[str]] = None
+    curriculum: Optional[List[Dict[str, Any]]] = None
+    order: Optional[int] = None
+    is_active: Optional[bool] = None
+    is_published: Optional[bool] = None
+
+
+class ProgramResponse(ProgramBase):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True

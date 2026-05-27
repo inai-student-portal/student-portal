@@ -249,6 +249,56 @@ async def upload_teacher_photo(
     )
 
 
+@router.post("/programs", response_model=UploadResponse)
+async def upload_program_image(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Upload image for programs (admin only) - card image or hero image
+    """
+    # Validate file
+    validate_image(file)
+
+    # Check file size
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+
+    if file_size > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size: {MAX_FILE_SIZE / 1024 / 1024}MB"
+        )
+
+    # Create programs directory if it doesn't exist
+    programs_dir = UPLOAD_DIR / "programs"
+    programs_dir.mkdir(parents=True, exist_ok=True)
+
+    # Generate unique filename
+    filename = generate_unique_filename(file.filename)
+    file_path = programs_dir / filename
+
+    # Save file
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save file: {str(e)}"
+        )
+
+    # Return response
+    return UploadResponse(
+        filename=filename,
+        url=f"/uploads/programs/{filename}",
+        size=file_size,
+        content_type=file.content_type
+    )
+
+
 @router.delete("/file")
 async def delete_file(
     request: DeleteFileRequest,

@@ -1,14 +1,39 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Button, Grid } from '@mantine/core';
 import { IconSchool, IconArrowRight } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { programsAPI, getImageUrl } from '@/lib/api';
 import { bachelorData, masterData } from '../../../data/programsData';
 
 export default function ProgramsPage() {
   const [activeTab, setActiveTab] = useState<'bachelor' | 'master'>('bachelor');
+  const [programs, setPrograms] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Load programs from API
+  useEffect(() => {
+    loadPrograms();
+  }, [activeTab]);
+
+  async function loadPrograms() {
+    try {
+      setLoading(true);
+      const data = await programsAPI.getPublic(activeTab);
+      setPrograms(data);
+    } catch (error) {
+      console.error('Failed to load programs:', error);
+      // Fallback to hardcoded data on error
+      const fallbackData = activeTab === 'bachelor' ? bachelorData : masterData;
+      setPrograms(fallbackData.programs);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Use hardcoded data for general info (not managed by admin)
   const currentData = activeTab === 'bachelor' ? bachelorData : masterData;
 
   // Функция для плавной прокрутки к правилам приема
@@ -79,63 +104,73 @@ export default function ProgramsPage() {
 
         {/* СПИСОК ПРОГРАММ */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '48px', marginBottom: '80px' }}>
-          {currentData.programs.map((program) => (
-            <Box key={program.id} style={{ display: 'flex', gap: '40px', alignItems: 'stretch' }}>
-              
-              {/* Левая часть: Картинка с вертикальным текстом (УВЕЛИЧЕНО) */}
-              <Box style={{ 
-                position: 'relative', 
-                width: '250px',
-                height: '320px',
-                flexShrink: 0, 
-                borderRadius: '8px', 
-                overflow: 'hidden',
-                backgroundColor: '#000000',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
-              }}>
-                <Image src={program.image} alt={program.title} fill style={{ objectFit: 'cover', opacity: 0.7 }} unoptimized />
-                {/* Вертикальный текст поверх картинки */}
-                <div style={{
-                  position: 'absolute',
-                  top: 0, left: 0, right: 0, bottom: 0,
-                  display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-                  color: 'white', fontWeight: 600, fontSize: '25px', padding: '20px', 
-                  writingMode: 'vertical-rl',
-                  transform: 'rotate(180deg)' // Переворачиваем текст снизу вверх
-                }}>
-                  {program.title}
-                </div>
-              </Box>
+          {loading ? (
+            <Text ta="center" c="dimmed" py={40}>Загрузка программ...</Text>
+          ) : programs.length === 0 ? (
+            <Text ta="center" c="dimmed" py={40}>Программы не найдены</Text>
+          ) : (
+            programs.map((program) => (
+              <Box key={program.id} style={{ display: 'flex', gap: '40px', alignItems: 'stretch' }}>
 
-              {/* Правая часть: Описание и кнопка (ВЫРОВНЕНО ПО ЦЕНТРУ ПО ВЫСОТЕ) */}
-              <Box style={{ 
-                flex: 1, 
-                display: 'flex', 
-                flexDirection: 'column', 
-                justifyContent: 'center',
-                padding: '20px 0' 
-              }}>
-                <Title order={3} c="#1A235E" size="26px" mb={16}>{program.title}</Title>
-                <Text c="dimmed" size="16px" lh={1.6} mb={32}>
-                  {program.description}
-                </Text>
-                
-                {/* Ссылка на внутреннюю страницу программы */}
-                <div>
-                  <Link href={`./programs/${program.id}`} style={{ textDecoration: 'none' }}>
-                    <Group gap={8} style={{ cursor: 'pointer', display: 'inline-flex' }} className="group">
-                      <Box style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#212529', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.2s' }} className="group-hover:bg-[#1A235E]">
-                        <IconArrowRight size={18} color="white" />
-                      </Box>
-                      <Text fw={600} size="15px" c="#212529" style={{ transition: 'color 0.2s' }} className="group-hover:text-[#1A235E]">
-                        Узнать больше
-                      </Text>
-                    </Group>
-                  </Link>
-                </div>
+                {/* Левая часть: Картинка с вертикальным текстом (УВЕЛИЧЕНО) */}
+                <Box style={{
+                  position: 'relative',
+                  width: '250px',
+                  height: '320px',
+                  flexShrink: 0,
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  backgroundColor: '#000000',
+                  boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
+                }}>
+                  {program.image ? (
+                    <Image src={getImageUrl(program.image)} alt={program.title} fill style={{ objectFit: 'cover', opacity: 0.7 }} unoptimized />
+                  ) : (
+                    <div style={{ width: '100%', height: '100%', backgroundColor: '#1A235E' }} />
+                  )}
+                  {/* Вертикальный текст поверх картинки */}
+                  <div style={{
+                    position: 'absolute',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+                    color: 'white', fontWeight: 600, fontSize: '25px', padding: '20px',
+                    writingMode: 'vertical-rl',
+                    transform: 'rotate(180deg)' // Переворачиваем текст снизу вверх
+                  }}>
+                    {program.title}
+                  </div>
+                </Box>
+
+                {/* Правая часть: Описание и кнопка (ВЫРОВНЕНО ПО ЦЕНТРУ ПО ВЫСОТЕ) */}
+                <Box style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  padding: '20px 0'
+                }}>
+                  <Title order={3} c="#1A235E" size="26px" mb={16}>{program.title}</Title>
+                  <Text c="dimmed" size="16px" lh={1.6} mb={32}>
+                    {program.description}
+                  </Text>
+
+                  {/* Ссылка на внутреннюю страницу программы */}
+                  <div>
+                    <Link href={`./programs/${program.slug}`} style={{ textDecoration: 'none' }}>
+                      <Group gap={8} style={{ cursor: 'pointer', display: 'inline-flex' }} className="group">
+                        <Box style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#212529', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.2s' }} className="group-hover:bg-[#1A235E]">
+                          <IconArrowRight size={18} color="white" />
+                        </Box>
+                        <Text fw={600} size="15px" c="#212529" style={{ transition: 'color 0.2s' }} className="group-hover:text-[#1A235E]">
+                          Узнать больше
+                        </Text>
+                      </Group>
+                    </Link>
+                  </div>
+                </Box>
               </Box>
-            </Box>
-          ))}
+            ))
+          )}
         </div>
 
         {/* ОБЩЕЕ СВЕДЕНИЕ (Таблица-карточка) */}
@@ -172,7 +207,9 @@ export default function ProgramsPage() {
                     <Text fw={700} size="15px" c="#212529">{row.label}</Text>
                   </Grid.Col>
                   <Grid.Col span={{ base: 12, sm: 8 }}>
-                    <Text size="15px" c="#495057">{row.value}</Text>
+                    <Box component="div" size="15px" c="#495057" style={{ fontSize: '15px' }}>
+                      {row.value}
+                    </Box>
                   </Grid.Col>
                 </Grid>
               </Grid.Col>

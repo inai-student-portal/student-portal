@@ -449,6 +449,27 @@ export const uploadAPI = {
     return { ...result, file_url: result.url }; // Map url to file_url for consistency
   },
 
+  async uploadProgramImage(file: File) {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/upload/programs`, {
+      method: 'POST',
+      headers: {
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+      throw new Error(error.detail || 'Upload failed');
+    }
+
+    return response.json();
+  },
+
   async deleteFile(filePath: string) {
     return fetchWithAuth('/api/admin/upload/file', {
       method: 'DELETE',
@@ -590,6 +611,56 @@ export const teachersAPI = {
 
   async delete(id: number) {
     return fetchWithAuth(`/api/admin/teachers/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+// ==================== PROGRAMS API ====================
+
+export const programsAPI = {
+  async getAll(params?: {
+    category?: string;
+    skip?: number;
+    limit?: number;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.category) query.append('category', params.category);
+    if (params?.skip) query.append('skip', params.skip.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+
+    return fetchWithAuth(`/api/admin/programs?${query.toString()}`);
+  },
+
+  async getPublic(category?: string) {
+    const query = category ? `?category=${category}` : '';
+    return fetch(`${API_BASE_URL}/api/admin/programs/public${query}`).then(r => r.json());
+  },
+
+  async getBySlugPublic(slug: string) {
+    return fetch(`${API_BASE_URL}/api/admin/programs/public/${slug}`).then(r => r.json());
+  },
+
+  async getById(id: number) {
+    return fetchWithAuth(`/api/admin/programs/${id}`);
+  },
+
+  async create(data: any) {
+    return fetchWithAuth('/api/admin/programs', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: any) {
+    return fetchWithAuth(`/api/admin/programs/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number) {
+    return fetchWithAuth(`/api/admin/programs/${id}`, {
       method: 'DELETE',
     });
   },

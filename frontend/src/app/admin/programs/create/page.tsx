@@ -1,0 +1,492 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { TextInput, Textarea, Select, Button, FileInput, Switch } from '@mantine/core';
+import { IconArrowLeft, IconDeviceFloppy, IconUpload, IconPlus, IconTrash } from '@tabler/icons-react';
+import Link from 'next/link';
+import { programsAPI, uploadAPI } from '@/lib/api';
+
+const categories = [
+  { value: 'bachelor', label: 'Бакалавриат' },
+  { value: 'master', label: 'Магистратура' }
+];
+
+export default function CreateProgramPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingHero, setUploadingHero] = useState(false);
+
+  // Form state
+  const [title, setTitle] = useState('');
+  const [slug, setSlug] = useState('');
+  const [description, setDescription] = useState('');
+  const [image, setImage] = useState('');
+  const [category, setCategory] = useState<string>('bachelor');
+  const [heroImage, setHeroImage] = useState('');
+  const [introText, setIntroText] = useState('');
+  const [careerText, setCareerText] = useState('');
+  const [conclusionText, setConclusionText] = useState('');
+  const [order, setOrder] = useState('0');
+  const [isPublished, setIsPublished] = useState(false);
+
+  // Features entries
+  const [features, setFeatures] = useState<Array<{ icon: string; title: string; desc: string }>>([
+    { icon: '', title: '', desc: '' }
+  ]);
+
+  // Skills
+  const [skills, setSkills] = useState<string[]>(['']);
+
+  // Curriculum entries
+  const [curriculum, setCurriculum] = useState<Array<{ year: string; subjects: string[] }>>([
+    { year: '', subjects: [''] }
+  ]);
+
+  async function handleImageUpload(file: File | null) {
+    if (!file) return;
+
+    try {
+      setUploadingImage(true);
+      const result = await uploadAPI.uploadProgramImage(file);
+      setImage(result.url);
+    } catch (error) {
+      console.error('Failed to upload image:', error);
+      alert('Ошибка при загрузке изображения');
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
+  async function handleHeroUpload(file: File | null) {
+    if (!file) return;
+
+    try {
+      setUploadingHero(true);
+      const result = await uploadAPI.uploadProgramImage(file);
+      setHeroImage(result.url);
+    } catch (error) {
+      console.error('Failed to upload hero image:', error);
+      alert('Ошибка при загрузке hero изображения');
+    } finally {
+      setUploadingHero(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!title || !slug || !description || !category) {
+      alert('Заполните обязательные поля: Название, Slug, Описание и Категория');
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      // Filter out empty entries
+      const filteredFeatures = features.filter(f => f.icon || f.title || f.desc);
+      const filteredSkills = skills.filter(s => s.trim() !== '');
+      const filteredCurriculum = curriculum
+        .filter(c => c.year || c.subjects.some(s => s.trim() !== ''))
+        .map(c => ({
+          year: c.year,
+          subjects: c.subjects.filter(s => s.trim() !== '')
+        }));
+
+      const data = {
+        title,
+        slug,
+        description,
+        image: image || null,
+        category,
+        hero_image: heroImage || null,
+        intro_text: introText || null,
+        career_text: careerText || null,
+        conclusion_text: conclusionText || null,
+        features: filteredFeatures.length > 0 ? filteredFeatures : null,
+        skills: filteredSkills.length > 0 ? filteredSkills : null,
+        curriculum: filteredCurriculum.length > 0 ? filteredCurriculum : null,
+        order: parseInt(order) || 0,
+        is_published: isPublished
+      };
+
+      await programsAPI.create(data);
+      router.push('/admin/programs');
+    } catch (error: any) {
+      console.error('Failed to create program:', error);
+      alert('Ошибка при создании: ' + (error.message || 'Неизвестная ошибка'));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="max-w-[900px] mx-auto space-y-6">
+
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-[#e4e8f0] pb-5">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl font-bold text-[#1a2744]">Добавить программу</h1>
+          <p className="text-xs text-gray-400">Заполните информацию о новой образовательной программе</p>
+        </div>
+
+        <Link
+          href="/admin/programs"
+          className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-[#00c5b5] transition-colors"
+        >
+          <IconArrowLeft size={16} />
+          Назад
+        </Link>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+
+        {/* Basic Info */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Основная информация</h2>
+
+          <TextInput
+            label="Название программы"
+            placeholder="Информационные системы"
+            value={title}
+            onChange={(e) => setTitle(e.currentTarget.value)}
+            required
+            size="sm"
+          />
+
+          <TextInput
+            label="Slug (URL)"
+            placeholder="information-systems"
+            value={slug}
+            onChange={(e) => setSlug(e.currentTarget.value)}
+            required
+            size="sm"
+            description="Используется в URL. Только латинские буквы, цифры и дефисы"
+          />
+
+          <Textarea
+            label="Описание"
+            placeholder="Краткое описание программы"
+            value={description}
+            onChange={(e) => setDescription(e.currentTarget.value)}
+            required
+            size="sm"
+            rows={3}
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Select
+              label="Категория"
+              placeholder="Выберите категорию"
+              data={categories}
+              value={category}
+              onChange={(val) => setCategory(val || 'bachelor')}
+              required
+              size="sm"
+            />
+
+            <TextInput
+              label="Порядок сортировки"
+              placeholder="0"
+              type="number"
+              value={order}
+              onChange={(e) => setOrder(e.currentTarget.value)}
+              size="sm"
+            />
+          </div>
+
+          <Switch
+            label="Опубликовать программу"
+            checked={isPublished}
+            onChange={(e) => setIsPublished(e.currentTarget.checked)}
+          />
+
+          {/* Card Image Upload */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Изображение карточки</label>
+            <FileInput
+              placeholder="Выберите изображение"
+              accept="image/*"
+              onChange={handleImageUpload}
+              leftSection={<IconUpload size={16} />}
+              disabled={uploadingImage}
+              size="sm"
+            />
+            {image && (
+              <div className="mt-3">
+                <img src={image} alt="Preview" className="w-32 h-32 rounded-lg object-cover border-2 border-gray-200" />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Page Content */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Контент страницы</h2>
+
+          {/* Hero Image Upload */}
+          <div>
+            <label className="block text-sm font-medium mb-2">Hero изображение</label>
+            <FileInput
+              placeholder="Выберите большое изображение для страницы"
+              accept="image/*"
+              onChange={handleHeroUpload}
+              leftSection={<IconUpload size={16} />}
+              disabled={uploadingHero}
+              size="sm"
+            />
+            {heroImage && (
+              <div className="mt-3">
+                <img src={heroImage} alt="Hero Preview" className="w-full h-40 rounded-lg object-cover border-2 border-gray-200" />
+              </div>
+            )}
+          </div>
+
+          <Textarea
+            label="Вступительный текст"
+            placeholder="Текст в начале страницы программы"
+            value={introText}
+            onChange={(e) => setIntroText(e.currentTarget.value)}
+            size="sm"
+            rows={4}
+          />
+
+          <Textarea
+            label="Карьерные перспективы"
+            placeholder="Информация о карьере после окончания"
+            value={careerText}
+            onChange={(e) => setCareerText(e.currentTarget.value)}
+            size="sm"
+            rows={4}
+          />
+
+          <Textarea
+            label="Заключительный текст"
+            placeholder="Текст в конце страницы"
+            value={conclusionText}
+            onChange={(e) => setConclusionText(e.currentTarget.value)}
+            size="sm"
+            rows={4}
+          />
+        </div>
+
+        {/* Features */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Особенности программы</h2>
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<IconPlus size={14} />}
+              onClick={() => setFeatures([...features, { icon: '', title: '', desc: '' }])}
+            >
+              Добавить
+            </Button>
+          </div>
+
+          {features.map((feature, index) => (
+            <div key={index} className="p-4 bg-gray-50 rounded-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-gray-500">Особенность #{index + 1}</span>
+                {features.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setFeatures(features.filter((_, i) => i !== index))}
+                    className="text-red-500 hover:text-red-700"
+                  >
+                    <IconTrash size={16} />
+                  </button>
+                )}
+              </div>
+
+              <TextInput
+                label="Иконка"
+                placeholder="📚 или название иконки"
+                value={feature.icon}
+                onChange={(e) => {
+                  const newFeatures = [...features];
+                  newFeatures[index].icon = e.currentTarget.value;
+                  setFeatures(newFeatures);
+                }}
+                size="sm"
+              />
+
+              <TextInput
+                label="Заголовок"
+                placeholder="Название особенности"
+                value={feature.title}
+                onChange={(e) => {
+                  const newFeatures = [...features];
+                  newFeatures[index].title = e.currentTarget.value;
+                  setFeatures(newFeatures);
+                }}
+                size="sm"
+              />
+
+              <Textarea
+                label="Описание"
+                placeholder="Подробное описание"
+                value={feature.desc}
+                onChange={(e) => {
+                  const newFeatures = [...features];
+                  newFeatures[index].desc = e.currentTarget.value;
+                  setFeatures(newFeatures);
+                }}
+                size="sm"
+                rows={2}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Skills */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Навыки</h2>
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<IconPlus size={14} />}
+              onClick={() => setSkills([...skills, ''])}
+            >
+              Добавить
+            </Button>
+          </div>
+
+          {skills.map((skill, index) => (
+            <div key={index} className="flex gap-2">
+              <TextInput
+                placeholder="Название навыка"
+                value={skill}
+                onChange={(e) => {
+                  const newSkills = [...skills];
+                  newSkills[index] = e.currentTarget.value;
+                  setSkills(newSkills);
+                }}
+                size="sm"
+                className="flex-1"
+              />
+              {skills.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setSkills(skills.filter((_, i) => i !== index))}
+                  className="text-red-500 hover:text-red-700 p-2"
+                >
+                  <IconTrash size={16} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Curriculum */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Учебный план</h2>
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<IconPlus size={14} />}
+              onClick={() => setCurriculum([...curriculum, { year: '', subjects: [''] }])}
+            >
+              Добавить год
+            </Button>
+          </div>
+
+          {curriculum.map((curr, yearIndex) => (
+            <div key={yearIndex} className="p-4 bg-gray-50 rounded-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <TextInput
+                  placeholder="Год обучения (например: 1 курс)"
+                  value={curr.year}
+                  onChange={(e) => {
+                    const newCurr = [...curriculum];
+                    newCurr[yearIndex].year = e.currentTarget.value;
+                    setCurriculum(newCurr);
+                  }}
+                  size="sm"
+                  className="flex-1 mr-2"
+                />
+                {curriculum.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setCurriculum(curriculum.filter((_, i) => i !== yearIndex))}
+                    className="text-red-500 hover:text-red-700"
+                  >
+                    <IconTrash size={16} />
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2 pl-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium text-gray-600">Предметы</span>
+                  <Button
+                    size="xs"
+                    variant="subtle"
+                    onClick={() => {
+                      const newCurr = [...curriculum];
+                      newCurr[yearIndex].subjects.push('');
+                      setCurriculum(newCurr);
+                    }}
+                  >
+                    + Предмет
+                  </Button>
+                </div>
+
+                {curr.subjects.map((subject, subjectIndex) => (
+                  <div key={subjectIndex} className="flex gap-2">
+                    <TextInput
+                      placeholder="Название предмета"
+                      value={subject}
+                      onChange={(e) => {
+                        const newCurr = [...curriculum];
+                        newCurr[yearIndex].subjects[subjectIndex] = e.currentTarget.value;
+                        setCurriculum(newCurr);
+                      }}
+                      size="sm"
+                      className="flex-1"
+                    />
+                    {curr.subjects.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newCurr = [...curriculum];
+                          newCurr[yearIndex].subjects = newCurr[yearIndex].subjects.filter((_, i) => i !== subjectIndex);
+                          setCurriculum(newCurr);
+                        }}
+                        className="text-red-500 hover:text-red-700 p-2"
+                      >
+                        <IconTrash size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Submit */}
+        <div className="flex justify-end gap-3">
+          <Link
+            href="/admin/programs"
+            className="px-4 py-2.5 text-sm text-gray-600 hover:text-gray-800 transition-colors"
+          >
+            Отмена
+          </Link>
+          <Button
+            type="submit"
+            loading={loading}
+            leftSection={<IconDeviceFloppy size={16} />}
+            className="bg-[#00c5b5] hover:bg-[#00b0a2]"
+          >
+            Сохранить
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

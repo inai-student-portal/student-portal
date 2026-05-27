@@ -6,5 +6,6 @@ from src.models.event import Event
 from src.models.page import Page
 from src.models.setting import Setting
 from src.models.teacher import Teacher
+from src.models.program import Program
 
-__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting", "Teacher"]
+__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting", "Teacher", "Program"]

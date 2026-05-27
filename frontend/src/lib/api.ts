@@ -491,6 +491,27 @@ export const uploadAPI = {
     return response.json();
   },
 
+  async uploadPartnerLogo(file: File) {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/upload/partners`, {
+      method: 'POST',
+      headers: {
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+      throw new Error(error.detail || 'Upload failed');
+    }
+
+    return response.json();
+  },
+
   async deleteFile(filePath: string) {
     return fetchWithAuth('/api/admin/upload/file', {
       method: 'DELETE',
@@ -735,6 +756,42 @@ export const documentsAPI = {
   async incrementDownload(id: number) {
     return fetch(`${API_BASE_URL}/api/admin/documents/public/${id}/download`, {
       method: 'POST',
+    });
+  },
+};
+
+// ==================== PARTNERS API ====================
+
+export const partnersAPI = {
+  async getAll() {
+    return fetchWithAuth('/api/admin/partners');
+  },
+
+  async getPublic() {
+    return fetch(`${API_BASE_URL}/api/admin/partners/public`).then(r => r.json());
+  },
+
+  async getById(id: number) {
+    return fetchWithAuth(`/api/admin/partners/${id}`);
+  },
+
+  async create(data: any) {
+    return fetchWithAuth('/api/admin/partners', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: any) {
+    return fetchWithAuth(`/api/admin/partners/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number) {
+    return fetchWithAuth(`/api/admin/partners/${id}`, {
+      method: 'DELETE',
     });
   },
 };

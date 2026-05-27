@@ -357,6 +357,56 @@ async def upload_document(
     )
 
 
+@router.post("/partners", response_model=UploadResponse)
+async def upload_partner_logo(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Upload logo for partners (admin only) - allows up to 10MB
+    """
+    # Validate file
+    validate_image(file)
+
+    # Check file size (10MB for partner logos)
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+
+    if file_size > MAX_TEACHER_PHOTO_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size: {MAX_TEACHER_PHOTO_SIZE / 1024 / 1024}MB"
+        )
+
+    # Create partners directory if it doesn't exist
+    partners_dir = UPLOAD_DIR / "partners"
+    partners_dir.mkdir(parents=True, exist_ok=True)
+
+    # Generate unique filename
+    filename = generate_unique_filename(file.filename)
+    file_path = partners_dir / filename
+
+    # Save file
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save file: {str(e)}"
+        )
+
+    # Return response
+    return UploadResponse(
+        filename=filename,
+        url=f"/uploads/partners/{filename}",
+        size=file_size,
+        content_type=file.content_type
+    )
+
+
 @router.delete("/file")
 async def delete_file(
     request: DeleteFileRequest,

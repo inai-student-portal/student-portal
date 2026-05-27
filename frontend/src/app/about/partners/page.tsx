@@ -1,12 +1,32 @@
 "use client";
 
+import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 
-import { partnersData } from '../../../data/partnersData';
 import { PartnersTab } from '../../../components/partners/PartnersTab';
+import { partnersAPI } from '@/lib/api';
 
 export default function PartnersPage() {
+    const [partners, setPartners] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadPartners();
+    }, []);
+
+    async function loadPartners() {
+        try {
+            setLoading(true);
+            const data = await partnersAPI.getPublic();
+            setPartners(data);
+        } catch (error) {
+            console.error('Failed to load partners:', error);
+        } finally {
+            setLoading(false);
+        }
+    }
+
     return (
         <div className="bg-white py-16 md:py-24 min-h-screen w-full">
             <Container size="lg" className="w-full max-w-[1200px] mx-auto">
@@ -38,9 +58,19 @@ export default function PartnersPage() {
                         </div>
                     </div>
 
-                    <div className="w-full animate-fadeIn min-w-0">
-                        <PartnersTab data={partnersData} />
-                    </div>
+                    {loading ? (
+                        <div className="text-center py-10">
+                            <Text c="dimmed">Загрузка...</Text>
+                        </div>
+                    ) : partners.length === 0 ? (
+                        <div className="text-center py-10">
+                            <Text c="dimmed">Нет партнеров для отображения</Text>
+                        </div>
+                    ) : (
+                        <div className="w-full animate-fadeIn min-w-0">
+                            <PartnersTab data={partners} />
+                        </div>
+                    )}
                 </div>
             </Container>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Image from 'next/image';
+import { getImageUrl } from '@/lib/api';
 
 export function PartnersTab({ data }: { data: any[] }) {
     return (
@@ -26,33 +27,39 @@ function PartnerCard({ item }: { item: any }) {
                 {isExpanded ? '✕ Свернуть' : '+ Узнать больше'}
             </div>
             <div className="flex flex-col gap-4">
-                <div className="h-[60px] flex items-center">
-                    <Image
-                        src={item.logo}
-                        alt={item.title}
-                        width={180}
-                        height={60}
-                        className="object-contain h-full w-auto"
-                    />
-                </div>
+                {item.logo && (
+                    <div className="h-[60px] flex items-center">
+                        <Image
+                            src={getImageUrl(item.logo)}
+                            alt={item.title}
+                            width={180}
+                            height={60}
+                            className="object-contain h-full w-auto"
+                        />
+                    </div>
+                )}
                 <h3 className="text-[#1A235E] font-bold text-lg leading-tight">{item.title}</h3>
                 <div className="w-12 h-[2px] bg-[#1A235E]"></div>
-                <p className="text-sm text-gray-600">{item.shortDesc}</p>
+                {item.short_desc && (
+                    <p className="text-sm text-gray-600">{item.short_desc}</p>
+                )}
 
-                {isExpanded && (
+                {isExpanded && item.details && item.details.length > 0 && (
                     <div className="mt-4 pt-4 border-t border-gray-100 animate-slideDown">
                         <ul className="list-disc pl-4 space-y-2 text-sm text-gray-600">
                             {item.details.map((detail: string, i: number) => <li key={i}>{detail}</li>)}
                         </ul>
-                        <a
-                            href={item.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[#1A235E] text-xs mt-4 block underline font-medium"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            Перейти на сайт организации
-                        </a>
+                        {item.link && (
+                            <a
+                                href={item.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[#1A235E] text-xs mt-4 block underline font-medium"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                Перейти на сайт организации
+                            </a>
+                        )}
                     </div>
                 )}
             </div>

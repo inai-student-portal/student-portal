@@ -7,6 +7,7 @@ import {
   IconLayoutDashboard, IconFileText, IconSpeakerphone,
   IconCalendarEvent, IconMessage2, IconSettings,
   IconUsers, IconChevronDown, IconBook, IconFile,
+  IconBuilding,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -45,6 +46,14 @@ const navItems: NavItem[] = [
     children: [
       { label: 'Все документы', href: '/admin/documents' },
       { label: 'Добавить документ', href: '/admin/documents/create' },
+    ],
+  },
+  {
+    label: 'Партнеры',
+    icon: <IconBuilding size={20} />,
+    children: [
+      { label: 'Все партнеры', href: '/admin/partners' },
+      { label: 'Добавить партнера', href: '/admin/partners/create' },
     ],
   },
   {

@@ -8,5 +8,6 @@ from src.models.setting import Setting
 from src.models.teacher import Teacher
 from src.models.program import Program
 from src.models.document import Document
+from src.models.partner import Partner
 
-__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting", "Teacher", "Program", "Document"]
+__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting", "Teacher", "Program", "Document", "Partner"]

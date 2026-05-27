@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 
-import { leadershipData, teachersData, projectBureauData, staffData } from '../../../data/organigramData';
+import { teachersAPI } from '../../../lib/api';
 import { LeadershipTab } from '../../../components/organigram/LeadershipTab';
 import { TeachersTab } from '../../../components/organigram/TeachersTab';
 import { ProjectBureauTab } from '../../../components/organigram/ProjectBureauTab';
@@ -19,6 +19,38 @@ const menuTabs = [
 
 export default function OrganigramPage() {
   const [activeTab, setActiveTab] = useState('Руководство');
+  const [leadershipData, setLeadershipData] = useState<any[]>([]);
+  const [teachersData, setTeachersData] = useState<any[]>([]);
+  const [projectBureauData, setProjectBureauData] = useState<any[]>([]);
+  const [staffData, setStaffData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadAllTeachers();
+  }, []);
+
+  async function loadAllTeachers() {
+    try {
+      setLoading(true);
+
+      // Load all categories in parallel
+      const [leadership, teachers, bureau, staff] = await Promise.all([
+        teachersAPI.getPublic('leadership'),
+        teachersAPI.getPublic('teacher'),
+        teachersAPI.getPublic('project_bureau'),
+        teachersAPI.getPublic('staff')
+      ]);
+
+      setLeadershipData(leadership);
+      setTeachersData(teachers);
+      setProjectBureauData(bureau);
+      setStaffData(staff);
+    } catch (error) {
+      console.error('Failed to load teachers:', error);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="bg-white py-16 md:py-24 min-h-screen w-full">
@@ -65,10 +97,18 @@ export default function OrganigramPage() {
 
           {/* ПРАВАЯ ЧАСТЬ (КОНТЕНТ): Занимает 8 колонок на планшете, 9 на ПК */}
           <div className="md:col-span-8 lg:col-span-9 w-full min-w-0 overflow-hidden">
-            {activeTab === 'Руководство' && <LeadershipTab data={leadershipData} />}
-            {activeTab === 'Профессионально-преподавательский состав' && <TeachersTab data={teachersData} />}
-            {activeTab === 'Проектное бюро' && <ProjectBureauTab data={projectBureauData} />}
-            {activeTab === 'Сотрудники' && <StaffTab data={staffData} />}
+            {loading ? (
+              <div className="text-center py-20">
+                <Text size="sm" c="dimmed">Загрузка...</Text>
+              </div>
+            ) : (
+              <>
+                {activeTab === 'Руководство' && <LeadershipTab data={leadershipData} />}
+                {activeTab === 'Профессионально-преподавательский состав' && <TeachersTab data={teachersData} />}
+                {activeTab === 'Проектное бюро' && <ProjectBureauTab data={projectBureauData} />}
+                {activeTab === 'Сотрудники' && <StaffTab data={staffData} />}
+              </>
+            )}
           </div>
 
         </div>

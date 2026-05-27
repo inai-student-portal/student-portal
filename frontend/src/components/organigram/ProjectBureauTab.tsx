@@ -1,13 +1,14 @@
 import { Text, SimpleGrid, Box } from '@mantine/core';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getImageUrl } from '../../lib/api';
 
 interface ProjectBureauMember {
   id: string | number;
-  name: string;
+  full_name: string;
   role: string;
   email: string;
-  image?: string;
+  photo?: string;
 }
 
 export function ProjectBureauTab({ data }: { data: ProjectBureauMember[] }) {
@@ -38,23 +39,23 @@ export function ProjectBureauTab({ data }: { data: ProjectBureauMember[] }) {
             >
               
               {/* Контейнер для фото (внутри карточки) */}
-              <Box 
-                style={{ 
-                  position: 'relative', 
-                  width: '100%', 
+              <Box
+                style={{
+                  position: 'relative',
+                  width: '100%',
                   height: '300px', // Высота фото адаптирована под отступы карточки
-                  backgroundColor: '#f8f9fa', 
-                  borderRadius: '8px', 
+                  backgroundColor: '#f8f9fa',
+                  borderRadius: '8px',
                   overflow: 'hidden',
                   marginBottom: '20px'
                 }}
               >
-                {person.image ? (
-                  <Image 
-                    src={person.image} 
-                    alt={person.name} 
-                    fill 
-                    style={{ objectFit: 'cover' }} 
+                {person.photo ? (
+                  <Image
+                    src={getImageUrl(person.photo)}
+                    alt={person.full_name}
+                    fill
+                    style={{ objectFit: 'cover' }}
                     unoptimized
                   />
                 ) : (
@@ -63,11 +64,11 @@ export function ProjectBureauTab({ data }: { data: ProjectBureauMember[] }) {
                   </div>
                 )}
               </Box>
-              
+
               {/* Текстовый блок */}
               <Box style={{ padding: '0 4px', flex: 1 }}>
                 <Text fw={700} c="#1A235E" size="16px" lh={1.3} mb={8} className="group-hover:text-blue-700 transition-colors">
-                  {person.name}
+                  {person.full_name}
                 </Text>
                 <Text c="dimmed" size="14px" mb={4} fw={500}>
                   {person.role}

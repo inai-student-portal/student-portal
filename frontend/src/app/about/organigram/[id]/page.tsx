@@ -1,33 +1,66 @@
 "use client";
 
+import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Grid } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 import Image from 'next/image';
 import { notFound, useParams } from 'next/navigation';
-
-// 1. ИМПОРТИРУЕМ ВСЕ МАССИВЫ ДАННЫХ
-import { leadershipData, teachersData, projectBureauData, staffData } from '../../../../data/organigramData';
+import { teachersAPI, getImageUrl } from '../../../../lib/api';
 
 export default function PersonProfilePage() {
   const params = useParams();
   const currentId = params?.id;
 
-  // 2. ОБЪЕДИНЯЕМ ВСЕХ СОТРУДНИКОВ В ОДИН БОЛЬШОЙ СПИСОК
-  const allPersonnel = [
-    ...leadershipData, 
-    ...teachersData, 
-    ...projectBureauData, 
-    ...staffData
-  ];
+  const [person, setPerson] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  // 3. ИЩЕМ ЧЕЛОВЕКА ПО ВСЕЙ БАЗЕ
-  const person = allPersonnel.find((p) => String(p.id) === String(currentId));
+  useEffect(() => {
+    loadPerson();
+  }, [currentId]);
 
-  if (!person || !person.details) {
+  async function loadPerson() {
+    try {
+      setLoading(true);
+      // Load all teachers and find the one with matching ID
+      const allTeachers = await teachersAPI.getPublic();
+      const found = allTeachers.find((p: any) => String(p.id) === String(currentId));
+
+      if (!found) {
+        setPerson(null);
+      } else {
+        setPerson(found);
+      }
+    } catch (error) {
+      console.error('Failed to load teacher:', error);
+      setPerson(null);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
+        <Container size="lg">
+          <Text c="dimmed" ta="center">Загрузка...</Text>
+        </Container>
+      </div>
+    );
+  }
+
+  if (!person) {
     return notFound();
   }
 
-  const { details } = person;
+  const getCategoryLabel = (category: string) => {
+    switch (category) {
+      case 'leadership': return 'Руководство';
+      case 'teacher': return 'Преподаватель';
+      case 'project_bureau': return 'Проектное бюро';
+      case 'staff': return 'Сотрудник';
+      default: return category;
+    }
+  };
 
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
@@ -36,20 +69,20 @@ export default function PersonProfilePage() {
         <Group gap={8} mb={40}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Органиграмма / {person.role.split(' ')[0]}
+            Органиграмма / {getCategoryLabel(person.category)}
           </Text>
         </Group>
 
         <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: 'serif', fontSize: '36px', textTransform: 'uppercase' }}>
-          {person.role.split(' ')[0]}
+          {getCategoryLabel(person.category)}
         </Title>
 
         {/* ВЕРХНИЙ БЛОК: Фото + Контакты */}
         <Grid gutter={50} mb={60}>
           <Grid.Col span={{ base: 12, sm: 4, md: 3 }}>
             <Box style={{ position: 'relative', width: '100%', aspectRatio: '3/4', borderRadius: '4px', overflow: 'hidden', boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }}>
-              {person.image ? (
-                <Image src={person.image} alt={person.name} fill style={{ objectFit: 'cover' }} unoptimized />
+              {person.photo ? (
+                <Image src={getImageUrl(person.photo)} alt={person.full_name} fill style={{ objectFit: 'cover' }} unoptimized />
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#adb5bd', backgroundColor: '#f8f9fa' }}>Нет фото</div>
               )}
@@ -58,31 +91,31 @@ export default function PersonProfilePage() {
 
           <Grid.Col span={{ base: 12, sm: 8, md: 9 }}>
             <Title order={2} c="#1A235E" size="24px" mb={16} tt="uppercase" style={{ borderBottom: '1px solid #e9ecef', paddingBottom: '16px' }}>
-              {person.role}
+              {person.role || getCategoryLabel(person.category)}
             </Title>
-            
-            <Text fw={700} size="xl" mb={24}>{person.name}</Text>
+
+            <Text fw={700} size="xl" mb={24}>{person.full_name}</Text>
 
             <Grid gutter={40}>
               <Grid.Col span={{ base: 12, sm: 6 }}>
                 <Box mb={16}>
                   <Text fw={700} size="sm" mb={4}>Учебное звание:</Text>
-                  <Text c="dimmed">{details.academicTitle || '—'}</Text>
+                  <Text c="dimmed">{person.academic_title || '—'}</Text>
                 </Box>
                 <Box mb={16}>
                   <Text fw={700} size="sm" mb={4}>E-mail:</Text>
                   <Text c="dimmed">{person.email || '—'}</Text>
                 </Box>
               </Grid.Col>
-              
+
               <Grid.Col span={{ base: 12, sm: 6 }}>
                 <Box mb={16}>
                   <Text fw={700} size="sm" mb={4}>Учебная степень:</Text>
-                  <Text c="dimmed">{details.degree || '—'}</Text>
+                  <Text c="dimmed">{person.degree || '—'}</Text>
                 </Box>
                 <Box mb={16}>
                   <Text fw={700} size="sm" mb={4}>Телефон:</Text>
-                  <Text c="dimmed">{details.phone || '—'}</Text>
+                  <Text c="dimmed">{person.phone || '—'}</Text>
                 </Box>
               </Grid.Col>
             </Grid>
@@ -90,19 +123,23 @@ export default function PersonProfilePage() {
         </Grid>
 
         {/* НИЖНИЙ БЛОК: Списки */}
-        {details.education && details.education.length > 0 && (
+        {person.education && person.education.length > 0 && (
           <Box mb={40}>
             <Title order={3} size="18px" tt="uppercase" mb={20}>Образование</Title>
-            {details.education.map((item: string, index: number) => (
-              <Text key={index} mb={12} style={{ whiteSpace: 'pre-line' }}>{item}</Text>
+            {person.education.map((item: any, index: number) => (
+              <Box key={index} mb={12}>
+                <Text fw={500}>{item.year}</Text>
+                <Text>{item.institution}</Text>
+                <Text c="dimmed">{item.degree}</Text>
+              </Box>
             ))}
           </Box>
         )}
 
-        {details.qualifications && details.qualifications.length > 0 && (
+        {person.qualifications && person.qualifications.length > 0 && (
           <Box mb={40}>
             <Title order={3} size="18px" tt="uppercase" mb={20}>Повышение квалификации</Title>
-            {details.qualifications.map((item: any, index: number) => (
+            {person.qualifications.map((item: any, index: number) => (
               <Box key={index} mb={16}>
                 <Text fw={500}>{item.year}</Text>
                 <Text>{item.place}</Text>
@@ -112,11 +149,11 @@ export default function PersonProfilePage() {
           </Box>
         )}
 
-        {details.achievements && details.achievements.length > 0 && (
+        {person.achievements && person.achievements.length > 0 && (
           <Box mb={40}>
             <Title order={3} size="18px" tt="uppercase" mb={20}>Достижения, поощрения</Title>
             <ol style={{ paddingLeft: '20px', margin: 0 }}>
-              {details.achievements.map((item: string, index: number) => (
+              {person.achievements.map((item: string, index: number) => (
                 <li key={index} style={{ marginBottom: '8px' }}>
                   <Text>{item}</Text>
                 </li>

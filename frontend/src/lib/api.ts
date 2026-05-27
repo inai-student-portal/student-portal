@@ -1,6 +1,13 @@
 // API Base URL
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+// Helper function to get full image URL
+export function getImageUrl(path: string | null | undefined): string {
+  if (!path) return '';
+  if (path.startsWith('http')) return path;
+  return `${API_BASE_URL}${path}`;
+}
+
 // Helper function to get auth token from cookies
 function getAuthToken(): string | null {
   if (typeof document === 'undefined') return null;
@@ -420,6 +427,28 @@ export const uploadAPI = {
     return response.json();
   },
 
+  async uploadTeacherPhoto(file: File) {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/upload/teachers`, {
+      method: 'POST',
+      headers: {
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+      throw new Error(error.detail || 'Upload failed');
+    }
+
+    const result = await response.json();
+    return { ...result, file_url: result.url }; // Map url to file_url for consistency
+  },
+
   async deleteFile(filePath: string) {
     return fetchWithAuth('/api/admin/upload/file', {
       method: 'DELETE',
@@ -515,6 +544,52 @@ export const settingsAPI = {
 
   async delete(id: number) {
     return fetchWithAuth(`/api/admin/settings/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+// ==================== TEACHERS API ====================
+
+export const teachersAPI = {
+  async getAll(params?: {
+    category?: string;
+    skip?: number;
+    limit?: number;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.category) query.append('category', params.category);
+    if (params?.skip) query.append('skip', params.skip.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+
+    return fetchWithAuth(`/api/admin/teachers?${query.toString()}`);
+  },
+
+  async getPublic(category?: string) {
+    const query = category ? `?category=${category}` : '';
+    return fetch(`${API_BASE_URL}/api/admin/teachers/public${query}`).then(r => r.json());
+  },
+
+  async getById(id: number) {
+    return fetchWithAuth(`/api/admin/teachers/${id}`);
+  },
+
+  async create(data: any) {
+    return fetchWithAuth('/api/admin/teachers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: any) {
+    return fetchWithAuth(`/api/admin/teachers/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number) {
+    return fetchWithAuth(`/api/admin/teachers/${id}`, {
       method: 'DELETE',
     });
   },

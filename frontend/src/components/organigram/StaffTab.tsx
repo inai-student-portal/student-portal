@@ -1,6 +1,7 @@
 import { Text, SimpleGrid, Box } from '@mantine/core';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getImageUrl } from '../../lib/api';
 
 export function StaffTab({ data }: { data: any[] }) {
   return (
@@ -26,16 +27,16 @@ export function StaffTab({ data }: { data: any[] }) {
             className="group-hover:-translate-y-2 group-hover:shadow-xl"
           >
             <Box style={{ position: 'relative', width: '100%', height: '300px', backgroundColor: '#f8f9fa', borderRadius: '8px', overflow: 'hidden', marginBottom: '20px' }}>
-              {person.image ? (
-                <Image src={person.image} alt={person.name} fill style={{ objectFit: 'cover' }} unoptimized />
+              {person.photo ? (
+                <Image src={getImageUrl(person.photo)} alt={person.full_name} fill style={{ objectFit: 'cover' }} unoptimized />
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#adb5bd' }}>Нет фото</div>
               )}
             </Box>
-            
+
             <Box style={{ padding: '0 4px', flex: 1 }}>
               <Text fw={700} c="#1A235E" size="16px" lh={1.3} mb={8}>
-                {person.name}
+                {person.full_name}
               </Text>
               <Text c="dimmed" size="14px" mb={4}>{person.role}</Text>
               <Text c="dimmed" size="13px">{person.email}</Text>

@@ -16,6 +16,7 @@ router = APIRouter(prefix="/api/admin/upload", tags=["Upload"])
 UPLOAD_DIR = Path("uploads")
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+MAX_TEACHER_PHOTO_SIZE = 10 * 1024 * 1024  # 10MB for teacher photos
 
 
 def require_admin(current_user: User = Depends(get_current_user)):
@@ -191,7 +192,58 @@ async def upload_club_image(
     # Return response
     return UploadResponse(
         filename=filename,
-        url=f"/uploads/clubs/{filename}",
+        file_url=f"/uploads/clubs/{filename}",
+        size=file_size,
+        content_type=file.content_type
+    )
+
+
+@router.post("/teachers", response_model=UploadResponse)
+async def upload_teacher_photo(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Upload photo for teachers/staff (admin only)
+    Allows larger file size (10MB) for high-quality photos
+    """
+    # Validate file
+    validate_image(file)
+
+    # Check file size (10MB for teachers)
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+
+    if file_size > MAX_TEACHER_PHOTO_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size: {MAX_TEACHER_PHOTO_SIZE / 1024 / 1024}MB"
+        )
+
+    # Create teachers directory if it doesn't exist
+    teachers_dir = UPLOAD_DIR / "teachers"
+    teachers_dir.mkdir(parents=True, exist_ok=True)
+
+    # Generate unique filename
+    filename = generate_unique_filename(file.filename)
+    file_path = teachers_dir / filename
+
+    # Save file
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save file: {str(e)}"
+        )
+
+    # Return response
+    return UploadResponse(
+        filename=filename,
+        url=f"/uploads/teachers/{filename}",
         size=file_size,
         content_type=file.content_type
     )

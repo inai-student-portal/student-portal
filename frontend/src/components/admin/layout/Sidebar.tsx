@@ -24,6 +24,14 @@ const navItems: NavItem[] = [
     icon: <IconLayoutDashboard size={20} />,
   },
   {
+    label: 'Органиграмма',
+    icon: <IconUsers size={20} />,
+    children: [
+      { label: 'Все сотрудники', href: '/admin/teachers' },
+      { label: 'Добавить сотрудника', href: '/admin/teachers/create' },
+    ],
+  },
+  {
     label: 'Страницы',
     icon: <IconFileText size={20} />,
     children: [

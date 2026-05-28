@@ -1,0 +1,140 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from typing import List, Optional
+from src.config.database import get_db
+from src.models.program import Program
+from src.schemas.program import ProgramCreate, ProgramUpdate, ProgramResponse
+from src.routers.auth import get_current_user
+from datetime import datetime
+
+router = APIRouter(prefix="/api/admin/programs", tags=["programs"])
+
+
+@router.get("/public", response_model=List[ProgramResponse])
+def list_programs_public(
+    category: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    """Public endpoint - get all active published programs, optionally filtered by category"""
+    query = db.query(Program).filter(
+        Program.is_active == True,
+        Program.is_published == True
+    )
+
+    if category:
+        query = query.filter(Program.category == category)
+
+    return query.order_by(Program.order, Program.created_at.desc()).all()
+
+
+@router.get("/public/{slug}", response_model=ProgramResponse)
+def get_program_by_slug_public(slug: str, db: Session = Depends(get_db)):
+    """Public endpoint - get single program by slug"""
+    program = db.query(Program).filter(
+        Program.slug == slug,
+        Program.is_active == True,
+        Program.is_published == True
+    ).first()
+
+    if not program:
+        raise HTTPException(status_code=404, detail="Program not found")
+
+    return program
+
+
+@router.get("", response_model=List[ProgramResponse])
+def list_programs(
+    category: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Admin endpoint - get all programs"""
+    query = db.query(Program)
+
+    if category:
+        query = query.filter(Program.category == category)
+
+    return query.order_by(Program.order, Program.created_at.desc()).all()
+
+
+@router.get("/{program_id}", response_model=ProgramResponse)
+def get_program(
+    program_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Admin endpoint - get single program by ID"""
+    program = db.query(Program).filter(Program.id == program_id).first()
+
+    if not program:
+        raise HTTPException(status_code=404, detail="Program not found")
+
+    return program
+
+
+@router.post("", response_model=ProgramResponse, status_code=status.HTTP_201_CREATED)
+def create_program(
+    program: ProgramCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Admin endpoint - create new program"""
+    # Check if slug already exists
+    existing = db.query(Program).filter(Program.slug == program.slug).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Program with this slug already exists")
+
+    db_program = Program(**program.model_dump())
+    db.add(db_program)
+    db.commit()
+    db.refresh(db_program)
+
+    return db_program
+
+
+@router.put("/{program_id}", response_model=ProgramResponse)
+def update_program(
+    program_id: int,
+    program: ProgramUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Admin endpoint - update program"""
+    db_program = db.query(Program).filter(Program.id == program_id).first()
+
+    if not db_program:
+        raise HTTPException(status_code=404, detail="Program not found")
+
+    # Check slug uniqueness if being updated
+    if program.slug and program.slug != db_program.slug:
+        existing = db.query(Program).filter(Program.slug == program.slug).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Program with this slug already exists")
+
+    update_data = program.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(db_program, field, value)
+
+    db_program.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(db_program)
+
+    return db_program
+
+
+@router.delete("/{program_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_program(
+    program_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Admin endpoint - soft delete program"""
+    db_program = db.query(Program).filter(Program.id == program_id).first()
+
+    if not db_program:
+        raise HTTPException(status_code=404, detail="Program not found")
+
+    db_program.is_active = False
+    db.commit()
+
+    return None

@@ -54,3 +54,9 @@ generated/
 
 # Cache
 __pycache__/
+
+# Python virtual environments
+venv/
+env/
+myenv/
+ENV/

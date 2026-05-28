@@ -1,0 +1,50 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Golos+Text:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Brand Colors */
+  --color-sidebar-bg: #0f1c3a;
+  --color-sidebar-hover: #1a2d55;
+  --color-sidebar-active: #1e3460;
+  --color-sidebar-border: rgba(255,255,255,0.07);
+  --color-accent: #00c5b5;
+  --color-accent-light: #00d9c8;
+  --color-accent-dark: #00a89a;
+  --color-header-bg: #ffffff;
+  --color-content-bg: #f4f6fb;
+  --color-text-primary: #1a2744;
+  --color-text-secondary: #6b7a99;
+  --color-border: #e4e8f0;
+  --color-card: #ffffff;
+  --color-danger: #e74c3c;
+  --color-success: #27ae60;
+  --color-warning: #f39c12;
+
+  --sidebar-width: 260px;
+  --header-height: 64px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Golos Text', 'Inter', sans-serif;
+  background: var(--color-content-bg);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c5cfe0; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #99aac5; }
+
+/* Sidebar scrollbar */
+.sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }

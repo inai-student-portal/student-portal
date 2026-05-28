@@ -1,0 +1,279 @@
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.orm import Session
+from sqlalchemy import or_, and_
+from typing import List, Optional
+from datetime import datetime
+from src.config.database import get_db
+from src.models.user import User
+from src.models.news import News
+from src.schemas.news import NewsCreate, NewsUpdate, NewsResponse, NewsListItem
+from src.utils.dependencies import get_current_user
+
+router = APIRouter(prefix="/api/admin/news", tags=["News"])
+
+
+def require_admin(current_user: User = Depends(get_current_user)):
+    """
+    Dependency to check if user is admin
+    """
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+    return current_user
+
+
+def generate_slug(title: str) -> str:
+    """
+    Generate URL-friendly slug from title
+    """
+    import re
+    slug = title.lower()
+    slug = re.sub(r'[^\w\s-]', '', slug)
+    slug = re.sub(r'[-\s]+', '-', slug)
+    return slug.strip('-')
+
+
+@router.get("", response_model=List[NewsListItem])
+def list_news(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=100),
+    status: Optional[str] = Query(None, pattern="^(draft|published|archived)$"),
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    List all news with filtering (admin only)
+    """
+    query = db.query(News).filter(News.is_active == True)
+
+    # Filter by status
+    if status:
+        query = query.filter(News.status == status)
+
+    # Filter by category
+    if category and category != "Все категории":
+        query = query.filter(News.category == category)
+
+    # Search by title
+    if search:
+        query = query.filter(News.title.ilike(f"%{search}%"))
+
+    # Order by pinned first, then by created date
+    query = query.order_by(News.is_pinned.desc(), News.created_at.desc())
+
+    # Pagination
+    news_list = query.offset(skip).limit(limit).all()
+
+    return news_list
+
+
+@router.get("/{news_id}", response_model=NewsResponse)
+def get_news(
+    news_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Get single news item by ID (admin only)
+    """
+    news = db.query(News).filter(News.id == news_id, News.is_active == True).first()
+    if not news:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="News not found"
+        )
+    return news
+
+
+@router.post("", response_model=NewsResponse, status_code=status.HTTP_201_CREATED)
+def create_news(
+    news_data: NewsCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Create new news item (admin only)
+    """
+    # Check if slug already exists
+    existing_news = db.query(News).filter(News.slug == news_data.slug).first()
+    if existing_news:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="News with this slug already exists"
+        )
+
+    # Auto-generate slug if not provided or empty
+    slug = news_data.slug if news_data.slug else generate_slug(news_data.title)
+
+    # Create new news
+    new_news = News(
+        title=news_data.title,
+        slug=slug,
+        excerpt=news_data.excerpt,
+        content=news_data.content,
+        category=news_data.category,
+        tags=news_data.tags,
+        status=news_data.status,
+        publish_date=news_data.publish_date,
+        cover_image=news_data.cover_image,
+        is_pinned=news_data.is_pinned,
+        seo_title=news_data.seo_title,
+        seo_description=news_data.seo_description,
+        seo_keywords=news_data.seo_keywords,
+        author_id=current_user.id,
+        views=0
+    )
+
+    db.add(new_news)
+    db.commit()
+    db.refresh(new_news)
+
+    return new_news
+
+
+@router.put("/{news_id}", response_model=NewsResponse)
+def update_news(
+    news_id: int,
+    news_data: NewsUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Update news item (admin only)
+    """
+    news = db.query(News).filter(News.id == news_id, News.is_active == True).first()
+    if not news:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="News not found"
+        )
+
+    # Update only provided fields
+    update_data = news_data.model_dump(exclude_unset=True)
+
+    # Check if slug is being changed and if it's already taken
+    if "slug" in update_data and update_data["slug"] != news.slug:
+        existing_news = db.query(News).filter(News.slug == update_data["slug"]).first()
+        if existing_news:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="News with this slug already exists"
+            )
+
+    for field, value in update_data.items():
+        setattr(news, field, value)
+
+    news.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(news)
+
+    return news
+
+
+@router.delete("/{news_id}")
+def delete_news(
+    news_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+    """
+    Delete (soft delete) news item (admin only)
+    """
+    news = db.query(News).filter(News.id == news_id, News.is_active == True).first()
+    if not news:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="News not found"
+        )
+
+    # Soft delete
+    news.is_active = False
+    db.commit()
+
+    return {"message": "News deleted successfully"}
+
+
+@router.get("/slug/{slug}", response_model=NewsResponse)
+def get_news_by_slug(
+    slug: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Get news by slug (public endpoint for frontend)
+    """
+    news = db.query(News).filter(
+        News.slug == slug,
+        News.is_active == True,
+        News.status == "published"
+    ).first()
+
+    if not news:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="News not found"
+        )
+
+    # Increment views
+    news.views += 1
+    db.commit()
+
+    return news
+
+
+@router.get("/public/list", response_model=List[NewsListItem])
+def list_public_news(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=50),
+    category: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    """
+    List published news (public endpoint for frontend)
+    """
+    query = db.query(News).filter(
+        News.is_active == True,
+        News.status == "published"
+    )
+
+    # Filter by category
+    if category and category != "Все категории":
+        query = query.filter(News.category == category)
+
+    # Order by pinned first, then by publish date
+    query = query.order_by(News.is_pinned.desc(), News.publish_date.desc())
+
+    # Pagination
+    news_list = query.offset(skip).limit(limit).all()
+
+    return news_list
+
+
+@router.get("/public/{news_id}", response_model=NewsResponse)
+def get_public_news_by_id(
+    news_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Get news by ID (public endpoint for frontend)
+    """
+    news = db.query(News).filter(
+        News.id == news_id,
+        News.is_active == True,
+        News.status == "published"
+    ).first()
+
+    if not news:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="News not found"
+        )
+
+    # Increment views
+    news.views += 1
+    db.commit()
+
+    return news

@@ -129,7 +129,6 @@ export function Header() {
             <div style={{ flex: 1 }}>
                 <Divider label="Студенческая жизнь" labelPosition="left" my="xs" />
                 <Menu.Item component={Link} href="/students/senate">Студенческий сенат</Menu.Item>
-                <Menu.Item component={Link} href="/students/enactus">Энактус</Menu.Item>
                 <Menu.Item component={Link} href="/students/incubator">Бизнес инкубатор при КГИПИ</Menu.Item>
 
                 <Divider label="Выпускникам" labelPosition="left" my="xs" />

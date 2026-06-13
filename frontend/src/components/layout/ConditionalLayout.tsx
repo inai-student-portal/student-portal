@@ -7,9 +7,10 @@ import { Footer } from "@/components/layout/Footer";
 export function ConditionalLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const isAdminRoute = pathname?.startsWith('/admin');
+    const isLoginRoute = pathname === '/login' || pathname?.startsWith('/login/');
 
-    if (isAdminRoute) {
-        // Admin pages: no header/footer, just render children
+    if (isAdminRoute || isLoginRoute) {
+        // Admin and Login pages: no header/footer, just render children
         return <>{children}</>;
     }
 

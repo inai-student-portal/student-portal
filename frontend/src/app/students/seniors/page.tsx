@@ -71,11 +71,10 @@ function GraduatesContent() {
                                     <button
                                         key={tab}
                                         onClick={() => handleTabChange(tab)}
-                                        className={`w-full flex text-left py-4 pl-6 -ml-[3px] border-l-[3px] outline-none bg-transparent transition-colors ${
-                                            isActive
+                                        className={`w-full flex text-left py-4 pl-6 -ml-[3px] border-l-[3px] outline-none bg-transparent transition-colors ${isActive
                                                 ? 'border-[#1A235E] text-[#1A235E] font-bold text-[15px]'
                                                 : 'border-transparent text-gray-500 hover:text-[#1A235E] text-[15px]'
-                                        }`}
+                                            }`}
                                     >
                                         {tab}
                                     </button>

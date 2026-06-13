@@ -1,0 +1,71 @@
+from pydantic import BaseModel, Field
+from typing import Optional, List
+from datetime import datetime
+
+
+class NewsBase(BaseModel):
+    title: str = Field(..., min_length=1, max_length=500)
+    slug: str = Field(..., min_length=1, max_length=200)
+    excerpt: Optional[str] = None
+    content: str = Field(..., min_length=1)
+    category: Optional[str] = None
+    tags: Optional[List[str]] = None
+    status: str = Field(default="draft", pattern="^(draft|published|archived)$")
+    publish_date: Optional[datetime] = None
+    cover_image: Optional[str] = None
+    is_pinned: bool = False
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
+
+
+class NewsCreate(NewsBase):
+    """Schema for creating news"""
+    pass
+
+
+class NewsUpdate(BaseModel):
+    """Schema for updating news - all fields optional"""
+    title: Optional[str] = Field(None, min_length=1, max_length=500)
+    slug: Optional[str] = Field(None, min_length=1, max_length=200)
+    excerpt: Optional[str] = None
+    content: Optional[str] = Field(None, min_length=1)
+    category: Optional[str] = None
+    tags: Optional[List[str]] = None
+    status: Optional[str] = Field(None, pattern="^(draft|published|archived)$")
+    publish_date: Optional[datetime] = None
+    cover_image: Optional[str] = None
+    is_pinned: Optional[bool] = None
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
+
+
+class NewsResponse(NewsBase):
+    """Schema for news response"""
+    id: int
+    views: int
+    author_id: Optional[int]
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class NewsListItem(BaseModel):
+    """Schema for news list item (simplified)"""
+    id: int
+    title: str
+    excerpt: Optional[str]
+    cover_image: Optional[str]
+    category: Optional[str]
+    status: str
+    publish_date: Optional[datetime]
+    views: int
+    is_pinned: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

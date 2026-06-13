@@ -1,0 +1,186 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { TextInput, Badge } from '@mantine/core';
+import {
+  IconSearch, IconPlus, IconEdit, IconTrash, IconBuilding
+} from '@tabler/icons-react';
+import Link from 'next/link';
+import { partnersAPI, getImageUrl } from '@/lib/api';
+
+export default function PartnersListPage() {
+  const [search, setSearch] = useState('');
+  const [partners, setPartners] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadPartners();
+  }, []);
+
+  async function loadPartners() {
+    try {
+      setLoading(true);
+      const data = await partnersAPI.getAll();
+      setPartners(data);
+    } catch (error) {
+      console.error('Failed to load partners:', error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleDelete(id: number) {
+    if (!confirm('Удалить партнера?')) return;
+
+    try {
+      await partnersAPI.delete(id);
+      loadPartners();
+    } catch (error) {
+      console.error('Failed to delete partner:', error);
+      alert('Ошибка при удалении');
+    }
+  }
+
+  const filteredPartners = partners.filter((partner) =>
+    partner.title.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="max-w-[1400px] mx-auto space-y-6">
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl font-bold text-[#1a2744]">Партнеры</h1>
+          <p className="text-xs text-gray-400">Управление партнерскими организациями</p>
+        </div>
+
+        <Link
+          href="/admin/partners/create"
+          className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm"
+        >
+          <IconPlus size={16} />
+          Добавить партнера
+        </Link>
+      </div>
+
+      {/* Search */}
+      <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
+        <TextInput
+          placeholder="Поиск по названию..."
+          leftSection={<IconSearch size={16} className="text-gray-400" />}
+          value={search}
+          onChange={(e) => setSearch(e.currentTarget.value)}
+          radius="md"
+          size="sm"
+        />
+      </div>
+
+      {/* Table */}
+      <div className="bg-white border border-[#e4e8f0] rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Партнер</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Описание</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Ссылка</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Порядок</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e4e8f0]/60">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
+                    Загрузка...
+                  </td>
+                </tr>
+              ) : filteredPartners.length > 0 ? (
+                filteredPartners.map((partner) => (
+                  <tr key={partner.id} className="hover:bg-gray-50/60 transition-colors">
+                    <td className="p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden">
+                          {partner.logo ? (
+                            <img
+                              src={getImageUrl(partner.logo)}
+                              alt={partner.title}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <IconBuilding size={24} className="text-gray-400" />
+                          )}
+                        </div>
+                        <div className="font-semibold text-sm text-[#1a2744]">
+                          {partner.title}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <div className="text-xs text-gray-600 line-clamp-2 max-w-md">
+                        {partner.short_desc || '—'}
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      {partner.link ? (
+                        <a
+                          href={partner.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-[#00c5b5] hover:underline"
+                        >
+                          Открыть
+                        </a>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
+                    </td>
+                    <td className="p-4 text-xs text-gray-600">
+                      {partner.order}
+                    </td>
+                    <td className="p-4">
+                      <Badge
+                        size="sm"
+                        variant="light"
+                        color={partner.is_active ? 'green' : 'gray'}
+                        radius="sm"
+                      >
+                        {partner.is_active ? 'Активен' : 'Неактивен'}
+                      </Badge>
+                    </td>
+                    <td className="p-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Link
+                          href={`/admin/partners/${partner.id}/edit`}
+                          className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
+                          title="Редактировать"
+                        >
+                          <IconEdit size={16} />
+                        </Link>
+                        <button
+                          onClick={() => handleDelete(partner.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                          title="Удалить"
+                        >
+                          <IconTrash size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
+                    {search ? 'Ничего не найдено.' : 'Нет партнеров.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

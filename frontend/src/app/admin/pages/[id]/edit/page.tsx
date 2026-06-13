@@ -1,0 +1,439 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import { TextInput, Textarea, Select, Button, Switch, FileInput } from '@mantine/core';
+import { IconArrowLeft, IconDeviceFloppy, IconEye, IconPlus, IconTrash, IconUpload, IconGripVertical } from '@tabler/icons-react';
+import Link from 'next/link';
+import { pagesAPI, uploadAPI, getImageUrl } from '@/lib/api';
+
+const templateTypes = [
+  { value: 'default', label: 'По умолчанию' },
+  { value: 'home', label: 'Главная страница' },
+  { value: 'about', label: 'О нас' },
+  { value: 'contact', label: 'Контакты' },
+  { value: 'custom', label: 'Пользовательский' },
+];
+
+const menuLocations = [
+  { value: 'none', label: 'Не показывать в меню' },
+  { value: 'about', label: 'О нас' },
+  { value: 'applicants', label: 'Абитуриентам' },
+  { value: 'students', label: 'Студентам' },
+  { value: 'alumni', label: 'Выпускникам' },
+];
+
+const blockTypes = [
+  { value: 'text', label: 'Текст' },
+  { value: 'image', label: 'Изображение' },
+  { value: 'text-image', label: 'Текст + Изображение' },
+];
+
+interface ContentBlock {
+  id: string;
+  type: 'text' | 'image' | 'text-image';
+  content: string;
+  image_url: string;
+  layout: 'left' | 'right';
+}
+
+export default function EditPagePage() {
+  const router = useRouter();
+  const params = useParams();
+  const pageId = parseInt(params.id as string);
+
+  const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+
+  // Form state
+  const [title, setTitle] = useState('');
+  const [slug, setSlug] = useState('');
+  const [templateType, setTemplateType] = useState<string>('default');
+  const [showInMenu, setShowInMenu] = useState(false);
+  const [menuLocation, setMenuLocation] = useState<string>('none');
+  const [menuOrder, setMenuOrder] = useState('0');
+  const [metaTitle, setMetaTitle] = useState('');
+  const [metaDescription, setMetaDescription] = useState('');
+  const [metaKeywords, setMetaKeywords] = useState('');
+  const [isPublished, setIsPublished] = useState(false);
+
+  // Content blocks
+  const [blocks, setBlocks] = useState<ContentBlock[]>([
+    { id: '1', type: 'text', content: '', image_url: '', layout: 'left' }
+  ]);
+
+  useEffect(() => {
+    loadPage();
+  }, [pageId]);
+
+  async function loadPage() {
+    try {
+      setInitialLoading(true);
+      const data = await pagesAPI.getById(pageId);
+
+      setTitle(data.title || '');
+      setSlug(data.slug || '');
+      setTemplateType(data.template_type || 'default');
+      setShowInMenu(data.show_in_menu || false);
+      setMenuLocation(data.menu_location || 'none');
+      setMenuOrder(data.menu_order?.toString() || '0');
+      setMetaTitle(data.meta_title || '');
+      setMetaDescription(data.meta_description || '');
+      setMetaKeywords(data.meta_keywords || '');
+      setIsPublished(data.is_published || false);
+
+      // Load content blocks or create default block
+      if (data.content_blocks && data.content_blocks.length > 0) {
+        setBlocks(data.content_blocks.map((block: any, index: number) => ({
+          ...block,
+          id: `${Date.now()}-${index}`
+        })));
+      } else if (data.content) {
+        // Convert legacy content to a text block
+        setBlocks([{
+          id: '1',
+          type: 'text',
+          content: data.content,
+          image_url: '',
+          layout: 'left'
+        }]);
+      }
+    } catch (error) {
+      console.error('Failed to load page:', error);
+      alert('Ошибка при загрузке данных');
+    } finally {
+      setInitialLoading(false);
+    }
+  }
+
+  function addBlock() {
+    const newBlock: ContentBlock = {
+      id: Date.now().toString(),
+      type: 'text',
+      content: '',
+      image_url: '',
+      layout: 'left'
+    };
+    setBlocks([...blocks, newBlock]);
+  }
+
+  function removeBlock(id: string) {
+    setBlocks(blocks.filter(b => b.id !== id));
+  }
+
+  function updateBlock(id: string, field: keyof ContentBlock, value: any) {
+    setBlocks(blocks.map(b => b.id === id ? { ...b, [field]: value } : b));
+  }
+
+  async function handleImageUpload(blockId: string, file: File | null) {
+    if (!file) return;
+
+    try {
+      const result = await uploadAPI.uploadPageImage(file);
+      updateBlock(blockId, 'image_url', result.url);
+    } catch (error: any) {
+      console.error('Failed to upload image:', error);
+      alert('Ошибка при загрузке изображения: ' + (error.message || 'Неизвестная ошибка'));
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!title || !slug) {
+      alert('Заполните обязательные поля: Название и Slug');
+      return;
+    }
+
+    // Validate blocks
+    const hasContent = blocks.some(b => b.content.trim() || b.image_url);
+    if (!hasContent) {
+      alert('Добавьте хотя бы один блок с содержимым');
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const data = {
+        title,
+        slug,
+        content_blocks: blocks.map(({ id, ...rest }) => rest), // Remove temporary id
+        template_type: templateType,
+        show_in_menu: showInMenu,
+        menu_location: menuLocation,
+        menu_order: parseInt(menuOrder) || 0,
+        meta_title: metaTitle || null,
+        meta_description: metaDescription || null,
+        meta_keywords: metaKeywords || null,
+        is_published: isPublished
+      };
+
+      await pagesAPI.update(pageId, data);
+      router.push('/admin/pages');
+    } catch (error: any) {
+      console.error('Failed to update page:', error);
+      alert('Ошибка при обновлении: ' + (error.message || 'Неизвестная ошибка'));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (initialLoading) {
+    return (
+      <div className="max-w-[900px] mx-auto py-20 text-center">
+        <p className="text-gray-500">Загрузка...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-[900px] mx-auto space-y-6">
+
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-[#e4e8f0] pb-5">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl font-bold text-[#1a2744]">Редактировать страницу</h1>
+          <p className="text-xs text-gray-400">Обновите информацию о странице</p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {isPublished && slug && (
+            <a
+              href={`/pages/${slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-xs text-blue-600 hover:text-blue-700 transition-colors"
+            >
+              <IconEye size={16} />
+              Просмотр
+            </a>
+          )}
+          <Link
+            href="/admin/pages"
+            className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-[#00c5b5] transition-colors"
+          >
+            <IconArrowLeft size={16} />
+            Назад
+          </Link>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+
+        {/* Basic Info */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Основная информация</h2>
+
+          <TextInput
+            label="Название страницы"
+            placeholder="О нас"
+            value={title}
+            onChange={(e) => setTitle(e.currentTarget.value)}
+            required
+            size="sm"
+          />
+
+          <TextInput
+            label="Slug (URL)"
+            placeholder="about-us"
+            value={slug}
+            onChange={(e) => setSlug(e.currentTarget.value)}
+            required
+            size="sm"
+            description="Используется в URL: /pages/slug"
+          />
+
+          <Select
+            label="Тип шаблона"
+            placeholder="Выберите шаблон"
+            data={templateTypes}
+            value={templateType}
+            onChange={(val) => setTemplateType(val || 'default')}
+            size="sm"
+          />
+
+          <Switch
+            label="Опубликовать страницу"
+            checked={isPublished}
+            onChange={(e) => setIsPublished(e.currentTarget.checked)}
+          />
+        </div>
+
+        {/* Menu Settings */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Настройки меню</h2>
+
+          <Switch
+            label="Показывать в меню навигации"
+            description="Страница будет отображаться в выбранном разделе меню"
+            checked={showInMenu}
+            onChange={(e) => setShowInMenu(e.currentTarget.checked)}
+          />
+
+          {showInMenu && (
+            <>
+              <Select
+                label="Расположение в меню"
+                placeholder="Выберите раздел"
+                data={menuLocations}
+                value={menuLocation}
+                onChange={(val) => setMenuLocation(val || 'none')}
+                size="sm"
+              />
+
+              <TextInput
+                label="Порядок в меню"
+                placeholder="0"
+                type="number"
+                min="0"
+                value={menuOrder}
+                onChange={(e) => setMenuOrder(e.currentTarget.value)}
+                size="sm"
+                description="Меньшее число = выше в списке"
+              />
+            </>
+          )}
+        </div>
+
+        {/* Content Blocks */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Блоки контента</h2>
+            <button
+              type="button"
+              onClick={addBlock}
+              className="inline-flex items-center gap-2 text-xs text-[#00c5b5] hover:text-[#00b0a2] font-semibold"
+            >
+              <IconPlus size={14} />
+              Добавить блок
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {blocks.map((block, index) => (
+              <div key={block.id} className="border border-gray-200 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <IconGripVertical size={16} className="text-gray-400" />
+                    <span className="text-xs font-semibold text-gray-600">Блок {index + 1}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      data={blockTypes}
+                      value={block.type}
+                      onChange={(val) => updateBlock(block.id, 'type', val || 'text')}
+                      size="xs"
+                      className="w-48"
+                    />
+                    {blocks.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeBlock(block.id)}
+                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                      >
+                        <IconTrash size={16} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {(block.type === 'text' || block.type === 'text-image') && (
+                  <Textarea
+                    placeholder="Введите текст блока..."
+                    value={block.content}
+                    onChange={(e) => updateBlock(block.id, 'content', e.currentTarget.value)}
+                    size="sm"
+                    rows={4}
+                  />
+                )}
+
+                {(block.type === 'image' || block.type === 'text-image') && (
+                  <div className="space-y-2">
+                    <FileInput
+                      placeholder="Выберите изображение"
+                      accept="image/*"
+                      onChange={(file) => handleImageUpload(block.id, file)}
+                      leftSection={<IconUpload size={16} />}
+                      size="sm"
+                    />
+                    {block.image_url && (
+                      <div className="mt-2">
+                        <img
+                          src={getImageUrl(block.image_url)}
+                          alt="Preview"
+                          className="w-full max-w-md h-48 object-cover rounded-lg border border-gray-200"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {block.type === 'text-image' && (
+                  <Select
+                    label="Расположение изображения"
+                    data={[
+                      { value: 'left', label: 'Слева' },
+                      { value: 'right', label: 'Справа' },
+                    ]}
+                    value={block.layout}
+                    onChange={(val) => updateBlock(block.id, 'layout', val || 'left')}
+                    size="sm"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* SEO */}
+        <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">SEO настройки</h2>
+
+          <TextInput
+            label="Meta Title"
+            placeholder="Заголовок для поисковых систем"
+            value={metaTitle}
+            onChange={(e) => setMetaTitle(e.currentTarget.value)}
+            size="sm"
+          />
+
+          <Textarea
+            label="Meta Description"
+            placeholder="Описание для поисковых систем"
+            value={metaDescription}
+            onChange={(e) => setMetaDescription(e.currentTarget.value)}
+            size="sm"
+            rows={3}
+          />
+
+          <TextInput
+            label="Meta Keywords"
+            placeholder="ключевые, слова, через, запятую"
+            value={metaKeywords}
+            onChange={(e) => setMetaKeywords(e.currentTarget.value)}
+            size="sm"
+          />
+        </div>
+
+        {/* Submit */}
+        <div className="flex justify-end gap-3">
+          <Link
+            href="/admin/pages"
+            className="px-4 py-2.5 text-sm text-gray-600 hover:text-gray-800 transition-colors"
+          >
+            Отмена
+          </Link>
+          <Button
+            type="submit"
+            loading={loading}
+            leftSection={<IconDeviceFloppy size={16} />}
+            className="bg-[#00c5b5] hover:bg-[#00b0a2]"
+          >
+            Сохранить изменения
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

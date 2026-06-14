@@ -302,8 +302,8 @@ export function Header() {
                                             <Link href="/students/exams" className="text-sm text-gray-600" onClick={close}>• График сессии</Link>
                                             <Link href="/students/senate" className="text-sm text-gray-600" onClick={close}>• Студенческий сенат</Link>
                                             <Link href="https://lms.inai.kg/" target="_blank" className="text-sm text-orange-600" onClick={close}>• Ebilim</Link>
-                                            <Link href="/students/degree?tab=bachelor" className="text-sm text-gray-600" onClick={close}>• Выпускникам 4-курса</Link>
-                                            <Link href="/students/degree?tab=master" className="text-sm text-gray-600" onClick={close}>• Выпускникам магистратуры</Link>
+                                            <Link href="/students/seniors?tab=bachelor" className="text-sm text-gray-600" onClick={close}>• Выпускникам 4-курса</Link>
+                                            <Link href="/students/seniors?tab=master" className="text-sm text-gray-600" onClick={close}>• Выпускникам магистратуры</Link>
                                             <Link href="/students/resumes" className="text-sm text-gray-600" onClick={close}>• Резюме студентов</Link>
                                         </>
                                     ) : (

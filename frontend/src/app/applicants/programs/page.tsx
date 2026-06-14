@@ -6,7 +6,7 @@ import { IconSchool, IconArrowRight } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { programsAPI, getImageUrl } from '@/lib/api';
-import { bachelorData, masterData } from '../../../data/programsData';
+import { bachelorData, masterData } from '@/data/programsData';
 
 export default function ProgramsPage() {
   const [activeTab, setActiveTab] = useState<'bachelor' | 'master'>('bachelor');
@@ -156,7 +156,7 @@ export default function ProgramsPage() {
 
                   {/* Ссылка на внутреннюю страницу программы */}
                   <div>
-                    <Link href={`./programs/${program.slug}`} style={{ textDecoration: 'none' }}>
+                    <Link href={`/applicants/programs/${program.slug || program.id}`} style={{ textDecoration: 'none' }}>
                       <Group gap={8} style={{ cursor: 'pointer', display: 'inline-flex' }} className="group">
                         <Box style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#212529', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.2s' }} className="group-hover:bg-[#1A235E]">
                           <IconArrowRight size={18} color="white" />

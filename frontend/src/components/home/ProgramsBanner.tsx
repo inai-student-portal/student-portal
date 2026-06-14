@@ -6,10 +6,10 @@ import Link from 'next/link';
 import { IconSchool, IconArrowUpRight } from '@tabler/icons-react';
 
 const programs = [
-  { title: 'Программные технологии', image: '/images/prog-tech.png', href: '/applicants/programs/software-engineering' },
-  { title: 'Прикладной анализ данных', image: '/images/data-analysis.png', href: '/applicants/programs/data-analysis' },
-  { title: 'Веб-информатика', image: '/images/web-info.png', href: '/applicants/programs/web-informatics' },
-  { title: 'Финансовый инжиниринг', image: '/images/fin-eng.png', href: '/applicants/programs/financial-engineering' },
+  { title: 'Программные технологии', image: '/images/prog-1.svg', href: '/applicants/programs/software-engineering' },
+  { title: 'Прикладной анализ данных', image: '/images/prog-2.svg', href: '/applicants/programs/data-analysis' },
+  { title: 'Веб-информатика', image: '/images/prog-3.svg', href: '/applicants/programs/web-informatics' },
+  { title: 'Финансовый инжиниринг', image: '/images/prog-4.svg', href: '/applicants/programs/financial-engineering' },
 ];
 
 export function ProgramsBanner() {

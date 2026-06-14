@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Container, Title, Text, Group, Box, Button, SimpleGrid, Accordion, List } from '@mantine/core';
+import { Container, Title, Text, Group, Box, Button, SimpleGrid, Accordion, List, Stack } from '@mantine/core';
 import { IconSchool, IconSchool as IconCap, IconSettings, IconCertificate, IconFileCertificate } from '@tabler/icons-react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { notFound, useParams } from 'next/navigation';
 import { programsAPI, getImageUrl } from '@/lib/api';
-import { bachelorData, masterData } from '../../../../data/programsData';
+import { bachelorData, masterData } from '@/data/programsData';
 
 const getFeatureIcon = (iconName: string) => {
   switch (iconName) {
@@ -38,7 +37,6 @@ export default function ProgramDetailsPage() {
       setProgram(data);
     } catch (error) {
       console.error('Failed to load program:', error);
-      // Fallback to hardcoded data
       const fallbackProgram =
         bachelorData.programs.find(p => p.id === slug) ||
         masterData.programs.find(p => p.id === slug);
@@ -67,15 +65,22 @@ export default function ProgramDetailsPage() {
     return notFound();
   }
 
-  // For API data, use the fields directly; for fallback data, use pageDetails
-  const hasPageDetails = (program as any).pageDetails;
-  const heroImage = hasPageDetails ? (program as any).pageDetails.heroImage : program.hero_image;
-  const introText = hasPageDetails ? (program as any).pageDetails.introText : program.intro_text;
-  const careerText = hasPageDetails ? (program as any).pageDetails.careerText : program.career_text;
-  const conclusionText = hasPageDetails ? (program as any).pageDetails.conclusionText : program.conclusion_text;
-  const features = hasPageDetails ? (program as any).pageDetails.features : program.features || [];
-  const skills = hasPageDetails ? (program as any).pageDetails.skills : program.skills || [];
-  const curriculum = hasPageDetails ? (program as any).pageDetails.curriculum : program.curriculum || [];
+  // Для API-данных берём поля напрямую, для fallback — из pageDetails
+  const hasPageDetails = !!(program as any).pageDetails;
+  const pd = hasPageDetails ? (program as any).pageDetails : null;
+
+  const heroImage     = pd ? pd.heroImage      : program.hero_image;
+  const introText     = pd ? pd.introText      : program.intro_text;
+  const careerText    = pd ? pd.careerText     : program.career_text;
+  const conclusionText= pd ? pd.conclusionText : program.conclusion_text;
+  const features      = pd ? pd.features       : program.features    || [];
+  const skills        = pd ? pd.skills         : program.skills      || [];
+  const curriculum    = pd ? pd.curriculum     : program.curriculum  || [];
+
+  // Блоки из файла 1 — берём из pageDetails (fallback) или напрямую из API
+  const professions    = pd ? pd.professions    : program.professions    || [];
+  const workplacesText = pd ? pd.workplacesText : program.workplaces_text || '';
+  const workplaces     = pd ? pd.workplaces     : program.workplaces     || [];
 
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
@@ -135,12 +140,6 @@ export default function ProgramDetailsPage() {
           </SimpleGrid>
         )}
 
-        {careerText && (
-          <Text ta="center" size="lg" lh={1.7} c="#333" mb={60} style={{ maxWidth: '900px', margin: '0 auto 60px' }}>
-            {careerText}
-          </Text>
-        )}
-
         {/* Блок Навыков (Синий контейнер) */}
         {skills.length > 0 && (
           <Box style={{
@@ -152,7 +151,6 @@ export default function ProgramDetailsPage() {
             position: 'relative',
             overflow: 'hidden'
           }}>
-            {/* Фоновый водяной знак KYRGYZ-GERMAN */}
             <Text style={{
               position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
               fontSize: '120px', fontWeight: 900, color: 'rgba(255,255,255,0.03)',
@@ -211,6 +209,110 @@ export default function ProgramDetailsPage() {
             </Accordion>
           </>
         )}
+
+        {/* КЕМ ВЫ СМОЖЕТЕ РАБОТАТЬ */}
+        {(careerText || professions.length > 0) && (
+          <Box mt={100}>
+            <Title order={2} mb={20} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase', color: '#333' }}>
+              Кем вы сможете <span style={{ color: '#20B2AA' }}>работать</span>
+            </Title>
+
+            {careerText && (
+              <Text size="md" lh={1.7} c="#555" mb={40}>
+                {careerText}
+              </Text>
+            )}
+
+            {professions.length > 0 && (
+              <Box style={{
+                backgroundColor: 'white',
+                borderRadius: '12px',
+                boxShadow: '0 10px 40px rgba(0,0,0,0.06)',
+                borderLeft: '6px solid #1A235E',
+                padding: '40px 50px'
+              }}>
+                <Stack gap="md">
+                  {professions.map((career: string, idx: number) => (
+                    <Text key={idx} size="15px" fw={500} c="#444">{career}</Text>
+                  ))}
+                </Stack>
+              </Box>
+            )}
+          </Box>
+        )}
+
+        {/* ГДЕ ВЫ СМОЖЕТЕ РАБОТАТЬ */}
+        {(workplacesText || workplaces.length > 0) && (
+          <Box mt={100}>
+            <Title order={2} mb={20} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase', color: '#333' }}>
+              Где вы сможете <span style={{ color: '#20B2AA' }}>работать</span>
+            </Title>
+
+            {workplacesText && (
+              <Text size="md" lh={1.7} c="#555" mb={40}>
+                {workplacesText}
+              </Text>
+            )}
+
+            {workplaces.length > 0 && (
+              <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="xl">
+                {workplaces.map((place: string, idx: number) => {
+                  const bgImages = ['/images/work-1.jpg', '/images/work-2.jpg', '/images/work-3.jpg'];
+                  return (
+                    <Box
+                      key={idx}
+                      style={{
+                        position: 'relative',
+                        borderRadius: '16px',
+                        overflow: 'hidden',
+                        minHeight: '220px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '24px',
+                        textAlign: 'center',
+                        backgroundImage: `url(${bgImages[idx % bgImages.length]})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        backgroundColor: '#1A235E',
+                        transition: 'transform 0.3s ease',
+                      }}
+                    >
+                      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)' }} />
+                      <Text fw={700} size="lg" c="white" style={{ position: 'relative', zIndex: 1, lineHeight: 1.4 }}>
+                        {place}
+                      </Text>
+                    </Box>
+                  );
+                })}
+              </SimpleGrid>
+            )}
+          </Box>
+        )}
+
+        {/* СТАНЬТЕ ДИПЛОМИРОВАННЫМ СПЕЦИАЛИСТОМ */}
+        <Box mt={120}>
+          <Title order={2} ta="center" c="#1A235E" mb={20} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
+            Станьте дипломированным специалистом
+          </Title>
+          <Text ta="center" size="lg" lh={1.7} c="#333" mb={50} style={{ maxWidth: '800px', margin: '0 auto 50px' }}>
+            По окончанию обучения вы получите диплом государственного образца.
+          </Text>
+
+          <Group justify="center" gap={50}>
+            <Box w={600} h={430} bg="#f8f9fa" style={{
+              borderRadius: '8px', border: '1px solid #dee2e6', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.05)', position: 'relative', overflow: 'hidden'
+            }}>
+              <Image
+                src="/images/диплом.jpg"
+                alt="Диплом государственного образца"
+                fill
+                style={{ objectFit: 'contain' }}
+              />
+            </Box>
+          </Group>
+        </Box>
 
       </Container>
     </div>

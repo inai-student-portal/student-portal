@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 from src.config.database import engine, Base
 from src.routers.auth import router as auth_router
 from src.routers.profile import router as profile_router
@@ -50,7 +51,8 @@ app.include_router(programs_router)
 app.include_router(documents_router)
 app.include_router(partners_router)
 
-# Mount static files for uploads
+# Mount public media files. The directory must exist before StaticFiles initializes.
+Path("uploads").mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 @app.get("/")

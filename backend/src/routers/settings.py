@@ -42,6 +42,23 @@ def list_settings(
     return settings
 
 
+# Public configuration is an explicit allowlist, never the entire settings table.
+# Keys not named here, including future admin-only settings and secrets, stay private.
+PUBLIC_SETTING_KEYS = {
+    "site_name",
+    "site_description",
+    "contact_email",
+    "contact_phone",
+    "contact_address",
+    "instagram_url",
+    "facebook_url",
+    "telegram_url",
+    "youtube_url",
+    "seo_title",
+    "seo_description",
+}
+
+
 @router.get("/public")
 def get_public_settings(
     db: Session = Depends(get_db)
@@ -50,7 +67,7 @@ def get_public_settings(
     Get public settings (no auth required)
     Returns settings as key-value pairs
     """
-    settings = db.query(Setting).all()
+    settings = db.query(Setting).filter(Setting.key.in_(PUBLIC_SETTING_KEYS)).all()
 
     # Group by category
     result = {}

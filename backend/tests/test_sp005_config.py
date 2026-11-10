@@ -1,5 +1,6 @@
 """SP-005: SECRET_KEY must be configured before the application starts."""
 import os
+from pathlib import Path
 import subprocess
 import sys
 import unittest
@@ -30,6 +31,11 @@ class SecretKeyConfigurationTests(unittest.TestCase):
     def test_short_secret_fails_closed(self):
         result = self.import_auth_with_secret("too-short")
         self.assertNotEqual(result.returncode, 0)
+
+    def test_bootstrap_does_not_embed_default_admin_password(self):
+        script = (Path(__file__).parents[1] / "create_admin_user.py").read_text()
+        self.assertNotIn("admin123", script)
+        self.assertIn("getpass(", script)
 
     def test_configured_secret_allows_import(self):
         result = self.import_auth_with_secret("x" * 48)

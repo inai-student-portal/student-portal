@@ -206,7 +206,7 @@ async def upload_club_image(
     # Return response
     return UploadResponse(
         filename=filename,
-        file_url=f"/uploads/clubs/{filename}",
+        url=f"/uploads/clubs/{filename}",
         size=file_size,
         content_type=file.content_type
     )

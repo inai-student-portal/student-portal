@@ -8,7 +8,16 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Configuration
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-this-in-production")
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+
+# Fail closed: a missing, short or template JWT signing key must never start an API.
+if len(SECRET_KEY) < 32 or SECRET_KEY.lower().startswith(
+    ("your-secret", "change-me", "replace-", "example-", "test-secret")
+):
+    raise RuntimeError(
+        "SECRET_KEY must be a unique random secret of at least 32 characters. "
+        "Generate one with: python -c 'import secrets; print(secrets.token_urlsafe(48))'"
+    )
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 

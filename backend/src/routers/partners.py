@@ -4,7 +4,7 @@ from typing import List
 from src.config.database import get_db
 from src.models.partner import Partner
 from src.schemas.partner import PartnerCreate, PartnerUpdate, PartnerResponse
-from src.routers.auth import get_current_user
+from src.utils.dependencies import require_admin
 from datetime import datetime
 
 router = APIRouter(prefix="/api/admin/partners", tags=["partners"])
@@ -21,7 +21,7 @@ def list_partners_public(db: Session = Depends(get_db)):
 @router.get("", response_model=List[PartnerResponse])
 def list_partners(
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - get all partners"""
     return db.query(Partner).order_by(Partner.order, Partner.created_at.desc()).all()
@@ -31,7 +31,7 @@ def list_partners(
 def get_partner(
     partner_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - get single partner by ID"""
     partner = db.query(Partner).filter(Partner.id == partner_id).first()
@@ -46,7 +46,7 @@ def get_partner(
 def create_partner(
     partner: PartnerCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - create new partner"""
     db_partner = Partner(**partner.model_dump())
@@ -62,7 +62,7 @@ def update_partner(
     partner_id: int,
     partner: PartnerUpdate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - update partner"""
     db_partner = db.query(Partner).filter(Partner.id == partner_id).first()
@@ -85,7 +85,7 @@ def update_partner(
 def delete_partner(
     partner_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - soft delete partner"""
     db_partner = db.query(Partner).filter(Partner.id == partner_id).first()

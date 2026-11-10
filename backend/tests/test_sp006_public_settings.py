@@ -44,6 +44,18 @@ class PublicSettingsTests(unittest.TestCase):
         result = get_public_settings(db=self.session)
         self.assertEqual(result, {"contacts": {"contact_email": "public@example.org"}})
 
+    def test_public_response_preserves_approved_social_category(self):
+        self.session.add(Setting(
+            key="instagram_url",
+            value="https://www.instagram.com/example",
+            category="social",
+        ))
+        self.session.commit()
+        self.assertEqual(
+            get_public_settings(db=self.session),
+            {"social": {"instagram_url": "https://www.instagram.com/example"}},
+        )
+
     def test_new_setting_is_private_by_default(self):
         self.assertNotIn("new_arbitrary_key", PUBLIC_SETTING_KEYS)
         self.session.add(Setting(key="new_arbitrary_key", value="private", category="general"))

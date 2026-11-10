@@ -4,7 +4,7 @@ from typing import List, Optional
 from src.config.database import get_db
 from src.models.document import Document
 from src.schemas.document import DocumentCreate, DocumentUpdate, DocumentResponse
-from src.routers.auth import get_current_user
+from src.utils.dependencies import require_admin
 from datetime import datetime
 
 router = APIRouter(prefix="/api/admin/documents", tags=["documents"])
@@ -60,7 +60,7 @@ def increment_download_count(document_id: int, db: Session = Depends(get_db)):
 def list_documents(
     category: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - get all documents"""
     query = db.query(Document)
@@ -75,7 +75,7 @@ def list_documents(
 def get_document(
     document_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - get single document by ID"""
     document = db.query(Document).filter(Document.id == document_id).first()
@@ -90,7 +90,7 @@ def get_document(
 def create_document(
     document: DocumentCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - create new document"""
     db_document = Document(**document.model_dump())
@@ -106,7 +106,7 @@ def update_document(
     document_id: int,
     document: DocumentUpdate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - update document"""
     db_document = db.query(Document).filter(Document.id == document_id).first()
@@ -129,7 +129,7 @@ def update_document(
 def delete_document(
     document_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - soft delete document"""
     db_document = db.query(Document).filter(Document.id == document_id).first()

@@ -4,7 +4,7 @@ from typing import List, Optional
 from src.config.database import get_db
 from src.models.program import Program
 from src.schemas.program import ProgramCreate, ProgramUpdate, ProgramResponse
-from src.routers.auth import get_current_user
+from src.utils.dependencies import require_admin
 from datetime import datetime
 
 router = APIRouter(prefix="/api/admin/programs", tags=["programs"])
@@ -46,7 +46,7 @@ def get_program_by_slug_public(slug: str, db: Session = Depends(get_db)):
 def list_programs(
     category: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - get all programs"""
     query = db.query(Program)
@@ -61,7 +61,7 @@ def list_programs(
 def get_program(
     program_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - get single program by ID"""
     program = db.query(Program).filter(Program.id == program_id).first()
@@ -76,7 +76,7 @@ def get_program(
 def create_program(
     program: ProgramCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - create new program"""
     # Check if slug already exists
@@ -97,7 +97,7 @@ def update_program(
     program_id: int,
     program: ProgramUpdate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - update program"""
     db_program = db.query(Program).filter(Program.id == program_id).first()
@@ -126,7 +126,7 @@ def update_program(
 def delete_program(
     program_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user = Depends(require_admin)
 ):
     """Admin endpoint - soft delete program"""
     db_program = db.query(Program).filter(Program.id == program_id).first()

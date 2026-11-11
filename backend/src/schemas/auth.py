@@ -5,7 +5,9 @@ from datetime import datetime
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=128)
+    otp_code: Optional[str] = Field(default=None, pattern=r"^[0-9]{6}$")
+    recovery_code: Optional[str] = Field(default=None, min_length=8, max_length=32)
 
 
 class TokenResponse(BaseModel):

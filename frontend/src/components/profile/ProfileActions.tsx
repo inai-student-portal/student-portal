@@ -29,6 +29,7 @@ export const ProfileActions = ({
                                    onAddResume,
                                    onJoinClub,
                                    onLeaveClub,
+                                   onCancelApplication,
                                    onEditResume,
                                    onRevokeResume,
                                }: Props) => {

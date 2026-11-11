@@ -21,6 +21,7 @@ export default function ProfilePage() {
     const [activeView, setActiveView] = useState<ActiveView>("profile");
     const [profileData, setProfileData] = useState<any>(null);
     const [myClubs, setMyClubs] = useState<any[]>([]);
+    const [clubError, setClubError] = useState("");
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -61,6 +62,19 @@ export default function ProfilePage() {
         setActiveView("profile");
     };
 
+    const handleClubAction = async (kind: "cancel" | "leave") => {
+        const club = myClubs.find(c => c.status === (kind === "cancel" ? "pending" : "active"));
+        if (!club) return;
+        setClubError("");
+        try {
+            if (kind === "cancel") await clubsAPI.cancelApplication(club.club_id);
+            else await clubsAPI.leaveClub(club.club_id);
+            await loadProfileData();
+        } catch (error: any) {
+            setClubError(error.message || "Не удалось изменить состояние клуба");
+        }
+    };
+
     const handleResumeSubmit = () => {
         setResumeStatus("pending");
         setActiveView("profile");
@@ -75,8 +89,8 @@ export default function ProfilePage() {
     }
 
     // Формируем строку клубов для ProfileInfo
-    const organizationsText = myClubs.length > 0
-        ? myClubs.map(c => c.club_name).join(", ")
+    const organizationsText = myClubs.some(c => c.status === "active")
+        ? myClubs.filter(c => c.status === "active").map(c => c.club_name).join(", ")
         : null;
 
     const renderRightBlock = () => {
@@ -161,14 +175,14 @@ export default function ProfilePage() {
                             />
                         </Grid.Col>
                         <Grid.Col span={12}>
+                            {clubError && <p role="alert" style={{ color: "#A42B2B" }}>{clubError}</p>}
                             <ProfileActions
                                 resumeStatus={"none"}
-                                clubStatus={myClubs.length > 0 ? "member" : "none"}
+                                clubStatus={myClubs.some(c => c.status === "active") ? "member" : myClubs.some(c => c.status === "pending") ? "pending" : "none"}
                                 onAddResume={() => setActiveView("resume")}
                                 onJoinClub={() => setActiveView("club")}
-                                onLeaveClub={() => {
-                                    // Handle leave club
-                                }}
+                                onLeaveClub={() => { void handleClubAction("leave"); }}
+                                onCancelApplication={() => { void handleClubAction("cancel"); }}
                                 onEditResume={() => setActiveView("resume")}
                                 onRevokeResume={() => setResumeStatus("none")}
                             />

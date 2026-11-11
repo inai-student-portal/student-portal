@@ -1,7 +1,6 @@
 "use client";
 
-import {SimpleGrid, TextInput, Button, Stack, Textarea} from "@mantine/core";
-import { useRouter } from "next/navigation";
+import { SimpleGrid, TextInput, Stack } from "@mantine/core";
 
 interface Props {
     fullName: string;
@@ -12,13 +11,6 @@ interface Props {
 }
 
 export const ProfileInfo = ({ fullName, course, group, direction, organizations }: Props) => {
-    const router = useRouter();
-
-    const handleLogout = () => {
-        document.cookie = "auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-        router.push("/login");
-    };
-
     const inputStyles = {
         label: { marginBottom: '6px', fontSize: '15px', fontWeight: 600, color: '#1A1A1A' },
         input: {
@@ -61,17 +53,7 @@ export const ProfileInfo = ({ fullName, course, group, direction, organizations 
                 <TextInput label="Направление" value={direction} readOnly styles={inputStyles} />
             </SimpleGrid>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
-                <Button
-                    radius="xl"
-                    size="md"
-                    px={40}
-                    style={{ backgroundColor: '#A42B2B', height: '48px', fontSize: '16px' }}
-                    onClick={handleLogout}
-                >
-                    Выйти из аккаунта
-                </Button>
-            </div>
+
         </Stack>
     );
 };

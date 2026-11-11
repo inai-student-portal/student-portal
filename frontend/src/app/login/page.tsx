@@ -12,6 +12,10 @@ export default function LoginPage() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+    const [useRecovery, setUseRecovery] = useState(false);
+    const [otpCode, setOtpCode] = useState("");
+    const [recoveryCode, setRecoveryCode] = useState("");
 
     const inputStyles = {
         input: {
@@ -28,7 +32,11 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            await authAPI.login(email, password);
+            await authAPI.login(email, password,
+                twoFactorRequired
+                    ? (useRecovery ? { recovery_code: recoveryCode.trim() } : { otp_code: otpCode.trim() })
+                    : undefined
+            );
 
             // Get user info to check role
             const userInfo = await authAPI.getMe();
@@ -46,7 +54,12 @@ export default function LoginPage() {
                 router.push("/students/profile");
             }
         } catch (err: any) {
-            setError(err.message || "Неверный email или пароль");
+            if (typeof err.message === "string" && err.message.includes("Two-factor code required")) {
+                setTwoFactorRequired(true);
+                setError("Введите код из приложения-аутентификатора или резервный код.");
+            } else {
+                setError(err.message || "Не удалось выполнить вход");
+            }
         } finally {
             setLoading(false);
         }
@@ -111,6 +124,38 @@ export default function LoginPage() {
                             }
                         }}
                     />
+                    {twoFactorRequired && (
+                        <>
+                            <Text size="sm" c="dimmed">
+                                Для этого аккаунта включена двухфакторная аутентификация.
+                            </Text>
+                            {useRecovery ? (
+                                <TextInput
+                                    label="Одноразовый резервный код"
+                                    placeholder="XXXX-XXXX-XXXX-XXXX"
+                                    value={recoveryCode}
+                                    onChange={(e) => setRecoveryCode(e.currentTarget.value)}
+                                    disabled={loading}
+                                    autoComplete="one-time-code"
+                                />
+                            ) : (
+                                <TextInput
+                                    label="Код из приложения"
+                                    placeholder="6 цифр"
+                                    value={otpCode}
+                                    onChange={(e) => setOtpCode(e.currentTarget.value)}
+                                    disabled={loading}
+                                    maxLength={6}
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                />
+                            )}
+                            <Button variant="subtle" size="xs" disabled={loading}
+                                onClick={() => setUseRecovery(!useRecovery)}>
+                                {useRecovery ? "Использовать код из приложения" : "Использовать резервный код"}
+                            </Button>
+                        </>
+                    )}
                     <Button
                         fullWidth
                         radius="xl"

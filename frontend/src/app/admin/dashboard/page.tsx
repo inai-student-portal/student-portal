@@ -28,7 +28,7 @@ export default function DashboardPage() {
     // Verify session and admin role through the actual backend API.
     void authAPI.getMe()
       .then((user: { role: string }) => {
-        if (user.role !== 'admin') {
+        if (user.role !== 'admin' && user.role !== 'superadmin') {
           window.location.assign('/login');
           return;
         }

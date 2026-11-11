@@ -17,6 +17,7 @@ from src.routers.teachers import router as teachers_router
 from src.routers.programs import router as programs_router
 from src.routers.documents import router as documents_router
 from src.routers.partners import router as partners_router
+from src.routers.resumes import router as resumes_router, moderation_router as resumes_moderation_router
 
 # Legacy SQLite development databases retain automatic table creation during transition.
 # PostgreSQL schema is managed exclusively by Alembic migrations.
@@ -53,6 +54,8 @@ app.include_router(teachers_router)
 app.include_router(programs_router)
 app.include_router(documents_router)
 app.include_router(partners_router)
+app.include_router(resumes_router)
+app.include_router(resumes_moderation_router)
 
 # Mount public media files. The directory must exist before StaticFiles initializes.
 Path("uploads").mkdir(parents=True, exist_ok=True)

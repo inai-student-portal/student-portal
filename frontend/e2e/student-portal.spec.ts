@@ -46,8 +46,11 @@ test("student application, admin approval, resume review and revoked logout", as
     await expect(student.getByText("Резюме: Ожидает проверки")).toBeVisible();
 
     await logIn(admin, "admin.e2e@example.org", "admin-e2e-2026-password");
-    await expect(admin).toHaveURL(/\/admin/);
-    await admin.goto("/admin/applications");
+    // The login route redirects /admin -> /admin/dashboard. Wait for the
+    // complete navigation rather than interrupting an in-flight redirect.
+    await expect(admin).toHaveURL(/\/admin\/dashboard/);
+    await expect(admin.getByText("Dashboard").first()).toBeVisible();
+    await admin.goto("/admin/applications", { waitUntil: "domcontentloaded" });
     const application = admin.getByRole("row").filter({ hasText: "E2E Science Club" });
     await expect(application).toContainText("E2E Student");
     await application.getByRole("button", { name: "Одобрить" }).click();

@@ -171,6 +171,39 @@ export const clubsAPI = {
   },
 };
 
+// ==================== MODERATION API ====================
+
+export interface ClubApplicationRecord {
+  id: number;
+  user_id: number;
+  student_name: string;
+  club_id: number;
+  club_name: string;
+  contact: string | null;
+  status: string;
+  joined_at: string;
+}
+
+export const moderationAPI = {
+  async clubApplications(): Promise<ClubApplicationRecord[]> {
+    return fetchWithAuth('/api/clubs/admin/applications');
+  },
+  async decideClub(id: number, decision: 'approve' | 'reject') {
+    return fetchWithAuth(`/api/clubs/admin/applications/${id}/${decision}`, {
+      method: 'POST',
+    });
+  },
+  async resumes(status?: 'pending' | 'approved' | 'rejected' | 'withdrawn'): Promise<ResumeRecord[]> {
+    return fetchWithAuth(`/api/admin/resumes${status ? `?review_status=${status}` : ''}`);
+  },
+  async reviewResume(id: number, decision: 'approve' | 'reject', reviewNote?: string) {
+    return fetchWithAuth(`/api/admin/resumes/${id}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, review_note: reviewNote || null }),
+    });
+  },
+};
+
 // ==================== ADMIN API ====================
 
 export const adminAPI = {

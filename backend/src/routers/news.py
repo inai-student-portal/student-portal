@@ -7,21 +7,14 @@ from src.config.database import get_db
 from src.models.user import User
 from src.models.news import News
 from src.schemas.news import NewsCreate, NewsUpdate, NewsResponse, NewsListItem
-from src.utils.dependencies import get_current_user
+from src.utils.permissions import require_permission
+from src.utils.audit import record_audit
 
 router = APIRouter(prefix="/api/admin/news", tags=["News"])
 
 
-def require_admin(current_user: User = Depends(get_current_user)):
-    """
-    Dependency to check if user is admin
-    """
-    if current_user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required"
-        )
-    return current_user
+# Editors may manage only their assigned content category.
+require_admin = require_permission("news:manage")
 
 
 def generate_slug(title: str) -> str:
@@ -129,6 +122,8 @@ def create_news(
     )
 
     db.add(new_news)
+    db.flush()
+    record_audit(db, current_user, "created", "news", new_news.id)
     db.commit()
     db.refresh(new_news)
 
@@ -168,6 +163,7 @@ def update_news(
         setattr(news, field, value)
 
     news.updated_at = datetime.utcnow()
+    record_audit(db, current_user, "updated", "news", news.id)
     db.commit()
     db.refresh(news)
 
@@ -192,6 +188,7 @@ def delete_news(
 
     # Soft delete
     news.is_active = False
+    record_audit(db, current_user, "archived", "news", news.id)
     db.commit()
 
     return {"message": "News deleted successfully"}

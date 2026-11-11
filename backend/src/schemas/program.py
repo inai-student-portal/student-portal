@@ -22,12 +22,13 @@ class ProgramBase(BaseModel):
 
 
 class ProgramCreate(ProgramBase):
-    pass
+    # URL may be generated from the title when the editor omits it.
+    slug: Optional[str] = Field(default=None, min_length=1, max_length=200)
 
 
 class ProgramUpdate(BaseModel):
     title: Optional[str] = None
-    slug: Optional[str] = None
+    slug: Optional[str] = Field(default=None, min_length=1, max_length=200)
     description: Optional[str] = None
     image: Optional[str] = None
     category: Optional[str] = None

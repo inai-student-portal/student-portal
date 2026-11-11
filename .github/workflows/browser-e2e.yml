@@ -11,7 +11,9 @@ permissions:
 jobs:
   chromium-e2e:
     name: Real student/admin journeys in Chromium
-    runs-on: ubuntu-latest
+    # Pin a supported runner image instead of following ubuntu-latest into a
+    # new release whose apt mirrors may not yet reliably serve Playwright deps.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -33,9 +35,11 @@ jobs:
       - name: Install pinned frontend dependencies
         working-directory: frontend
         run: npm ci --include=dev
-      - name: Install headless Chromium and system libraries
+      # Hosted Ubuntu 24.04 already includes Chromium runtime libraries. Avoid
+      # network-dependent apt font packages; the prior E2E failure was apt DNS.
+      - name: Install headless Chromium browser
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Test browser journey with disposable SQLite
         working-directory: frontend
         run: npm run test:e2e

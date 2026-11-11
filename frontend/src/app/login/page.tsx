@@ -28,8 +28,7 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            const response = await authAPI.login(email, password);
-            document.cookie = `auth_token=${response.access_token}; path=/`;
+            await authAPI.login(email, password);
 
             // Get user info to check role
             const userInfo = await authAPI.getMe();

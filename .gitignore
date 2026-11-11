@@ -60,3 +60,6 @@ venv/
 env/
 myenv/
 ENV/
+
+# Local database snapshots with personal data
+private_backups/

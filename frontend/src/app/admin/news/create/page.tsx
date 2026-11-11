@@ -12,6 +12,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { newsAPI, uploadAPI } from '@/lib/api';
+import { slugFromTitle } from '@/lib/slugs';
 
 const categories = ['События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
@@ -42,7 +43,7 @@ export default function CreateNewsPage() {
   const handleTitleChange = (val: string) => {
     setTitle(val);
     // Auto-generate slug
-    setSlug(val.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''));
+    setSlug(slugFromTitle(val));
   };
 
   const handleImageUpload = async (file: File | null) => {
@@ -71,7 +72,7 @@ export default function CreateNewsPage() {
 
       const newsData = {
         title,
-        slug: slug || title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''),
+        slug: slug || slugFromTitle(title),
         excerpt: excerpt || null,
         content,
         category: category || null,

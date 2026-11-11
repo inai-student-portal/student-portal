@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { newsAPI, uploadAPI } from '@/lib/api';
+import { slugFromTitle } from '@/lib/slugs';
 
 const categories = ['События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
@@ -76,7 +77,7 @@ export default function EditNewsPage({ params }: { params: { id: string } }) {
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    setSlug(val.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''));
+    // Preserve existing article URL when changing its headline.
   };
 
   const handleImageUpload = async (file: File | null) => {

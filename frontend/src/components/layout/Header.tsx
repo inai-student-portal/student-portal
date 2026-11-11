@@ -97,18 +97,18 @@ export function Header() {
             {/* Левая колонка: Личный профиль + Учебный процесс */}
             <div style={{ flex: 1 }}>
                 <Menu.Item
-                    component={Link}
+                    component="a"
                     href="/students/profile"
                     style={{ fontWeight: 700, color: "#1A235E", marginBottom: "4px" }}
                 >
                     Личный профиль
                 </Menu.Item>
                 <Divider label="Учебный процесс" labelPosition="left" my="xs" />
-                <Menu.Item component={Link} href="/students/documents">Документы и формы</Menu.Item>
-                <Menu.Item component={Link} href="/students/daad">ДААД стипендии</Menu.Item>
-                <Menu.Item component={Link} href="/students/schedule">График учебного процесса</Menu.Item>
-                <Menu.Item component={Link} href="/students/exams">График сессии</Menu.Item>
-                <Menu.Item component={Link} href="/students/projects">График защиты курсовых проектов</Menu.Item>
+                <Menu.Item component="a" href="/students/documents">Документы и формы</Menu.Item>
+                <Menu.Item component="a" href="/students/daad">ДААД стипендии</Menu.Item>
+                <Menu.Item component="a" href="/students/schedule">График учебного процесса</Menu.Item>
+                <Menu.Item component="a" href="/students/exams">График сессии</Menu.Item>
+                <Menu.Item component="a" href="/students/projects">График защиты курсовых проектов</Menu.Item>
                 <Menu.Item
                     component="a"
                     href="https://lms.inai.kg/Account/Login?ReturnUrl=%2FStudentProfiles"
@@ -118,8 +118,8 @@ export function Header() {
                 >
                     Ebilim
                 </Menu.Item>
-                <Menu.Item component={Link} href="/students/rating">Рейтинг студентов</Menu.Item>
-                <Menu.Item component={Link} href="/students/resumes">Резюме студентов</Menu.Item>
+                <Menu.Item component="a" href="/students/rating">Рейтинг студентов</Menu.Item>
+                <Menu.Item component="a" href="/students/resumes">Резюме студентов</Menu.Item>
             </div>
 
             {/* Вертикальный разделитель */}
@@ -128,12 +128,12 @@ export function Header() {
             {/* Правая колонка: Студенческая жизнь + Выпускникам */}
             <div style={{ flex: 1 }}>
                 <Divider label="Студенческая жизнь" labelPosition="left" my="xs" />
-                <Menu.Item component={Link} href="/students/senate">Студенческий сенат</Menu.Item>
-                <Menu.Item component={Link} href="/students/incubator">Бизнес инкубатор при КГИПИ</Menu.Item>
+                <Menu.Item component="a" href="/students/senate">Студенческий сенат</Menu.Item>
+                <Menu.Item component="a" href="/students/incubator">Бизнес инкубатор при КГИПИ</Menu.Item>
 
                 <Divider label="Выпускникам" labelPosition="left" my="xs" />
-                <Menu.Item component={Link} href="/students/seniors?tab=bachelor">Выпускникам 4-курса</Menu.Item>
-                <Menu.Item component={Link} href="/students/seniors?tab=master">Выпускникам магистратуры</Menu.Item>
+                <Menu.Item component="a" href="/students/seniors?tab=bachelor">Выпускникам 4-курса</Menu.Item>
+                <Menu.Item component="a" href="/students/seniors?tab=master">Выпускникам магистратуры</Menu.Item>
 
             </div>
 
@@ -217,7 +217,7 @@ export function Header() {
                                             {link.sublinks?.map((sub) => (
                                                 <Menu.Item
                                                     key={sub.label}
-                                                    component={Link}
+                                                    component="a"
                                                     href={sub.link}
                                                     className="text-sm py-2.5 px-4 rounded-md"
                                                 >
@@ -230,7 +230,7 @@ export function Header() {
                                                     {getDynamicPagesForLocation(link.menuLocation).map((page) => (
                                                         <Menu.Item
                                                             key={page.id}
-                                                            component={Link}
+                                                            component="a"
                                                             href={`/pages/${page.slug}`}
                                                             className="text-sm py-2.5 px-4 rounded-md"
                                                         >
@@ -246,7 +246,7 @@ export function Header() {
                         ) : (
                             <UnstyledButton
                                 key={link.label}
-                                component={Link}
+                                component="a"
                                 href={link.link}
                                 className="relative group text-sm font-medium text-gray-700 hover:text-[#1A235E] transition-colors py-1"
                             >
@@ -284,7 +284,7 @@ export function Header() {
                                 <div className="py-2 font-semibold text-gray-800">{link.label}</div>
                             ) : (
                                 <UnstyledButton
-                                    component={Link}
+                                    component="a"
                                     href={link.link}
                                     onClick={close}
                                     className="block py-2 font-semibold text-gray-800"

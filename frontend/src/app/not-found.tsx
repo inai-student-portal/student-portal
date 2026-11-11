@@ -16,7 +16,7 @@ export default function NotFound() {
           К сожалению, запрашиваемая страница не существует или была удалена.
         </Text>
         <Button
-          component={Link}
+          component="a"
           href="/"
           size="lg"
           leftSection={<IconHome size={20} />}

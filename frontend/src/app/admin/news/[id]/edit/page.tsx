@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import {
   TextInput, Textarea, Select, FileInput,
   Switch, MultiSelect, Badge, Button
@@ -18,8 +18,11 @@ import { slugFromTitle } from '@/lib/slugs';
 const categories = ['События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
 
-export default function EditNewsPage({ params }: { params: { id: string } }) {
+export default function EditNewsPage() {
   const router = useRouter();
+  // Next.js 16 route params are async in page props; useParams resolves them in client components.
+  const params = useParams<{ id: string }>();
+  const newsId = Number(params.id);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -45,12 +48,12 @@ export default function EditNewsPage({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     loadNews();
-  }, [params.id]);
+  }, [newsId]);
 
   async function loadNews() {
     try {
       setLoading(true);
-      const data = await newsAPI.getById(parseInt(params.id));
+      const data = await newsAPI.getById(newsId);
       setNewsData(data);
 
       // Populate form fields
@@ -120,7 +123,7 @@ export default function EditNewsPage({ params }: { params: { id: string } }) {
         seo_keywords: seoKeywords || null,
       };
 
-      await newsAPI.update(parseInt(params.id), updateData);
+      await newsAPI.update(newsId, updateData);
       alert('Изменения сохранены!');
       router.push('/admin/news');
     } catch (error: any) {
@@ -135,7 +138,7 @@ export default function EditNewsPage({ params }: { params: { id: string } }) {
     if (!confirm('Вы уверены, что хотите удалить эту новость?')) return;
 
     try {
-      await newsAPI.delete(parseInt(params.id));
+      await newsAPI.delete(newsId);
       alert('Новость удалена');
       router.push('/admin/news');
     } catch (error) {
@@ -190,7 +193,7 @@ export default function EditNewsPage({ params }: { params: { id: string } }) {
               </Badge>
             </div>
             <p className="text-xs text-gray-400">
-              ID: <span className="font-mono text-gray-600">{params.id}</span> · Просмотры: <span className="font-semibold text-gray-600">{newsData.views?.toLocaleString('ru') || 0}</span> · Создано: <span className="text-gray-600">{new Date(newsData.created_at).toLocaleDateString('ru')}</span>
+              ID: <span className="font-mono text-gray-600">{newsId}</span> · Просмотры: <span className="font-semibold text-gray-600">{newsData.views?.toLocaleString('ru') || 0}</span> · Создано: <span className="text-gray-600">{new Date(newsData.created_at).toLocaleDateString('ru')}</span>
             </p>
           </div>
 

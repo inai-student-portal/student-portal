@@ -1,0 +1,24 @@
+# Production image: no dev reload, no bind-mounted application source.
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+COPY req.txt ./
+RUN pip install --no-cache-dir -r req.txt \
+    && groupadd --system portal \
+    && useradd --system --gid portal --home-dir /app portal
+
+COPY --chown=portal:portal . /app
+RUN mkdir -p /app/uploads/news /app/uploads/events /app/uploads/clubs \
+    /app/uploads/teachers /app/uploads/programs /app/uploads/partners \
+    /app/uploads/pages /app/uploads/documents \
+    && chown -R portal:portal /app/uploads
+
+USER portal
+EXPOSE 8000
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]

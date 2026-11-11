@@ -287,6 +287,31 @@ export const adminAPI = {
   },
 };
 
+// ==================== PUBLIC SEARCH API ====================
+
+export interface PublicSearchHit {
+  kind: 'news' | 'event' | 'page';
+  id: number;
+  title: string;
+  description: string;
+  link: string;
+  date: string | null;
+}
+
+export const searchAPI = {
+  async search(query: string, signal?: AbortSignal): Promise<PublicSearchHit[]> {
+    const params = new URLSearchParams({ q: query, limit: '30' });
+    const response = await fetch(`${API_BASE_URL}/api/search?${params.toString()}`, {
+      signal,
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      throw new Error(`Search API failed: HTTP ${response.status}`);
+    }
+    return response.json();
+  },
+};
+
 // ==================== NEWS API ====================
 
 export const newsAPI = {

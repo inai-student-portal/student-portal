@@ -11,6 +11,7 @@ from src.routers.profile import router as profile_router
 from src.routers.clubs import router as clubs_router
 from src.routers.admin import router as admin_router
 from src.routers.news import router as news_router
+from src.routers.search import router as search_router
 from src.routers.events import router as events_router
 from src.routers.dashboard import router as dashboard_router
 from src.routers.upload import router as upload_router, PUBLIC_IMAGE_DIRS, UPLOAD_DIR
@@ -78,6 +79,7 @@ app.include_router(profile_router)
 app.include_router(clubs_router)
 app.include_router(admin_router)
 app.include_router(news_router)
+app.include_router(search_router)
 app.include_router(events_router)
 app.include_router(dashboard_router)
 app.include_router(upload_router)

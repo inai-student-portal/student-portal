@@ -1,186 +1,142 @@
 "use client";
 
-import { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Container, Title, Text, Group, Box, SimpleGrid } from '@mantine/core';
-import { IconSearch, IconLink } from '@tabler/icons-react';
-import Image from 'next/image';
-import Link from 'next/link';
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Badge, Container, Group, SimpleGrid, Text, Title } from "@mantine/core";
+import { IconSearch } from "@tabler/icons-react";
+import Link from "next/link";
+import { searchAPI, type PublicSearchHit } from "@/lib/api";
 
-// Импортируем базы данных (проверь правильность путей!)
-import { eventsData } from '../../data/eventsData';
-import { newsData } from '../../data/newsData';
-
-// 1. Создаем базу данных всех статических страниц сайта
-const sitePages = [
-  // Главная и контакты
-  { id: 'page-home', title: 'Главная', description: 'Кыргызско-Германский институт прикладной информатики (INAI.KG). Создаем код будущего.', link: '/' },
-  { id: 'page-contacts', title: 'Контакты', description: 'Свяжитесь с нами: адрес (Анкара 1/5), телефон, email и социальные сети.', link: '/contacts' },
-  { id: 'page-login', title: 'Авторизация / Вход', description: 'Вход в систему.', link: '/login' },
-
-  // О нас (about)
-  { id: 'page-about', title: 'О нас', description: 'Информация об институте, организационная структура, нормативные документы и партнеры.', link: '/about' },
-  { id: 'page-organigram', title: 'Органиграмма', description: 'Организационная структура и руководство КГИПИ.', link: '/about/organigram' },
-  { id: 'page-documents', title: 'Нормативные документы', description: 'Устав, лицензии, сертификаты и другие нормативные документы института.', link: '/about/documents' },
-  { id: 'page-international', title: 'Международное сотрудничество', description: 'Информация о международных связях и партнерах КГИПИ.', link: '/about/international' },
-  { id: 'page-partners', title: 'Наши партнеры', description: 'Компании и организации, сотрудничающие с INAI.KG.', link: '/about/partners' },
-
-  // Абитуриентам (applicants)
-  { id: 'page-applicants', title: 'Абитуриентам', description: 'Информация для поступающих, учебные программы, правила приема и стипендии.', link: '/applicants' },
-  { id: 'page-programs', title: 'Учебные программы', description: 'Направления подготовки бакалавриата и магистратуры: программная инженерия, медицинская информатика, веб-информатика.', link: '/applicants/programs' },
-  { id: 'page-rules', title: 'Правила приема', description: 'Правила и требования для поступления студентов в INAI.KG.', link: '/applicants/rules' },
-  { id: 'page-daad', title: 'Стипендия DAAD', description: 'Информация о стипендиях германской службы академических обменов для студентов.', link: '/applicants/daad' },
-
-  // Выпускникам (alumni)
-  { id: 'page-alumni', title: 'Выпускникам', description: 'Информация для выпускников INAI.KG.', link: '/alumni' },
-  { id: 'page-association', title: 'Ассоциация выпускников', description: 'Сообщество выпускников КГИПИ.', link: '/alumni/association' },
-  { id: 'page-degree', title: 'Выпускникам магистратуры', description: 'Информация для выпускников магистерских программ.', link: '/alumni/degree' },
-  { id: 'page-alumni-docs', title: 'Нормативные документы Ассоциации', description: 'Документы ассоциации выпускников.', link: '/alumni/docs' },
-  { id: 'page-alumni-events', title: 'Мероприятия для выпускников', description: 'События и встречи ассоциации выпускников.', link: '/alumni/events' },
-  { id: 'page-resumes', title: 'Резюме студентов', description: 'База резюме студентов и выпускников.', link: '/alumni/resumes' },
-  { id: 'page-seniors', title: 'Выпускникам 4-курса', description: 'Информация для студентов выпускных курсов.', link: '/alumni/seniors' },
-
-  // Студентам (students)
-  { id: 'page-students', title: 'Студентам', description: 'Учебный процесс, расписание, сессии, рейтинг и студенческая жизнь.', link: '/students' },
-
-  // Общие страницы новостей и мероприятий
-  { id: 'page-events-main', title: 'Все мероприятия', description: 'Список предстоящих и прошедших мероприятий института.', link: '/events' },
-  { id: 'page-news-main', title: 'Все новости', description: 'Последние новости и события INAI.KG.', link: '/news' },
+// Only public routes verified to exist in Next.js. CMS records are loaded from
+// FastAPI, never from the old static newsData/eventsData arrays.
+const staticPages: PublicSearchHit[] = [
+  { kind: "page", id: -1, title: "Главная", description: "Кыргызско-Германский институт прикладной информатики", link: "/", date: null },
+  { kind: "page", id: -2, title: "Контакты", description: "Адрес и контактная информация института", link: "/contacts", date: null },
+  { kind: "page", id: -3, title: "О нас", description: "Информация об институте", link: "/about", date: null },
+  { kind: "page", id: -4, title: "Руководство", description: "Организационная структура института", link: "/about/organigram", date: null },
+  { kind: "page", id: -5, title: "Нормативные документы", description: "Нормативные документы института", link: "/about/documents", date: null },
+  { kind: "page", id: -6, title: "Международное сотрудничество", description: "Международные программы и партнёрства", link: "/about/international", date: null },
+  { kind: "page", id: -7, title: "Наши партнёры", description: "Организации — партнёры института", link: "/about/partners", date: null },
+  { kind: "page", id: -8, title: "Учебные программы", description: "Программы для абитуриентов", link: "/applicants/programs", date: null },
+  { kind: "page", id: -9, title: "Правила приёма", description: "Условия поступления", link: "/applicants/rules", date: null },
+  { kind: "page", id: -10, title: "Стипендия DAAD", description: "Стипендии и программы обмена", link: "/applicants/daad", date: null },
+  { kind: "page", id: -11, title: "Каталог дисциплин", description: "Учебный каталог", link: "/applicants/catalog", date: null },
+  { kind: "page", id: -12, title: "Мероприятия", description: "Мероприятия института", link: "/events", date: null },
+  { kind: "page", id: -13, title: "Документы для студентов", description: "Документы и формы", link: "/students/documents", date: null },
+  { kind: "page", id: -14, title: "Студенческий сенат", description: "Студенческая жизнь", link: "/students/senate", date: null },
+  { kind: "page", id: -15, title: "Выпускники", description: "Ассоциация выпускников", link: "/alumni/association", date: null },
 ];
 
 function SearchResults() {
-  const searchParams = useSearchParams();
-  const query = searchParams.get('q') || ''; 
+  const params = useSearchParams();
+  const router = useRouter();
+  const rawQuery = params.get("q") || "";
+  const query = rawQuery.trim();
+  const [input, setInput] = useState(rawQuery);
+  const [cmsResults, setCmsResults] = useState<PublicSearchHit[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // 2. Объединяем ВСЕ данные (страницы, новости, мероприятия) в один формат
-  const allItems = [
-    // Статические страницы
-    ...sitePages.map(item => ({
-      id: item.id,
-      type: 'page',
-      title: item.title,
-      description: item.description,
-      link: item.link,
-      image: null, // У страниц нет конкретной картинки
-      date: null
-    })),
-    // Мероприятия
-    ...eventsData.map(item => ({ 
-      id: `event-${item.id}`, 
-      type: 'events',
-      title: item.title,
-      description: item.description,
-      link: `/events/${item.id}`,
-      image: item.image,
-      date: item.date
-    })),
-    // Новости
-    ...newsData.map(item => ({ 
-      id: `news-${item.id}`, 
-      type: 'news',
-      title: item.title,
-      description: item.description,
-      link: `/news/${item.id}`,
-      image: item.image,
-      date: item.date
-    }))
-  ];
+  useEffect(() => setInput(rawQuery), [rawQuery]);
 
-  // 3. Фильтруем данные (поиск работает и по частям слова, например "конта" найдет "Контакты")
-  const filteredData = query 
-    ? allItems.filter(item => 
-        item.title.toLowerCase().includes(query.toLowerCase()) ||
-        item.description.toLowerCase().includes(query.toLowerCase())
-      )
-    : [];
+  useEffect(() => {
+    const abort = new AbortController();
+    setCmsResults([]);
+    setError("");
+    if (!query) {
+      setLoading(false);
+      return () => abort.abort();
+    }
+    if (query.length > 120) {
+      setLoading(false);
+      setError("Запрос слишком длинный: максимум 120 символов.");
+      return () => abort.abort();
+    }
+    setLoading(true);
+    searchAPI.search(query, abort.signal)
+      .then(results => {
+        if (!abort.signal.aborted) setCmsResults(results);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setError("Не удалось загрузить публикации. Попробуйте повторить поиск.");
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setLoading(false);
+      });
+    return () => abort.abort();
+  }, [query]);
+
+  const staticResults = useMemo(() => {
+    if (!query || query.length > 120) return [];
+    const needle = query.toLocaleLowerCase("ru-RU");
+    return staticPages.filter(item =>
+      item.title.toLocaleLowerCase("ru-RU").includes(needle) ||
+      item.description.toLocaleLowerCase("ru-RU").includes(needle)
+    );
+  }, [query]);
+
+  const results = [...cmsResults, ...staticResults];
+  const category = (kind: PublicSearchHit["kind"]) =>
+    kind === "news" ? "Новость" : kind === "event" ? "Мероприятие" : "Страница сайта";
 
   return (
     <>
-      <Group gap={8} mb={40}>
-        <IconSearch size={20} color="#1A235E" stroke={1.5} />
-        <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-          Главная / Поиск
-        </Text>
+      <Group gap={8} mb={24}>
+        <IconSearch size={20} color="#1A235E" />
+        <Text c="dimmed" fw={500} size="sm">Главная / Поиск</Text>
       </Group>
-
-      <Title order={1} mb={20} className="text-[32px] md:text-[42px] text-[#1A235E]" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
-        Результаты поиска
-      </Title>
-      
-      <Text size="lg" mb={60} c="dimmed">
-        {query ? (
-          <>По запросу <strong>«{query}»</strong> найдено совпадений: {filteredData.length}</>
-        ) : (
-          "Введите запрос в строку поиска."
-        )}
-      </Text>
-
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing={40} mb={60}>
-        {filteredData.map((item) => (
-          <Box 
-            key={item.id} 
-            component={Link} 
-            href={item.link} // Единая ссылка, которая работает для всех типов
-            style={{ 
-              backgroundColor: 'white', 
-              borderRadius: '24px', 
-              overflow: 'hidden', 
-              boxShadow: '0 10px 40px rgba(0,0,0,0.06)', 
-              display: 'flex', 
-              flexDirection: 'column',
-              textDecoration: 'none', 
-              color: 'inherit',
-              transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-              cursor: 'pointer'
-            }}
-            className="hover:-translate-y-2 hover:shadow-lg group"
+      <Title order={1} mb={24} c="#1A235E">Поиск по сайту</Title>
+      <form
+        className="flex flex-col gap-3 sm:flex-row mb-8"
+        onSubmit={event => {
+          event.preventDefault();
+          router.push(`/search?q=${encodeURIComponent(input.trim())}`);
+        }}
+      >
+        <input
+          aria-label="Поиск по сайту"
+          className="w-full rounded-lg border border-gray-300 px-4 py-3"
+          placeholder="Новости, мероприятия, страницы..."
+          value={input}
+          onChange={event => setInput(event.target.value)}
+          maxLength={120}
+        />
+        <button
+          type="submit"
+          className="rounded-lg bg-[#1A235E] px-7 py-3 text-white font-semibold"
+        >
+          Найти
+        </button>
+      </form>
+      {!query && <Text c="dimmed">Введите запрос, чтобы найти опубликованные материалы и страницы института.</Text>}
+      {query && !error && (
+        <Text c="dimmed" mb={28} role="status">
+          {loading ? "Поиск опубликованных материалов..." :
+            `По запросу «${query}» найдено: ${results.length}`}
+        </Text>
+      )}
+      {error && <Text c="red" mb={24} role="alert">{error}</Text>}
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+        {results.map(item => (
+          <Link
+            key={`${item.kind}-${item.id}`}
+            href={item.link}
+            className="block rounded-2xl border border-gray-200 p-6 shadow-sm hover:shadow-md"
           >
-            {/* Если есть картинка (новости/мероприятия) - показываем ее, иначе красивый блок-заглушку для страниц */}
-            <Box style={{ position: 'relative', width: '100%', height: '260px', overflow: 'hidden', backgroundColor: '#f8f9fa', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {item.image ? (
-                <Image 
-                  src={item.image} 
-                  alt={item.title} 
-                  fill 
-                  style={{ objectFit: 'cover' }} 
-                  className="transition-transform duration-500 group-hover:scale-105"
-                  unoptimized 
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-[#1A235E]/20 group-hover:text-[#1A235E]/40 transition-colors duration-500">
-                  <IconLink size={80} stroke={1} />
-                </div>
-              )}
-            </Box>
-
-            <Box p={32} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <Text c="dimmed" size="13px" fw={600} mb={8} tt="uppercase">
-                {item.type === 'page' ? 'Страница сайта' : item.type === 'events' ? `Мероприятие • ${item.date || ''}` : `Новость • ${item.date || ''}`}
-              </Text>
-              <Title 
-                order={3} 
-                c="#1A235E" 
-                size="20px" 
-                mb={16} 
-                lh={1.4}
-                className="group-hover:text-[#2A347E] transition-colors"
-              >
-                {item.title}
-              </Title>
-              <Text c="dimmed" size="14px" lh={1.6} style={{ display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                {item.description}
-              </Text>
-            </Box>
-          </Box>
+            <Badge color="indigo" variant="light" mb={14}>{category(item.kind)}</Badge>
+            <Title order={3} size="lg" c="#1A235E" mb={10}>{item.title}</Title>
+            {item.date && <Text c="dimmed" size="xs" mb={10}>{item.date}</Text>}
+            <Text c="dimmed" size="sm" lineClamp={3}>
+              {item.description || "Открыть материал"}
+            </Text>
+          </Link>
         ))}
       </SimpleGrid>
-
-      {query && filteredData.length === 0 && (
-        <Box className="flex flex-col items-center justify-center py-20 text-center bg-gray-50 rounded-2xl">
-          <IconSearch size={48} className="text-gray-300 mb-4" />
-          <Title order={3} className="text-gray-700 mb-2">Ничего не найдено</Title>
-          <Text className="text-gray-500">Попробуйте изменить формулировку запроса или поискать по другим ключевым словам.</Text>
-        </Box>
+      {query && !loading && !error && results.length === 0 && (
+        <div className="rounded-2xl bg-gray-50 py-14 text-center">
+          <Text fw={600}>Ничего не найдено</Text>
+          <Text c="dimmed" size="sm">Попробуйте другой запрос.</Text>
+        </div>
       )}
     </>
   );
@@ -188,12 +144,12 @@ function SearchResults() {
 
 export default function SearchPage() {
   return (
-    <div className="bg-white py-16 md:py-24 min-h-screen">
-      <Container size="lg" className="max-w-[1200px]">
-        <Suspense fallback={<Text className="py-20 text-center text-gray-500">Загрузка результатов...</Text>}>
+    <main className="min-h-screen bg-white py-12 md:py-20">
+      <Container size="lg">
+        <Suspense fallback={<Text c="dimmed">Загрузка поиска...</Text>}>
           <SearchResults />
         </Suspense>
       </Container>
-    </div>
+    </main>
   );
 }

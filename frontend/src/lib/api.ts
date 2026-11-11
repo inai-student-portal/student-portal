@@ -45,6 +45,7 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
       throw new Error(error.detail || `HTTP ${response.status}: ${response.statusText}`);
     }
 
+    if (response.status === 204) return null;
     const data = await response.json();
     return data;
   } catch (error: any) {

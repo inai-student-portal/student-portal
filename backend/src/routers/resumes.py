@@ -12,7 +12,9 @@ from src.config.database import get_db
 from src.models.resume import Resume
 from src.models.user import User
 from src.schemas.resume import ResumePayload, ResumeResponse, ResumeReviewRequest
-from src.utils.dependencies import get_current_user, require_admin
+from src.utils.dependencies import get_current_user
+from src.utils.permissions import require_permission
+from src.utils.audit import record_audit
 
 router = APIRouter(prefix="/api/students/resume", tags=["Student resumes"])
 moderation_router = APIRouter(prefix="/api/admin/resumes", tags=["Resume moderation"])
@@ -72,7 +74,7 @@ def withdraw_my_resume(
 def list_resumes_for_moderation(
     review_status: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    current_user: User = Depends(require_permission('resumes:review')),
 ):
     query = db.query(Resume)
     if review_status is not None:
@@ -87,7 +89,7 @@ def review_resume(
     resume_id: int,
     payload: ResumeReviewRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    current_user: User = Depends(require_permission('resumes:review')),
 ):
     record = db.query(Resume).filter(Resume.id == resume_id).first()
     if record is None or record.status != "pending":
@@ -96,6 +98,7 @@ def review_resume(
     record.reviewer_id = current_user.id
     record.review_note = payload.review_note
     record.updated_at = datetime.utcnow()
+    record_audit(db, current_user, f"resume_{record.status}", "resume", record.id)
     db.commit()
     db.refresh(record)
     return record

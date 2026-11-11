@@ -35,9 +35,11 @@ jobs:
       - name: Install pinned frontend dependencies
         working-directory: frontend
         run: npm ci --include=dev
-      - name: Install headless Chromium and system libraries
+      # Hosted Ubuntu 24.04 already includes Chromium runtime libraries. Avoid
+      # network-dependent apt font packages; the prior E2E failure was apt DNS.
+      - name: Install headless Chromium browser
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Test browser journey with disposable SQLite
         working-directory: frontend
         run: npm run test:e2e

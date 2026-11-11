@@ -33,6 +33,11 @@ with SessionLocal() as db:
             role="admin", is_active=True,
         ),
         User(
+            email="mfa-admin.e2e@example.org",
+            hashed_password=get_password_hash("mfa-admin-e2e-2026-password"),
+            full_name="E2E MFA Administrator", role="admin", is_active=True,
+        ),
+        User(
             email="news-editor.e2e@example.org",
             hashed_password=get_password_hash("news-editor-e2e-2026-password"),
             full_name="E2E News Editor", role="news_editor", is_active=True,

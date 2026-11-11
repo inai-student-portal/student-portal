@@ -1,14 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 import os
 from sqlalchemy.orm import Session
-from datetime import timedelta
+from datetime import datetime, timedelta
 from src.config.database import get_db
 from src.models.user import User
 from src.schemas.auth import LoginRequest, TokenResponse, UserResponse, ChangePasswordRequest
 from src.utils.auth import verify_password, create_access_token, get_password_hash, ACCESS_TOKEN_EXPIRE_MINUTES
 from src.utils.dependencies import get_current_user
+from src.utils.login_throttle import keys_for, enforce_login_limit, remember_failure
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
+
+# Prevent account enumeration by doing a password-hash check even for unknown users.
+_UNKNOWN_USER_HASH = get_password_hash("unused-dummy-login-password")
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -16,29 +20,23 @@ def login(login_data: LoginRequest, request: Request, response: Response, db: Se
     """
     Login endpoint - authenticate user and return JWT token
     """
-    # Find user by email
+    client_hash, account_hash = keys_for(request, login_data.email)
+    now = datetime.utcnow()
+    enforce_login_limit(db, client_hash, account_hash, now)
+
+    # Constant-style failure messages and dummy hash verification prevent
+    # disclosing whether an address belongs to an account.
     user = db.query(User).filter(User.email == login_data.email).first()
-
-    if not user:
+    valid_password = verify_password(
+        login_data.password,
+        user.hashed_password if user else _UNKNOWN_USER_HASH,
+    )
+    if not user or not valid_password or not user.is_active:
+        remember_failure(db, client_hash, account_hash, now)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    # Verify password
-    if not verify_password(login_data.password, user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    # Check if user is active
-    if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Inactive user"
         )
 
     # Create access token

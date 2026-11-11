@@ -23,7 +23,10 @@ class PostgresMigrationsTest(unittest.TestCase):
         actual = set(inspector.get_table_names())
         expected = set(Base.metadata.tables)
         self.assertEqual(expected - actual, set(), f"Missing tables: {expected - actual}")
-        self.assertEqual(len(expected), 13)
+        # New security features add migration-backed tables. Check the actual
+        # metadata/migration match rather than freezing an obsolete table count.
+        self.assertGreaterEqual(len(expected), 13)
+        self.assertIn("login_attempts", actual)
 
         with engine.connect() as connection:
             version = connection.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one()

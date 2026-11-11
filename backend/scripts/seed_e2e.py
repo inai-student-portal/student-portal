@@ -32,6 +32,21 @@ with SessionLocal() as db:
             full_name="E2E Administrator",
             role="admin", is_active=True,
         ),
+        User(
+            email="news-editor.e2e@example.org",
+            hashed_password=get_password_hash("news-editor-e2e-2026-password"),
+            full_name="E2E News Editor", role="news_editor", is_active=True,
+        ),
+        User(
+            email="events-editor.e2e@example.org",
+            hashed_password=get_password_hash("events-editor-e2e-2026-password"),
+            full_name="E2E Events Editor", role="events_editor", is_active=True,
+        ),
+        User(
+            email="resume-moderator.e2e@example.org",
+            hashed_password=get_password_hash("resume-moderator-e2e-2026-password"),
+            full_name="E2E Resume Moderator", role="resume_moderator", is_active=True,
+        ),
         Club(
             name="E2E Science Club",
             slug="e2e-science",

@@ -34,6 +34,8 @@ services:
       - NODE_ENV=development
       # Define your backend URL here if needed by the frontend
       - NEXT_PUBLIC_API_URL=http://localhost:8000
+      # Server-side Next proxy must reach FastAPI across the Compose network.
+      - INTERNAL_API_URL=http://backend:8000
     restart: unless-stopped
     networks:
       - student-portal-network

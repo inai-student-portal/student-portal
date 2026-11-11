@@ -1,7 +1,7 @@
 # Isolated one-shot backup/restore worker: pg_dump/pg_restore match PostgreSQL 17.
 FROM postgres:17-alpine
 
-RUN apk add --no-cache restic coreutils \
+RUN apk add --no-cache restic coreutils openssh-client \
     && mkdir -p /work /ci-restic-repo \
     && chown 999:999 /work /ci-restic-repo
 COPY backup-entrypoint.sh /usr/local/bin/backup-entrypoint.sh

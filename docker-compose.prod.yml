@@ -1,0 +1,145 @@
+# Standalone production/staging stack. Does not inherit the development
+# compose file's source mounts, reload commands, ports or SQLite defaults.
+#
+# Start ONLY with an operator-owned .env.production file:
+# docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build --wait
+name: student-portal-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.production}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [data]
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    image: student-portal-backend:local
+    restart: "no"
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+      DEBUG: "false"
+      COOKIE_SECURE: "true"
+      CORS_ORIGINS: https://${PORTAL_DOMAIN:?Set PORTAL_DOMAIN}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    image: student-portal-backend:local
+    restart: unless-stopped
+    init: true
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env.production}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Set MFA_ENCRYPTION_KEY in .env.production}
+      DEBUG: "false"
+      COOKIE_SECURE: "true"
+      CORS_ORIGINS: https://${PORTAL_DOMAIN:?Set PORTAL_DOMAIN}
+      UPLOAD_DIR: /app/uploads
+    command:
+      - sh
+      - -c
+      - >-
+        exec uvicorn src.main:app --host 0.0.0.0 --port 8000
+        --proxy-headers --forwarded-allow-ips 172.30.52.10
+    volumes:
+      - media_data:/app/uploads
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [app, data]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    image: student-portal-frontend:local
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      INTERNAL_API_URL: http://backend:8000
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok) process.exit(1)}).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [app]
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:?Set PORTAL_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    networks:
+      app:
+        ipv4_address: 172.30.52.10
+      edge: {}
+
+networks:
+  edge: {}
+  app:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.52.0/24
+  data:
+    internal: true
+
+volumes:
+  postgres_data:
+  media_data:
+  caddy_data:
+  caddy_config:

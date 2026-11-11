@@ -26,6 +26,10 @@ from src.routers.resumes import router as resumes_router, moderation_router as r
 # PostgreSQL schema is managed exclusively by Alembic migrations.
 from src.config.database import DATABASE_URL
 if DATABASE_URL.startswith("sqlite"):
+    from src.config.legacy_sqlite import upgrade_legacy_sqlite
+    # One-time safe compatibility upgrade for existing local SQLite databases.
+    # Production PostgreSQL remains Alembic-managed.
+    upgrade_legacy_sqlite(engine, DATABASE_URL)
     Base.metadata.create_all(bind=engine)
 
 app = FastAPI(

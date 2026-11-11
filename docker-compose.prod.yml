@@ -91,7 +91,10 @@ services:
     read_only: true
     security_opt:
       - no-new-privileges:true
-    env_file: .env.production
+    # Backup credentials are isolated from the application's .env.production.
+    env_file:
+      - path: .env.backup
+        required: false
     environment:
       PGHOST: db
       PGPORT: "5432"

@@ -24,3 +24,6 @@ python-multipart==0.0.9
 sqlalchemy==2.0.36
 alembic==1.14.0
 psycopg[binary]==3.2.10
+
+# Decode and verify uploaded images (do not trust Content-Type)
+Pillow==11.3.0

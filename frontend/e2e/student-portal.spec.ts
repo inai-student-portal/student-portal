@@ -26,6 +26,9 @@ test("student application, admin approval, resume review and revoked logout", as
     await student.getByPlaceholder("@username или +996XXXXXXXXX").fill("@e2e_student");
     await student.getByPlaceholder("Выберите клуб").click();
     await student.getByRole("option", { name: "E2E Science Club" }).click();
+    // Mantine MultiSelect remains open for additional choices; close the
+    // floating listbox before clicking the submit button behind it.
+    await student.getByPlaceholder("Выберите клуб").press("Escape");
     await student.getByRole("button", { name: "Отправить заявку" }).click();
     await expect(student.getByRole("button", { name: "Отменить заявку в клуб" })).toBeVisible();
 
@@ -64,8 +67,8 @@ test("student application, admin approval, resume review and revoked logout", as
     await student.goto("/students/profile");
     await expect(student).toHaveURL(/\/login/);
   } finally {
-    await studentContext.close();
-    await adminContext.close();
+    await studentContext.close().catch(() => {});
+    await adminContext.close().catch(() => {});
   }
 });
 

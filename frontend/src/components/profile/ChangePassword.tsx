@@ -35,11 +35,11 @@ export const ChangePassword = () => {
         if (!newPassword) {
             newErrors.new = "Введите новый пароль";
             isValid = false;
-        } else if (newPassword.length < 8) {
-            newErrors.new = "Минимум 8 символов";
+        } else if (newPassword.length < 12) {
+            newErrors.new = "Минимум 12 символов";
             isValid = false;
-        } else if (newPassword.length > 32) {
-            newErrors.new = "Максимум 32 символа";
+        } else if (newPassword.length > 128) {
+            newErrors.new = "Максимум 128 символов";
             isValid = false;
         } else if (!/[A-Z]/.test(newPassword)) {
             newErrors.new = "Нужна хотя бы одна заглавная буква";
@@ -87,8 +87,8 @@ export const ChangePassword = () => {
 
     const getPasswordStrength = () => {
         if (!newPassword) return null;
-        if (newPassword.length < 8) return { label: "Слабый", color: "#A42B2B" };
-        if (newPassword.length < 12 || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+        if (newPassword.length < 12) return { label: "Слабый", color: "#A42B2B" };
+        if (newPassword.length < 16 || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
             return { label: "Средний", color: "#E08C00" };
         }
         return { label: "Надёжный", color: "#1DB4AD" };
@@ -106,7 +106,7 @@ export const ChangePassword = () => {
                         onChange={(e) => setCurrentPassword(e.currentTarget.value)}
                         error={errors.current}
                         styles={inputStyles}
-                        maxLength={32}
+                        maxLength={128}
                     />
                     <Text size="xs" style={{ color: '#141A51', fontWeight: 600, cursor: 'pointer' }}>
                         Забыли пароль?
@@ -120,11 +120,11 @@ export const ChangePassword = () => {
                         onChange={(e) => setNewPassword(e.currentTarget.value)}
                         error={errors.new}
                         styles={inputStyles}
-                        maxLength={32}
+                        maxLength={128}
                     />
                     {strength && (
                         <Text size="xs" style={{ color: strength.color, fontWeight: 600 }}>
-                            {strength.label} · {newPassword.length}/32
+                            {strength.label} · {newPassword.length}/128
                         </Text>
                     )}
                 </Stack>
@@ -135,7 +135,7 @@ export const ChangePassword = () => {
                     onChange={(e) => setConfirmPassword(e.currentTarget.value)}
                     error={errors.confirm}
                     styles={inputStyles}
-                    maxLength={32}
+                    maxLength={128}
                 />
             </SimpleGrid>
 

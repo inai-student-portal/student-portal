@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime
 from src.config.database import get_db
+from src.utils.audit import record_audit
 from src.models.user import User
 from src.models.setting import Setting
 from src.schemas.setting import SettingCreate, SettingUpdate, SettingResponse, SettingsBulkUpdate
@@ -141,6 +142,8 @@ def create_setting(
     )
 
     db.add(new_setting)
+    db.flush()
+    record_audit(db, current_user, "created", "setting", new_setting.id)
     db.commit()
     db.refresh(new_setting)
 
@@ -171,6 +174,7 @@ def update_setting(
         setattr(setting, field, value)
 
     setting.updated_at = datetime.utcnow()
+    record_audit(db, current_user, "updated", "setting", setting.id)
     db.commit()
     db.refresh(setting)
 
@@ -204,6 +208,8 @@ def bulk_update_settings(
             db.add(new_setting)
             created_count += 1
 
+    if updated_count or created_count:
+        record_audit(db, current_user, "bulk_updated", "settings", None)
     db.commit()
 
     return {
@@ -229,6 +235,7 @@ def delete_setting(
             detail="Setting not found"
         )
 
+    record_audit(db, current_user, "deleted", "setting", setting.id)
     db.delete(setting)
     db.commit()
 

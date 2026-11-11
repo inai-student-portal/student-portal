@@ -4,7 +4,7 @@ export function slugFromTitle(title: string): string {
     .normalize('NFKC')
     .toLocaleLowerCase('ru-RU')
     .trim()
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(new RegExp('[^\\p{L}\\p{N}]+', 'gu'), '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 200)
     .replace(/-+$/g, '');

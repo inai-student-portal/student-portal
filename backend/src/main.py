@@ -13,12 +13,12 @@ from src.routers.admin import router as admin_router
 from src.routers.news import router as news_router
 from src.routers.events import router as events_router
 from src.routers.dashboard import router as dashboard_router
-from src.routers.upload import router as upload_router
+from src.routers.upload import router as upload_router, PUBLIC_IMAGE_DIRS, UPLOAD_DIR
 from src.routers.pages import router as pages_router
 from src.routers.settings import router as settings_router
 from src.routers.teachers import router as teachers_router
 from src.routers.programs import router as programs_router
-from src.routers.documents import router as documents_router
+from src.routers.documents import router as documents_router, file_router as documents_files_router
 from src.routers.partners import router as partners_router
 from src.routers.resumes import router as resumes_router, moderation_router as resumes_moderation_router
 
@@ -86,13 +86,22 @@ app.include_router(settings_router)
 app.include_router(teachers_router)
 app.include_router(programs_router)
 app.include_router(documents_router)
+app.include_router(documents_files_router)
 app.include_router(partners_router)
 app.include_router(resumes_router)
 app.include_router(resumes_moderation_router)
 
-# Mount public media files. The directory must exist before StaticFiles initializes.
-Path("uploads").mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+# Only explicitly public image folders are mounted as static media.
+# Documents never use StaticFiles: /uploads/documents/{name} checks publication
+# and the current user's role before serving bytes.
+for category in sorted(PUBLIC_IMAGE_DIRS):
+    (UPLOAD_DIR / category).mkdir(parents=True, exist_ok=True)
+    app.mount(
+        f"/uploads/{category}",
+        StaticFiles(directory=str(UPLOAD_DIR / category)),
+        name=f"media-{category}",
+    )
+(UPLOAD_DIR / "documents").mkdir(parents=True, exist_ok=True)
 
 @app.get("/")
 async def root():

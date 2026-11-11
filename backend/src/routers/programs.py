@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from src.config.database import get_db
+from src.utils.audit import record_audit
 from src.models.program import Program
 from src.schemas.program import ProgramCreate, ProgramUpdate, ProgramResponse
 from src.utils.dependencies import require_admin
@@ -86,6 +87,8 @@ def create_program(
 
     db_program = Program(**program.model_dump())
     db.add(db_program)
+    db.flush()
+    record_audit(db, current_user, "created", "program", db_program.id)
     db.commit()
     db.refresh(db_program)
 
@@ -116,6 +119,7 @@ def update_program(
         setattr(db_program, field, value)
 
     db_program.updated_at = datetime.utcnow()
+    record_audit(db, current_user, "updated", "program", db_program.id)
     db.commit()
     db.refresh(db_program)
 
@@ -135,6 +139,7 @@ def delete_program(
         raise HTTPException(status_code=404, detail="Program not found")
 
     db_program.is_active = False
+    record_audit(db, current_user, "archived", "program", db_program.id)
     db.commit()
 
     return None

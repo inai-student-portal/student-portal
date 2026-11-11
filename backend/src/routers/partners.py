@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 from src.config.database import get_db
+from src.utils.audit import record_audit
 from src.models.partner import Partner
 from src.schemas.partner import PartnerCreate, PartnerUpdate, PartnerResponse
 from src.utils.dependencies import require_admin
@@ -51,6 +52,8 @@ def create_partner(
     """Admin endpoint - create new partner"""
     db_partner = Partner(**partner.model_dump())
     db.add(db_partner)
+    db.flush()
+    record_audit(db, current_user, "created", "partner", db_partner.id)
     db.commit()
     db.refresh(db_partner)
 
@@ -75,6 +78,7 @@ def update_partner(
         setattr(db_partner, field, value)
 
     db_partner.updated_at = datetime.utcnow()
+    record_audit(db, current_user, "updated", "partner", db_partner.id)
     db.commit()
     db.refresh(db_partner)
 
@@ -94,6 +98,7 @@ def delete_partner(
         raise HTTPException(status_code=404, detail="Partner not found")
 
     db_partner.is_active = False
+    record_audit(db, current_user, "archived", "partner", db_partner.id)
     db.commit()
 
     return None

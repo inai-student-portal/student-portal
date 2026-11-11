@@ -6,8 +6,8 @@
 | --- | --- |
 | student | Own student profile, application and resume |
 | teacher (legacy) | Own profile only; no staff access |
-| news_editor | News CRUD and scoped image uploads (uploads remain admin-only pending per-type enforcement) |
-| events_editor | Events CRUD and scoped image uploads (uploads remain admin-only pending per-type enforcement) |
+| news_editor | News CRUD and news images only |
+| events_editor | Events CRUD and event images only |
 | resume_moderator | Review private student resumes |
 | admin | Existing operational content, users (excluding privileged grants), applications, reports and audit |
 | superadmin | Everything admin can do, plus ability to grant privileged roles |
@@ -20,7 +20,7 @@ The project does not automatically upgrade any existing `admin` user into `super
 
 `audit_logs` is the next Alembic revision. Each row records the actor's numeric user ID/name, action, entity type, entity ID and event time. It deliberately excludes passwords, tokens, private student contacts and resume content. For covered actions, an audit row is added **inside the same transaction** as the database modification; failed authorization/validation creates no audit row.
 
-Coverage currently includes user and club management, news and events CRUD, club-application and resume-moderation decisions. Existing non-audited management modules must be instrumented and tested before claiming complete audit coverage; the issue remains open. Logs are append-only through the HTTP API, but retention/deletion policy and database-level tamper protections still require institution sign-off.
+Coverage includes user and club management, news and events CRUD, pages, teachers, programs, partners, documents, settings (including bulk operations), and club-application and resume-moderation decisions. File storage uploads/deletions still require a separate durable, atomically coordinated audit design; the issue remains open. Logs are append-only through the HTTP API, but retention/deletion policy and database-level tamper protections still require institution sign-off.
 
 ## Dashboard accuracy
 
@@ -30,8 +30,8 @@ Coverage currently includes user and club management, news and events CRUD, club
 
 ## Unfinished acceptance items
 
-- Per-page editor/moderator admin interface navigation; existing admin dashboard remains full-admin-only.
+- Editor/moderator admin navigation now follows verified backend roles; dedicated staff UAT still needs completion.
 - Assign the first superadmin via approved, documented operator procedure.
-- Complete auditing of pages, documents, teachers, settings, partners and file mutations.
+- Add durable audit for file uploads/deletions; ensure storage failures cannot create misleading audit records.
 - Add tamper evidence, monitoring, log retention/personal-data policy and staging UAT.
 - Confirm role names and permissions with the INAI stakeholder; TZ v1.0 remains a draft.

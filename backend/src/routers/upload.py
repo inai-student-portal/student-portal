@@ -11,6 +11,7 @@ from src.models.document import Document
 from src.models.user import User
 from src.schemas.upload import UploadResponse, DeleteFileRequest
 from src.utils.dependencies import require_admin
+from src.utils.permissions import require_permission
 from src.utils.media_validation import validate_upload
 
 router = APIRouter(prefix="/api/admin/upload", tags=["Upload"])
@@ -60,7 +61,7 @@ def _store(file: UploadFile, category: str, max_bytes: int) -> UploadResponse:
 async def upload_news_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    current_user: User = Depends(require_permission('news:manage')),
 ):
     return _store(file, "news", MAX_FILE_SIZE)
 
@@ -69,7 +70,7 @@ async def upload_news_image(
 async def upload_event_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    current_user: User = Depends(require_permission('events:manage')),
 ):
     return _store(file, "events", MAX_FILE_SIZE)
 

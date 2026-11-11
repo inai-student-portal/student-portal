@@ -106,7 +106,7 @@ def join_club(
     contact = (join_data.contact or "").strip()
     if contact and not (
         re.fullmatch(r"@[A-Za-z0-9_]{3,32}", contact)
-        or re.fullmatch(r"\\+996[0-9]{9}", contact)
+        or re.fullmatch(r"\+996[0-9]{9}", contact)
     ):
         raise HTTPException(status_code=422, detail="Invalid club application contact")
 

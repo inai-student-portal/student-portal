@@ -17,6 +17,7 @@ const landing: Record<StaffRole, string> = {
 };
 
 function canOpen(role: string, path: string) {
+    if (path === '/admin/security' && role in landing) return true;
     if (privileged.has(role)) return true;
     if (role === 'news_editor') return path === '/admin/news' || path.startsWith('/admin/news/');
     if (role === 'events_editor') return path === '/admin/events' || path.startsWith('/admin/events/');

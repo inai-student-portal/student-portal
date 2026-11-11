@@ -12,6 +12,8 @@ const staffDestinations: Record<string, string> = {
 };
 
 function permittedAdminRoute(role: string, path: string): boolean {
+    // Every authenticated CMS staff role can manage its own MFA.
+    if (path === '/admin/security' && role in staffDestinations) return true;
     if (role === 'admin' || role === 'superadmin') return true;
     if (role === 'news_editor') return path === '/admin/news' || path.startsWith('/admin/news/');
     if (role === 'events_editor') return path === '/admin/events' || path.startsWith('/admin/events/');

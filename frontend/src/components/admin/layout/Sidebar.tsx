@@ -98,6 +98,11 @@ const navItems: NavItem[] = [
     icon: <IconFileText size={20} />,
   },
   {
+    label: 'Безопасность аккаунта',
+    href: '/admin/security',
+    icon: <IconSettings size={20} />,
+  },
+  {
     label: 'Настройки сайта',
     icon: <IconSettings size={20} />,
     children: [
@@ -121,7 +126,8 @@ export default function Sidebar({ role }: { role: string }) {
     : navItems.filter(item =>
         (role === 'news_editor' && item.label === 'Новости') ||
         (role === 'events_editor' && item.label === 'Мероприятия') ||
-        (role === 'resume_moderator' && item.label === 'Резюме')
+        (role === 'resume_moderator' && item.label === 'Резюме') ||
+        item.label === 'Безопасность аккаунта'
       );
 
   const isActive = (href: string) => pathname === href;

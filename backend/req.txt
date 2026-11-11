@@ -19,6 +19,8 @@ python-jose[cryptography]==3.3.0
 passlib==1.7.4
 bcrypt==4.0.1
 python-multipart==0.0.9
+pyotp==2.9.0  # TOTP for staff 2FA; no third-party service
+cryptography>=43,<47  # Fernet encryption for TOTP secrets
 
 # Database
 sqlalchemy==2.0.36

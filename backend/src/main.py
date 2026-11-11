@@ -7,6 +7,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from src.config.database import engine, Base
 from src.routers.auth import router as auth_router
+from src.routers.mfa import router as mfa_router
 from src.routers.profile import router as profile_router
 from src.routers.clubs import router as clubs_router
 from src.routers.admin import router as admin_router
@@ -75,6 +76,7 @@ async def reject_cross_origin_cookie_writes(request: Request, call_next):
 
 # Include routers
 app.include_router(auth_router)
+app.include_router(mfa_router)
 app.include_router(profile_router)
 app.include_router(clubs_router)
 app.include_router(admin_router)

@@ -83,13 +83,13 @@ test("public search indexes published CMS items but never private content", asyn
   await expect(page.getByText("КҮНДӨЛҮК закрытый черновик")).toHaveCount(0);
   await expect(page.getByText("КҮНДӨЛҮК будущий выпуск")).toHaveCount(0);
 
-  await page.getByRole("textbox", { name: "Поиск по сайту" }).fill("ДРАФТ-СЕКРЕТ");
+  await page.locator('main input[aria-label="Поиск по сайту"]').fill("ДРАФТ-СЕКРЕТ");
   await page.getByRole("button", { name: "Найти" }).click();
   await expect(page).toHaveURL(/\/search\?q=/);
   await expect(page.getByText("Ничего не найдено")).toBeVisible();
 
   // Static informational links remain searchable, but not fictitious newsData.
-  await page.getByRole("textbox", { name: "Поиск по сайту" }).fill("Контакты");
+  await page.locator('main input[aria-label="Поиск по сайту"]').fill("Контакты");
   await page.getByRole("button", { name: "Найти" }).click();
   await expect(page.locator('a[href="/contacts"]')).toBeVisible();
 });

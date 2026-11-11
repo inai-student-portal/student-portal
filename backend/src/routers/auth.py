@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+import os
 from sqlalchemy.orm import Session
 from datetime import timedelta
 from src.config.database import get_db
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(login_data: LoginRequest, db: Session = Depends(get_db)):
+def login(login_data: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     """
     Login endpoint - authenticate user and return JWT token
     """
@@ -43,11 +44,24 @@ def login(login_data: LoginRequest, db: Session = Depends(get_db)):
     # Create access token
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": user.email},
+        data={"sub": user.email, "ver": user.auth_version},
         expires_delta=access_token_expires
     )
 
-    return TokenResponse(access_token=access_token, token_type="bearer")
+    # JS cannot read this cookie. Browser clients authenticate via credentials: include.
+    # Developer API clients without an Origin header retain an optional bearer response.
+    secure_cookie = os.getenv("COOKIE_SECURE", "false").strip().lower() == "true"
+    response.set_cookie(
+        key="auth_token", value=access_token, httponly=True,
+        secure=secure_cookie, samesite="lax",
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60, path="/",
+    )
+    # Do not place tokens in response JSON exposed to browser JavaScript.
+    browser_request = bool(request.headers.get("origin"))
+    return TokenResponse(
+        access_token=None if browser_request else access_token,
+        token_type="bearer",
+    )
 
 
 @router.get("/me", response_model=UserResponse)
@@ -59,16 +73,22 @@ def get_current_user_info(current_user: User = Depends(get_current_user)):
 
 
 @router.post("/logout")
-def logout():
-    """
-    Logout endpoint - client should delete the token
-    """
-    return {"message": "Successfully logged out"}
+def logout(
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Revoke every outstanding session for this account and clear the cookie."""
+    current_user.auth_version += 1
+    db.commit()
+    response.delete_cookie(key="auth_token", path="/", samesite="lax")
+    return {"message": "Session revoked"}
 
 
 @router.post("/change-password")
 def change_password(
     password_data: ChangePasswordRequest,
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -84,6 +104,8 @@ def change_password(
 
     # Update password
     current_user.hashed_password = get_password_hash(password_data.new_password)
+    current_user.auth_version += 1
     db.commit()
 
-    return {"message": "Password changed successfully"}
+    response.delete_cookie(key="auth_token", path="/", samesite="lax")
+    return {"message": "Password changed. Sign in again."}

@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { eventsAPI, uploadAPI } from '@/lib/api';
+import { slugFromTitle } from '@/lib/slugs';
 
 const categories = ['Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Олимпиады', 'Спорт'];
 const tags = ['IT', 'Программирование', 'DAAD', 'Студсовет', 'Карьера', 'Германия', 'Мастер-класс'];
@@ -82,7 +83,7 @@ export default function EditEventPage({ params }: { params: { id: string } }) {
 
     const handleTitleChange = (val: string) => {
         setTitle(val);
-        setSlug(val.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''));
+        // Preserve existing article URL when changing its headline.
     };
 
     const handleImageUpload = async (file: File | null) => {

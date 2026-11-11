@@ -2,12 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 from datetime import datetime
+import re
 from src.config.database import get_db
 from src.models.user import User
 from src.models.club import Club
 from src.models.club_membership import ClubMembership
 from src.schemas.club import ClubResponse, ClubMembershipResponse, JoinClubRequest
-from src.utils.dependencies import get_current_user
+from src.utils.dependencies import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/clubs", tags=["Clubs"])
 
@@ -31,7 +32,7 @@ def get_my_clubs(
     """
     memberships = db.query(ClubMembership).filter(
         ClubMembership.user_id == current_user.id,
-        ClubMembership.status == "active"
+        ClubMembership.status.in_(("active", "pending"))
     ).all()
 
     result = []
@@ -43,7 +44,8 @@ def get_my_clubs(
                 "club_id": club.id,
                 "club_name": club.name,
                 "status": membership.status,
-                "joined_at": membership.joined_at
+                "joined_at": membership.joined_at,
+                "contact": membership.contact
             })
 
     return result
@@ -100,24 +102,31 @@ def join_club(
             detail="Club is not active"
         )
 
-    # Check if already a member
+    # Club applications require review. Existing active members cannot reapply.
+    contact = (join_data.contact or "").strip()
+    if contact and not (
+        re.fullmatch(r"@[A-Za-z0-9_]{3,32}", contact)
+        or re.fullmatch(r"\\+996[0-9]{9}", contact)
+    ):
+        raise HTTPException(status_code=422, detail="Invalid club application contact")
+
     existing_membership = db.query(ClubMembership).filter(
         ClubMembership.user_id == current_user.id,
         ClubMembership.club_id == join_data.club_id,
-        ClubMembership.status == "active"
+        ClubMembership.status.in_(("active", "pending"))
     ).first()
 
     if existing_membership:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Already a member of this club"
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An active membership or pending application already exists"
         )
 
-    # Create membership
     membership = ClubMembership(
         user_id=current_user.id,
         club_id=join_data.club_id,
-        status="active"
+        contact=contact or None,
+        status="pending"
     )
 
     db.add(membership)
@@ -129,7 +138,78 @@ def join_club(
         "club_id": club.id,
         "club_name": club.name,
         "status": membership.status,
-        "joined_at": membership.joined_at
+        "joined_at": membership.joined_at,
+        "contact": membership.contact
+    }
+
+
+
+@router.delete("/applications/{club_id}", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_club_application(
+    club_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Students may cancel only their own pending application."""
+    application = db.query(ClubMembership).filter(
+        ClubMembership.user_id == current_user.id,
+        ClubMembership.club_id == club_id,
+        ClubMembership.status == "pending",
+    ).first()
+    if application is None:
+        raise HTTPException(status_code=404, detail="Pending application not found")
+    application.status = "left"
+    application.left_at = datetime.utcnow()
+    db.commit()
+
+
+@router.get("/admin/applications", response_model=List[ClubMembershipResponse])
+def list_pending_applications(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Only administrators may inspect students' pending club applications."""
+    rows = db.query(ClubMembership).filter(
+        ClubMembership.status == "pending",
+    ).order_by(ClubMembership.id).all()
+    clubs = {club.id: club.name for club in db.query(Club).all()}
+    return [{
+        "id": row.id,
+        "club_id": row.club_id,
+        "club_name": clubs.get(row.club_id, ""),
+        "status": row.status,
+        "joined_at": row.joined_at,
+        "contact": row.contact,
+    } for row in rows]
+
+
+@router.post("/admin/applications/{application_id}/{decision}", response_model=ClubMembershipResponse)
+def review_club_application(
+    application_id: int,
+    decision: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Approve or reject a pending application; transition is server-validated."""
+    if decision not in ("approve", "reject"):
+        raise HTTPException(status_code=422, detail="Decision must be approve or reject")
+    application = db.query(ClubMembership).filter(
+        ClubMembership.id == application_id,
+        ClubMembership.status == "pending",
+    ).first()
+    if application is None:
+        raise HTTPException(status_code=404, detail="Pending application not found")
+    application.status = "active" if decision == "approve" else "rejected"
+    db.commit()
+    db.refresh(application)
+    club = db.query(Club).filter(Club.id == application.club_id).first()
+    return {
+        "id": application.id,
+        "club_id": application.club_id,
+        "club_name": club.name if club else "",
+        "status": application.status,
+        "joined_at": application.joined_at,
+        "contact": application.contact,
     }
 
 

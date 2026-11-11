@@ -98,6 +98,11 @@ const navItems: NavItem[] = [
     icon: <IconFileText size={20} />,
   },
   {
+    label: 'Безопасность аккаунта',
+    href: '/admin/security',
+    icon: <IconSettings size={20} />,
+  },
+  {
     label: 'Настройки сайта',
     icon: <IconSettings size={20} />,
     children: [

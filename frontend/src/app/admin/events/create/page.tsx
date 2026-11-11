@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { eventsAPI, uploadAPI } from '@/lib/api';
+import { slugFromTitle } from '@/lib/slugs';
 
 const categories = ['Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Олимпиады', 'Спорт'];
 const tags = ['IT', 'Программирование', 'DAAD', 'Студсовет', 'Карьера', 'Германия', 'Мастер-класс'];
@@ -45,7 +46,7 @@ export default function CreateEventPage() {
 
     const handleTitleChange = (val: string) => {
         setTitle(val);
-        setSlug(val.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''));
+        setSlug(slugFromTitle(val));
     };
 
     const handleImageUpload = async (file: File | null) => {
@@ -74,7 +75,7 @@ export default function CreateEventPage() {
 
             const eventData = {
                 title,
-                slug: slug || title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''),
+                slug: slug || slugFromTitle(title),
                 excerpt: excerpt || null,
                 content,
                 category: category || null,

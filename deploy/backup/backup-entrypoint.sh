@@ -22,7 +22,7 @@ case "$RESTIC_REPOSITORY" in
         [ "${BACKUP_ALLOW_LOCAL_REPO_FOR_CI:-0}" = "1" ] ||
             fail "local repositories are disabled outside disposable CI"
         ;;
-    *) fail "production requires an offsite restic repository (s3:, sftp:, rest:, b2:, azure:, gs:, rclone:)" ;;
+    *) fail "production requires an offsite restic repository (s3:, sftp:, rest:, b2:, azure:, gs:)" ;;
 esac
 
 if [ -z "${RESTIC_PASSWORD_FILE:-}" ]; then

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from src.config.database import get_db
 from src.models.user import User
 from src.utils.auth import verify_password
+from src.utils.audit import record_audit
 from src.utils.dependencies import get_current_user
 from src.utils.login_throttle import keys_for, enforce_login_limit, remember_failure
 from src.utils.mfa import (
@@ -59,7 +60,8 @@ def _failed_attempt(db: Session, attempt) -> None:
 
 
 def consume_second_factor(
-    db: Session, user: User, otp_code: str | None, recovery_code: str | None
+    db: Session, user: User, otp_code: str | None, recovery_code: str | None,
+    commit_on_success: bool = True,
 ) -> bool:
     """Use one OTP counter or one recovery code, committed under row lock."""
     locked = db.query(User).filter(User.id == user.id).with_for_update().one()
@@ -70,14 +72,16 @@ def consume_second_factor(
         counter = counter_for_code(secret, otp_code, locked.mfa_last_counter)
         if counter is not None:
             locked.mfa_last_counter = counter
-            db.commit()
+            if commit_on_success:
+                db.commit()
             return True
     if recovery_code:
         codes = list(locked.mfa_recovery_hashes or [])
         index = recovery_index(codes, recovery_code)
         if index is not None:
             locked.mfa_recovery_hashes = codes[:index] + codes[index + 1:]
-            db.commit()
+            if commit_on_success:
+                db.commit()
             return True
     return False
 
@@ -147,6 +151,7 @@ def confirm_mfa(
     user.mfa_recovery_hashes = recovery_hashes
     user.mfa_enabled = True
     user.auth_version += 1  # All existing sessions must reauthenticate with MFA.
+    record_audit(db, user, "mfa_enabled", "user", user.id)
     db.commit()
     response.delete_cookie(key="auth_token", path="/", samesite="lax")
     response.headers["Cache-Control"] = "no-store"
@@ -169,7 +174,7 @@ def disable_mfa(
     if not user.mfa_enabled:
         raise HTTPException(status_code=409, detail="MFA is not enabled")
     if not verify_password(data.password, user.hashed_password) or not consume_second_factor(
-        db, user, data.otp_code, data.recovery_code
+        db, user, data.otp_code, data.recovery_code, commit_on_success=False
     ):
         _failed_attempt(db, attempt)
         raise HTTPException(status_code=403, detail="Invalid credentials")
@@ -181,6 +186,7 @@ def disable_mfa(
     user.mfa_last_counter = None
     user.mfa_recovery_hashes = None
     user.auth_version += 1
+    record_audit(db, user, "mfa_disabled", "user", user.id)
     db.commit()
     response.delete_cookie(key="auth_token", path="/", samesite="lax")
     response.headers["Cache-Control"] = "no-store"

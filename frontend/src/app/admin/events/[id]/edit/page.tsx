@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import {
     TextInput, Textarea, Select, FileInput,
     Switch, MultiSelect, Badge, Button
@@ -18,8 +18,11 @@ import { slugFromTitle } from '@/lib/slugs';
 const categories = ['Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Олимпиады', 'Спорт'];
 const tags = ['IT', 'Программирование', 'DAAD', 'Студсовет', 'Карьера', 'Германия', 'Мастер-класс'];
 
-export default function EditEventPage({ params }: { params: { id: string } }) {
+export default function EditEventPage() {
     const router = useRouter();
+  // Next.js 16 route params are async in page props; useParams resolves them in client components.
+  const params = useParams<{ id: string }>();
+  const eventId = Number(params.id);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -48,12 +51,12 @@ export default function EditEventPage({ params }: { params: { id: string } }) {
 
     useEffect(() => {
         loadEvent();
-    }, [params.id]);
+    }, [eventId]);
 
     async function loadEvent() {
         try {
             setLoading(true);
-            const data = await eventsAPI.getById(parseInt(params.id));
+            const data = await eventsAPI.getById(eventId);
             setEventData(data);
 
             // Populate form fields
@@ -129,7 +132,7 @@ export default function EditEventPage({ params }: { params: { id: string } }) {
                 seo_keywords: seoKeywords || null,
             };
 
-            await eventsAPI.update(parseInt(params.id), updateData);
+            await eventsAPI.update(eventId, updateData);
             alert('Изменения сохранены!');
             router.push('/admin/events');
         } catch (error: any) {
@@ -144,7 +147,7 @@ export default function EditEventPage({ params }: { params: { id: string } }) {
         if (!confirm('Вы уверены, что хотите удалить это мероприятие?')) return;
 
         try {
-            await eventsAPI.delete(parseInt(params.id));
+            await eventsAPI.delete(eventId);
             alert('Мероприятие удалено');
             router.push('/admin/events');
         } catch (error) {
@@ -199,7 +202,7 @@ export default function EditEventPage({ params }: { params: { id: string } }) {
                         </Badge>
                     </div>
                     <p className="text-xs text-gray-400">
-                        ID: <span className="font-mono text-gray-600">{params.id}</span> · Просмотры: <span className="font-semibold text-gray-600">{eventData.views?.toLocaleString('ru') || 0}</span> · Создано: <span className="text-gray-600">{new Date(eventData.created_at).toLocaleDateString('ru')}</span>
+                        ID: <span className="font-mono text-gray-600">{eventId}</span> · Просмотры: <span className="font-semibold text-gray-600">{eventData.views?.toLocaleString('ru') || 0}</span> · Создано: <span className="text-gray-600">{new Date(eventData.created_at).toLocaleDateString('ru')}</span>
                     </p>
                 </div>
 

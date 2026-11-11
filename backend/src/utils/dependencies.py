@@ -1,21 +1,24 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from src.config.database import get_db
 from src.models.user import User
 from src.utils.auth import verify_token
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: Session = Depends(get_db)
 ) -> User:
     """
     Dependency to get the current authenticated user from JWT token
     """
-    token = credentials.credentials
+    token = credentials.credentials if credentials else request.cookies.get('auth_token')
+    if not token:
+        raise HTTPException(status_code=401, detail='Not authenticated')
 
     # Verify token
     payload = verify_token(token)
@@ -41,6 +44,15 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Tokens issued before the current authentication generation are revoked.
+    # Legacy JWTs missing "ver" are intentionally invalidated on deployment.
+    if payload.get("ver") != user.auth_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired or revoked",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // The Playwright servers use E2E_TEST_MODE and a disposable SQLite database.
-const backend = "http://127.0.0.1:8000";
+// Browser login cookie is scoped to localhost, so use the same host for admin API calls.
+const backend = "http://localhost:8000";
 
 test("public search indexes published CMS items but never private content", async ({ page, request }) => {
   await page.goto("/login");

@@ -71,6 +71,8 @@ export const ChangePassword = () => {
             try {
                 await authAPI.changePassword(currentPassword, newPassword);
                 setSuccess(true);
+                // Password change revokes all previous sessions including this one.
+                window.location.assign("/login");
                 setCurrentPassword("");
                 setNewPassword("");
                 setConfirmPassword("");

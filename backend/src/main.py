@@ -18,8 +18,11 @@ from src.routers.programs import router as programs_router
 from src.routers.documents import router as documents_router
 from src.routers.partners import router as partners_router
 
-# Create database tables
-Base.metadata.create_all(bind=engine)
+# Legacy SQLite development databases retain automatic table creation during transition.
+# PostgreSQL schema is managed exclusively by Alembic migrations.
+from src.config.database import DATABASE_URL
+if DATABASE_URL.startswith("sqlite"):
+    Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Student Portal API",

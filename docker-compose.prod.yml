@@ -79,6 +79,55 @@ services:
         condition: service_completed_successfully
     networks: [app, data]
 
+  # Explicit one-shot service. It does not start with `compose up`;
+  # the operator/systemd timer starts it after the main stack is healthy.
+  backup:
+    profiles: ["backup"]
+    build:
+      context: ./deploy/backup
+    image: student-portal-backup:local
+    restart: "no"
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    env_file: .env.production
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:?Set POSTGRES_DB}
+    # Temp snapshots must never land on a plaintext persistent host volume.
+    # Size must exceed the DB dump + all files during restore drills.
+    tmpfs:
+      - /work:rw,nosuid,nodev,size=${BACKUP_TMPFS_BYTES:-2147483648},mode=1777
+    volumes:
+      - media_data:/source-media:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data, backup_egress]
+
+  # Restore-only target. It is a disposable PostgreSQL instance with no
+  # published ports or persistent volume, never the primary "db" service.
+  restore-db:
+    profiles: ["restore-drill"]
+    image: postgres:17-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+    tmpfs:
+      - /var/lib/postgresql/data:rw,nosuid,nodev,size=${RESTORE_DB_TMPFS_BYTES:-1073741824},mode=0700
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 16
+    networks: [data]
+
   frontend:
     build:
       context: ./frontend
@@ -137,6 +186,9 @@ networks:
         - subnet: 172.30.52.0/24
   data:
     internal: true
+  # The backup worker can reach S3/SFTP/etc., while the primary DB remains
+  # attached only to the internal data network.
+  backup_egress: {}
 
 volumes:
   postgres_data:

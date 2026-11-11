@@ -43,12 +43,12 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
 // ==================== AUTH API ====================
 
 export const authAPI = {
-  async login(email: string, password: string) {
+  async login(email: string, password: string, factors?: { otp_code?: string; recovery_code?: string }) {
     const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...factors }),
     });
 
     if (!response.ok) {
@@ -72,6 +72,38 @@ export const authAPI = {
 
   async logout() {
     await fetchWithAuth('/api/auth/logout', { method: 'POST' });
+  },
+};
+
+// ==================== STAFF MULTI-FACTOR API ====================
+
+export interface MfaStatus {
+  enabled: boolean;
+  pending: boolean;
+  recovery_codes_remaining: number;
+}
+
+export const mfaAPI = {
+  status(): Promise<MfaStatus> {
+    return fetchWithAuth('/api/auth/mfa/status');
+  },
+  setup(password: string): Promise<{ secret: string; otpauth_uri: string; expires_in_seconds: number }> {
+    return fetchWithAuth('/api/auth/mfa/setup', {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    });
+  },
+  confirm(code: string): Promise<{ enabled: boolean; recovery_codes: string[]; message: string }> {
+    return fetchWithAuth('/api/auth/mfa/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  },
+  disable(password: string, factors: { otp_code?: string; recovery_code?: string }): Promise<{ enabled: boolean; message: string }> {
+    return fetchWithAuth('/api/auth/mfa/disable', {
+      method: 'POST',
+      body: JSON.stringify({ password, ...factors }),
+    });
   },
 };
 

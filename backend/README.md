@@ -215,7 +215,7 @@ API использует JWT (JSON Web Tokens) для аутентификаци
 ```bash
 curl -X POST http://localhost:8000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email": "admin@inai.kg", "password": "admin123"}'
+  -d '{"email": "your-admin@example.org", "password": "YOUR_ADMIN_PASSWORD"}'
 ```
 
 ### Использование токена:
@@ -259,8 +259,8 @@ pytest --cov=src tests/
 База данных создается автоматически при первом запуске. Для пересоздания:
 
 ```bash
-rm student_portal.db
-python run.py
+# PostgreSQL: alembic upgrade head
+# Never delete a populated SQLite database without an audited backup.
 ```
 
 ## 🛡️ Безопасность
@@ -348,3 +348,12 @@ git push origin feature/your-feature-name
 
 **Версия:** 1.0.0  
 **Последнее обновление:** 23 мая 2026
+
+
+## Безопасная сессия (SP-010)
+
+Веб-приложение использует HttpOnly cookie с SameSite=Lax. Для браузерных запросов требуется credentials: include. В production обязательны DEBUG=false, COOKIE_SECURE=true и явный список HTTPS источников CORS_ORIGINS. Выход и смена пароля отзывают все ранее выданные JWT пользователя за счёт версии авторизации в БД.
+
+CLI может продолжать использовать Authorization: Bearer при входе без заголовка Origin. Не размещайте токены в localStorage, логах или репозитории.
+
+Миграции PostgreSQL применяются через Alembic; параметры базы и резервного копирования описаны в корневом docs/database.md.

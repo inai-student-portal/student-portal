@@ -1,168 +1,109 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Card, Text, TextInput, Button, Stack, MultiSelect, ActionIcon, Group } from "@mantine/core";
-import { useState } from "react";
 import { IconX } from "@tabler/icons-react";
-import { clubOptions } from "../../data/clubData";
-import { joinClub } from "../../data/profileStore";
+import { clubsAPI } from "@/lib/api";
 
+interface ClubOption { id: number; name: string; is_active: boolean; }
 interface Props {
     onClose: () => void;
     onSubmit: (clubName: string) => void;
 }
-
-const validateContact = (value: string): boolean => {
-    const telegramRegex = /^@[a-zA-Z0-9_]{3,}$/;
-    const phoneRegex = /^\+996\d{9}$/;
-    return telegramRegex.test(value) || phoneRegex.test(value);
-};
+const isValidContact = (value: string) => /^@[A-Za-z0-9_]{3,32}$/.test(value) || /^\+996\d{9}$/.test(value);
 
 export const ClubApplicationForm = ({ onClose, onSubmit }: Props) => {
+    const [clubs, setClubs] = useState<ClubOption[]>([]);
     const [contact, setContact] = useState("");
-    const [selectedDirections, setSelectedDirections] = useState<string[]>([]);
-    const [errors, setErrors] = useState({ contact: "", directions: "" });
+    const [selected, setSelected] = useState<string[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+    const [error, setError] = useState("");
 
-    const handleContactChange = (value: string) => {
-        // Если @ — Telegram username, не трогаем
-        if (value.startsWith("@")) {
-            setContact(value);
+    useEffect(() => {
+        let active = true;
+        setLoading(true);
+        clubsAPI.getAllClubs()
+            .then((items: ClubOption[]) => { if (active) setClubs(items.filter(c => c.is_active)); })
+            .catch((e: Error) => { if (active) setError(e.message || "Не удалось загрузить клубы"); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, []);
+
+    const handleSubmit = async () => {
+        setError("");
+        if (!isValidContact(contact)) {
+            setError("Введите @username или номер +996XXXXXXXXX");
             return;
         }
-        // Иначе форматируем как номер
-        const digits = value.replace(/\D/g, "");
-        if (digits.length === 0) {
-            setContact("");
-        } else if (digits.startsWith("996")) {
-            setContact("+" + digits);
-        } else if (digits.startsWith("0")) {
-            setContact("+996" + digits.slice(1));
-        } else {
-            setContact("+996" + digits);
+        if (!selected.length) {
+            setError("Выберите хотя бы один клуб");
+            return;
         }
-    };
-
-    const validate = () => {
-        const newErrors = { contact: "", directions: "" };
-        let isValid = true;
-
-        if (!contact) {
-            newErrors.contact = "Это поле обязательно.";
-            isValid = false;
-        } else if (!validateContact(contact)) {
-            newErrors.contact = "Введите @username или номер +996XXXXXXXXX";
-            isValid = false;
-        }
-
-        if (selectedDirections.length === 0) {
-            newErrors.directions = "Это поле обязательно.";
-            isValid = false;
-        }
-
-        setErrors(newErrors);
-        return isValid;
-    };
-
-    const handleSubmit = () => {
-        if (validate()) {
-            const clubName = selectedDirections.join(", ");
-            // Записываем каждое направление в store
-            selectedDirections.forEach(dir => joinClub(dir));
+        setSubmitting(true);
+        try {
+            const selectedClubs = selected.map(id => clubs.find(c => c.id === Number(id))).filter((c): c is ClubOption => !!c);
+            // Each request is confirmed by the server. Partial success is never displayed
+            // as a blanket success; the student sees the exact error for the remaining clubs.
+            const saved: string[] = [];
+            for (const club of selectedClubs) {
+                try {
+                    await clubsAPI.joinClub(club.id, contact);
+                    saved.push(club.name);
+                } catch (cause: any) {
+                    setError(`Сохранены: ${saved.join(", ") || "нет"}. Ошибка для клуба "${club.name}": ${cause.message || "Запрос отклонён"}`);
+                    onSubmit(saved.join(", "));
+                    return;
+                }
+            }
             setSubmitted(true);
-            onSubmit(clubName);
-            setTimeout(() => {
-                onClose();
-            }, 3000);
+            onSubmit(saved.join(", "));
+        } catch (cause: any) {
+            setError(cause.message || "Не удалось отправить заявку");
+        } finally {
+            setSubmitting(false);
         }
-    };
-
-    const inputStyles = {
-        input: {
-            borderRadius: "12px",
-            backgroundColor: "#F8F9FA",
-            border: "1px solid #E9ECEF",
-            fontSize: "14px",
-            minHeight: "45px",
-        },
     };
 
     return (
-        <Card shadow="sm" padding="xl" radius="md" withBorder style={{ minHeight: "500px" }}>
+        <Card shadow="sm" padding="xl" radius="md" withBorder style={{ minHeight: "460px" }}>
             <Group justify="flex-end" mb="sm">
-                <ActionIcon variant="subtle" onClick={onClose}>
-                    <IconX size={20} color="#9E9E9E" />
-                </ActionIcon>
+                <ActionIcon variant="subtle" onClick={onClose} aria-label="Закрыть форму"><IconX size={20} /></ActionIcon>
             </Group>
-
-            <Text fw={700} size="xl" mb="xl" style={{ color: "#141A51", textAlign: "center" }}>
-                Вступай в команду!
-            </Text>
-
+            <Text fw={700} size="xl" mb="xl" ta="center">Заявка на вступление в клуб</Text>
             <Stack gap="lg">
-                <div>
-                    <Text size="sm" fw={600} mb={6} style={{ color: errors.contact ? "#C92A2A" : "#1A1A1A" }}>
-                        Контакт в Telegram/WhatsApp
-                    </Text>
-                    <TextInput
-                        placeholder="@username или номер"
-                        value={contact}
-                        onChange={(e) => handleContactChange(e.currentTarget.value)}
-                        error={errors.contact || undefined}
-                        styles={{
-                            input: {
-                                ...inputStyles.input,
-                                borderColor: errors.contact ? "#C92A2A" : "#E9ECEF",
-                            },
-                        }}
-                        onFocus={() => setErrors({ ...errors, contact: "" })}
-                    />
-                </div>
-
-                <div>
-                    <Text size="sm" fw={600} mb={6} style={{ color: errors.directions ? "#C92A2A" : "#1A1A1A" }}>
-                        Выбери своё направление (можно несколько)
-                    </Text>
-                    <MultiSelect
-                        placeholder="Выберите направление"
-                        data={clubOptions}
-                        value={selectedDirections}
-                        onChange={setSelectedDirections}
-                        error={errors.directions || undefined}
-                        styles={{
-                            input: {
-                                ...inputStyles.input,
-                                borderColor: errors.directions ? "#C92A2A" : "#E9ECEF",
-                            },
-                        }}
-                        onFocus={() => setErrors({ ...errors, directions: "" })}
-                    />
-                </div>
-
-                <Button
-                    radius="xl"
-                    fullWidth
-                    mt="md"
-                    style={{
-                        backgroundColor: submitted ? "#9BA2E4" : "#F5C842",
-                        color: submitted ? "#fff" : "#141A51",
-                        fontWeight: 600,
-                        height: 48,
-                        transition: "all 0.3s ease",
-                        cursor: submitted ? "default" : "pointer",
-                    }}
-                    onClick={!submitted ? handleSubmit : undefined}
-                >
-                    {submitted ? "Заявка отправлена! Почти в команде!" : "Отправить заявку"}
-                </Button>
-
+                <TextInput
+                    label="Контакт в Telegram или WhatsApp"
+                    placeholder="@username или +996XXXXXXXXX"
+                    value={contact}
+                    disabled={submitting || submitted}
+                    onChange={event => setContact(event.currentTarget.value.trim())}
+                />
+                <MultiSelect
+                    label="Выбери клубы"
+                    placeholder={loading ? "Загрузка клубов…" : "Выберите клуб"}
+                    data={clubs.map(c => ({ value: String(c.id), label: c.name }))}
+                    value={selected}
+                    onChange={setSelected}
+                    searchable
+                    disabled={loading || submitting || submitted}
+                    nothingFoundMessage="Клубы не найдены"
+                />
+                {error && <Text c="red" size="sm" role="alert">{error}</Text>}
                 {submitted && (
-                    <Text c="dimmed" size="sm" ta="center" lh={1.6}>
-                        Твоя заявка успешно отправлена и уже летит в наш штаб. Мы изучим её и напишем тебе в Telegram/WhatsApp в течение{" "}
-                        <strong>24 часов.</strong>
-                        <br />
-                        А пока подписывайся на наш канал, чтобы быть в курсе всех движей)
+                    <Text c="teal" size="sm" role="status">
+                        Заявка сохранена и ожидает решения администратора. Статус будет виден в профиле.
                     </Text>
                 )}
+                <Button
+                    radius="xl" fullWidth
+                    loading={submitting}
+                    disabled={loading || submitted || selected.length === 0}
+                    onClick={handleSubmit}
+                >
+                    {submitted ? "Заявка отправлена" : "Отправить заявку"}
+                </Button>
             </Stack>
         </Card>
     );

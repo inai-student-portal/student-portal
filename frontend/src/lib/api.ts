@@ -45,6 +45,7 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
       throw new Error(error.detail || `HTTP ${response.status}: ${response.statusText}`);
     }
 
+    if (response.status === 204) return null;
     const data = await response.json();
     return data;
   } catch (error: any) {
@@ -126,11 +127,15 @@ export const clubsAPI = {
     return fetchWithAuth('/api/clubs/my-clubs');
   },
 
-  async joinClub(clubId: number) {
+  async joinClub(clubId: number, contact?: string) {
     return fetchWithAuth('/api/clubs/join', {
       method: 'POST',
-      body: JSON.stringify({ club_id: clubId }),
+      body: JSON.stringify({ club_id: clubId, contact }),
     });
+  },
+
+  async cancelApplication(clubId: number) {
+    return fetchWithAuth(`/api/clubs/applications/${clubId}`, { method: 'DELETE' });
   },
 
   async leaveClub(clubId: number) {

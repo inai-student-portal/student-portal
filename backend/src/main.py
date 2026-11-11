@@ -42,6 +42,11 @@ allowed_origins = [
 ]
 if not allowed_origins or "*" in allowed_origins:
     raise RuntimeError("CORS_ORIGINS must contain explicit trusted origins")
+if os.getenv("DEBUG", "true").strip().lower() != "true":
+    if any(not origin.startswith("https://") for origin in allowed_origins):
+        raise RuntimeError("Production CORS_ORIGINS must use HTTPS")
+    if os.getenv("COOKIE_SECURE", "false").strip().lower() != "true":
+        raise RuntimeError("Production COOKIE_SECURE must be true")
 
 app.add_middleware(
     CORSMiddleware,

@@ -8,6 +8,7 @@ from src.schemas.auth import LoginRequest, TokenResponse, UserResponse, ChangePa
 from src.utils.auth import verify_password, create_access_token, get_password_hash, ACCESS_TOKEN_EXPIRE_MINUTES
 from src.utils.dependencies import get_current_user
 from src.utils.login_throttle import keys_for, enforce_login_limit, remember_failure
+from src.routers.mfa import consume_second_factor
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -38,6 +39,15 @@ def login(login_data: LoginRequest, request: Request, response: Response, db: Se
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    # A password is not enough for a staff member who has enrolled MFA.
+    # Do not issue any cookie/JWT before the second factor is consumed.
+    if user.mfa_enabled:
+        if not login_data.otp_code and not login_data.recovery_code:
+            raise HTTPException(status_code=401, detail="Two-factor code required")
+        if not consume_second_factor(db, user, login_data.otp_code, login_data.recovery_code):
+            remember_failure(db, client_hash, account_hash, now)
+            raise HTTPException(status_code=401, detail="Incorrect email, password or two-factor code")
 
     # Create access token
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)

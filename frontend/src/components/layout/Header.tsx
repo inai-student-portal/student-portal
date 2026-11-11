@@ -184,18 +184,10 @@ export function Header() {
                             onChange={(e) => setSearchQuery(e.currentTarget.value)}
                             onKeyDown={handleSearch}
                         />
-                        <Menu shadow="md" width={100} position="bottom-end">
-                            <Menu.Target>
-                                <UnstyledButton className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-gray-100 hover:bg-gray-200 transition-colors text-sm font-medium text-gray-700">
-                                    РУ <IconChevronDown size={14} stroke={1.5} />
-                                </UnstyledButton>
-                            </Menu.Target>
-                            <Menu.Dropdown>
-                                <Menu.Item>KG</Menu.Item>
-                                <Menu.Item>EN</Menu.Item>
-                                <Menu.Item>DE</Menu.Item>
-                            </Menu.Dropdown>
-                        </Menu>
+                        {/* Other translations are not implemented yet; do not show a fake language switcher. */}
+                        <span lang="ru" className="text-sm font-medium text-gray-500" aria-label="Язык интерфейса: русский">
+                            Русский
+                        </span>
                     </Group>
 
                     <Burger opened={opened} onClick={toggle} hiddenFrom="md" size="sm" />

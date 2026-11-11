@@ -1,25 +1,34 @@
 "use client";
 
 import { useState } from 'react';
-import { Select, Button, Group } from '@mantine/core';
-import { IconFileText, IconSearch } from '@tabler/icons-react';
+import { Select, Group, Text } from '@mantine/core';
+import { IconFileText } from '@tabler/icons-react';
 import { studentRatingData } from '../../data/studentRatingData';
 
 export function StudentRatingContent() {
-    const [year, setYear] = useState<string | null>('2023-2024');
+    // Offer only academic years with real PDF records, not empty future-looking choices.
+    const availableYears = Object.keys(studentRatingData).filter(academicYear =>
+        Object.values(studentRatingData[academicYear]).some(files => files.length > 0)
+    );
+    const [year, setYear] = useState<string | null>(availableYears[0] ?? null);
     const [semester, setSemester] = useState<string | null>('Осенняя сессия');
 
     const currentRatings = year && semester ? studentRatingData[year]?.[semester] || [] : [];
 
     return (
         <div className="max-w-[900px]">
+            <Text mb="md" c="dimmed" role="note">
+                Архив рейтингов за прошлые учебные годы. Здесь доступны только ранее
+                опубликованные PDF-файлы, а не текущий рейтинг студентов.
+                Новые рейтинги будут добавлены после подтверждения институтом.
+            </Text>
             {/* Секция фильтров на белом фоне */}
             <div className="mb-12">
                 <Group align="flex-end" gap="lg">
                     <Select
                         label="Учебный год"
                         placeholder="Выберите год"
-                        data={Object.keys(studentRatingData)}
+                        data={availableYears}
                         value={year}
                         onChange={setYear}
                         variant="filled"

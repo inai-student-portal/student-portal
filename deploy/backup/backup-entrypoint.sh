@@ -17,7 +17,7 @@ fail() {
 
 # Local repositories are permitted ONLY by the isolated GitHub CI override.
 case "$RESTIC_REPOSITORY" in
-    s3:*|sftp:*|rest:*|b2:*|azure:*|gs:*|rclone:*) ;;
+    s3:*|sftp:*|rest:*|b2:*|azure:*|gs:*) ;;
     /ci-restic-repo)
         [ "${BACKUP_ALLOW_LOCAL_REPO_FOR_CI:-0}" = "1" ] ||
             fail "local repositories are disabled outside disposable CI"

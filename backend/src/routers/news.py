@@ -28,6 +28,19 @@ def generate_slug(title: str) -> str:
     return slug.strip('-')
 
 
+def visible_news(now: datetime | None = None):
+    """Public news must be published, active and past its release time.
+
+    Null publish_date on legacy published articles means immediately published.
+    """
+    effective_now = now or datetime.utcnow()
+    return and_(
+        News.is_active.is_(True),
+        News.status == "published",
+        or_(News.publish_date.is_(None), News.publish_date <= effective_now),
+    )
+
+
 @router.get("", response_model=List[NewsListItem])
 def list_news(
     skip: int = Query(0, ge=0),
@@ -204,8 +217,7 @@ def get_news_by_slug(
     """
     news = db.query(News).filter(
         News.slug == slug,
-        News.is_active == True,
-        News.status == "published"
+        visible_news()
     ).first()
 
     if not news:
@@ -232,8 +244,7 @@ def list_public_news(
     List published news (public endpoint for frontend)
     """
     query = db.query(News).filter(
-        News.is_active == True,
-        News.status == "published"
+        visible_news()
     )
 
     # Filter by category
@@ -241,7 +252,7 @@ def list_public_news(
         query = query.filter(News.category == category)
 
     # Order by pinned first, then by publish date
-    query = query.order_by(News.is_pinned.desc(), News.publish_date.desc())
+    query = query.order_by(News.is_pinned.desc(), News.publish_date.desc(), News.created_at.desc())
 
     # Pagination
     news_list = query.offset(skip).limit(limit).all()
@@ -259,8 +270,7 @@ def get_public_news_by_id(
     """
     news = db.query(News).filter(
         News.id == news_id,
-        News.is_active == True,
-        News.status == "published"
+        visible_news()
     ).first()
 
     if not news:

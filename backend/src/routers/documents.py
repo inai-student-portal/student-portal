@@ -7,6 +7,7 @@ import re
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from src.config.database import get_db
+from src.utils.audit import record_audit
 from src.models.document import Document
 from src.schemas.document import DocumentCreate, DocumentUpdate, DocumentResponse
 from src.utils.dependencies import require_admin, get_current_user
@@ -157,6 +158,8 @@ def create_document(
     """Admin endpoint - create new document"""
     db_document = Document(**document.model_dump())
     db.add(db_document)
+    db.flush()
+    record_audit(db, current_user, "created", "document", db_document.id)
     db.commit()
     db.refresh(db_document)
 
@@ -181,6 +184,7 @@ def update_document(
         setattr(db_document, field, value)
 
     db_document.updated_at = datetime.utcnow()
+    record_audit(db, current_user, "updated", "document", db_document.id)
     db.commit()
     db.refresh(db_document)
 
@@ -200,6 +204,7 @@ def delete_document(
         raise HTTPException(status_code=404, detail="Document not found")
 
     db_document.is_active = False
+    record_audit(db, current_user, "archived", "document", db_document.id)
     db.commit()
 
     return None

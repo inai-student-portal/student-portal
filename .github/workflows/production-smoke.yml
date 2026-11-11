@@ -32,13 +32,18 @@ jobs:
               "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
               "SECRET_KEY": secrets.token_urlsafe(48),
               "MFA_ENCRYPTION_KEY": base64.urlsafe_b64encode(os.urandom(32)).decode("ascii"),
+          }
+          Path(".env.production").write_text(
+              "".join(f"{key}={value}\n" for key, value in values.items())
+          )
+          backup_values = {
               "RESTIC_REPOSITORY": "/ci-restic-repo",
               "RESTIC_PASSWORD": secrets.token_urlsafe(48),
               "BACKUP_HOST_ID": "ci-student-portal",
               "BACKUP_ALLOW_LOCAL_REPO_FOR_CI": "1",
           }
-          Path(".env.production").write_text(
-              "".join(f"{key}={value}\n" for key, value in values.items())
+          Path(".env.backup").write_text(
+              "".join(f"{key}={value}\n" for key, value in backup_values.items())
           )
           PY
       - name: Validate Compose and prevent exposing application/database ports
@@ -130,4 +135,4 @@ jobs:
           docker compose --env-file .env.production -f docker-compose.prod.yml \
             -f deploy/backup/ci.override.yml --profile backup --profile restore-drill \
             down --volumes --remove-orphans || true
-          rm -f .env.production
+          rm -f .env.production .env.backup

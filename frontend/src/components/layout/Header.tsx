@@ -135,6 +135,20 @@ export function Header() {
                 <Menu.Item component="a" href="/students/seniors?tab=bachelor">Выпускникам 4-курса</Menu.Item>
                 <Menu.Item component="a" href="/students/seniors?tab=master">Выпускникам магистратуры</Menu.Item>
 
+                {getDynamicPagesForLocation('students').length > 0 && (
+                    <>
+                        <Divider label="Страницы" labelPosition="left" my="xs" />
+                        {getDynamicPagesForLocation('students').map(page => (
+                            <Menu.Item
+                                key={page.id}
+                                component="a"
+                                href={`/pages/${encodeURIComponent(page.slug)}`}
+                            >
+                                {page.title}
+                            </Menu.Item>
+                        ))}
+                    </>
+                )}
             </div>
 
         </div>
@@ -313,6 +327,16 @@ export function Header() {
                                             </Link>
                                         ))
                                     )}
+                                    {link.menuLocation && getDynamicPagesForLocation(link.menuLocation).map(page => (
+                                        <Link
+                                            key={`cms-mobile-${page.id}`}
+                                            href={`/pages/${encodeURIComponent(page.slug)}`}
+                                            className="text-sm text-gray-600"
+                                            onClick={close}
+                                        >
+                                            • {page.title}
+                                        </Link>
+                                    ))}
                                 </div>
                             )}
                         </div>

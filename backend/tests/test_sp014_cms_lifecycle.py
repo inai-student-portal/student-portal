@@ -202,5 +202,104 @@ class CMSLifecycleTests(unittest.TestCase):
                 self.assertEqual(empty_slug.status_code, 422, empty_slug.text)
 
 
+    def test_program_unicode_slug_and_conflicts(self):
+        endpoint = "/api/admin/programs"
+        payload = {
+            "title": "Прикладная информатика",
+            "description": "Bachelor program",
+            "category": "bachelor",
+            "is_published": True,
+        }
+        created = self.client.post(endpoint, json=payload)
+        self.assertEqual(created.status_code, 201, created.text)
+        original_id = created.json()["id"]
+        slug = "прикладная-информатика"
+        self.assertEqual(created.json()["slug"], slug)
+        self.assertEqual(self.client.get(f"{endpoint}/public/{slug}").status_code, 200)
+        self.assertEqual(self.client.post(endpoint, json=payload).status_code, 409)
+
+        other = self.client.post(endpoint, json=dict(payload, slug="second-program"))
+        self.assertEqual(other.status_code, 201, other.text)
+        second_id = other.json()["id"]
+        self.assertEqual(
+            self.client.put(f"{endpoint}/{second_id}", json={"slug": slug}).status_code, 409
+        )
+        self.assertEqual(self.client.get(f"{endpoint}/{second_id}").json()["slug"], "second-program")
+        self.assertEqual(
+            self.client.put(f"{endpoint}/{second_id}", json={"slug": None}).status_code, 422
+        )
+        self.assertEqual(
+            self.client.put(f"{endpoint}/{second_id}", json={"slug": "bad slug"}).status_code, 422
+        )
+        self.assertEqual(self.client.delete(f"{endpoint}/{original_id}").status_code, 204)
+        self.assertEqual(self.client.get(f"{endpoint}/public/{slug}").status_code, 404)
+        self.assertEqual(self.client.post(endpoint, json=payload).status_code, 409)
+        self.assertEqual(
+            self.client.post(endpoint, json=dict(payload, title="!!!")).status_code, 422
+        )
+
+    def test_teachers_and_partners_public_visibility_and_permissions(self):
+        teacher = self.client.post("/api/admin/teachers", json={
+            "full_name": "Преподаватель Тест", "category": "teacher", "order": 5,
+        })
+        self.assertEqual(teacher.status_code, 201, teacher.text)
+        teacher_id = teacher.json()["id"]
+        public_teachers = self.client.get("/api/admin/teachers/public?category=teacher")
+        self.assertEqual(public_teachers.status_code, 200, public_teachers.text)
+        self.assertIn(teacher_id, [x["id"] for x in public_teachers.json()])
+        self.assertNotIn(teacher_id, [
+            x["id"] for x in self.client.get("/api/admin/teachers/public?category=leadership").json()
+        ])
+
+        partner = self.client.post("/api/admin/partners", json={"title": "Example Partner", "order": 7})
+        self.assertEqual(partner.status_code, 201, partner.text)
+        partner_id = partner.json()["id"]
+        self.assertIn(partner_id, [x["id"] for x in self.client.get("/api/admin/partners/public").json()])
+
+        self.identity = 2
+        for endpoint, item_id, update in [
+            ("/api/admin/teachers", teacher_id, {"role": "Rector"}),
+            ("/api/admin/partners", partner_id, {"title": "Changed Partner"}),
+        ]:
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(self.client.get(f"{endpoint}/{item_id}").status_code, 403)
+                self.assertEqual(self.client.put(f"{endpoint}/{item_id}", json=update).status_code, 403)
+                self.assertEqual(self.client.delete(f"{endpoint}/{item_id}").status_code, 403)
+                self.assertEqual(self.client.post(endpoint, json=update).status_code, 403)
+
+        self.identity = 1
+        self.assertEqual(self.client.put(
+            f"/api/admin/teachers/{teacher_id}", json={"full_name": "Updated Teacher"}
+        ).status_code, 200)
+        self.assertEqual(self.client.put(
+            f"/api/admin/partners/{partner_id}", json={"is_active": False}
+        ).status_code, 200)
+        self.assertNotIn(partner_id, [x["id"] for x in self.client.get("/api/admin/partners/public").json()])
+        self.assertEqual(self.client.delete(f"/api/admin/teachers/{teacher_id}").status_code, 200)
+        self.assertNotIn(teacher_id, [
+            x["id"] for x in self.client.get("/api/admin/teachers/public").json()
+        ])
+        self.assertEqual(self.client.delete(f"/api/admin/partners/{partner_id}").status_code, 204)
+
+    def test_event_publication_independent_of_event_date(self):
+        endpoint = "/api/admin/events"
+        created = self.client.post(endpoint, json={
+            "title": "Past conference", "slug": "past-conference",
+            "content": "Program", "event_date": "2020-01-05", "status": "draft",
+        })
+        self.assertEqual(created.status_code, 201, created.text)
+        event_id = created.json()["id"]
+        self.assertEqual(self.client.get(f"{endpoint}/public/{event_id}").status_code, 404)
+        self.assertEqual(self.client.put(
+            f"{endpoint}/{event_id}", json={"status": "published"}
+        ).status_code, 200)
+        self.assertEqual(self.client.get(f"{endpoint}/public/{event_id}").status_code, 200)
+        self.assertEqual(self.client.put(
+            f"{endpoint}/{event_id}", json={"status": "archived"}
+        ).status_code, 200)
+        self.assertEqual(self.client.get(f"{endpoint}/public/{event_id}").status_code, 404)
+        self.assertEqual(self.client.get(f"{endpoint}/slug/past-conference").status_code, 404)
+
+
 if __name__ == "__main__":
     unittest.main()

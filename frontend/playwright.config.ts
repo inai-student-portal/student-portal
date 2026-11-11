@@ -18,7 +18,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "python setup.py && python scripts/seed_e2e.py && python -m uvicorn src.main:app --host 127.0.0.1 --port 8000",
+      command: "python setup.py && PYTHONPATH=. python scripts/seed_e2e.py && python -m uvicorn src.main:app --host 127.0.0.1 --port 8000",
       cwd: backendDir,
       url: "http://localhost:8000/health",
       timeout: 90_000,

@@ -116,4 +116,23 @@ async def root():
 
 @app.get("/health")
 async def health():
+    """Liveness check: the FastAPI process can accept HTTP requests."""
     return {"status": "healthy"}
+
+
+@app.get("/ready")
+def ready():
+    """Readiness: database is reachable and the persistent media path is usable.
+
+    Report only generic failure information to avoid exposing infrastructure.
+    """
+    from sqlalchemy import text
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        if not UPLOAD_DIR.is_dir() or not os.access(UPLOAD_DIR, os.W_OK):
+            raise RuntimeError("Media path is not writable")
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "not_ready"})
+    return {"status": "ready"}

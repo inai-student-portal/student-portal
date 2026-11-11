@@ -87,6 +87,20 @@ snapshot and copy/reconciliation process in `docs/database.md` and
 `docs/media.md`. A newly mounted media volume can mask old host uploads;
 preserve the source files.
 
+### Encrypted offsite backups and restore rehearsal
+
+The optional `backup` service uses PostgreSQL custom-format `pg_dump` and
+restic encryption for a **single snapshot of the DB dump and all media**.
+It is not started by normal `compose up`; install/enable the daily
+systemd timer only after the institute provisions an approved offsite
+repository and verifies an independent restore.
+
+See **`docs/backup-restore.md`** for credential custody, explicit
+repository initialization, scheduled execution, the isolated
+`restore-db` rehearsal, retention and limitations. This backup mechanism
+must be tested with the real staging provider: CI only tests synthetic
+snapshots in a disposable local encrypted repository.
+
 ### Release and rollback
 
 The container stack currently **builds local images** and demonstrates

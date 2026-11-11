@@ -1,0 +1,14 @@
+[Unit]
+Description=Encrypted Student Portal PostgreSQL and media backup
+Wants=docker.service
+After=docker.service
+ConditionPathExists=/opt/student-portal/.env.production
+ConditionPathExists=/opt/student-portal/.env.backup
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/student-portal
+# Keep jobs from overlapping and avoid concurrent restic pruning.
+ExecStart=/usr/bin/flock -n /run/lock/student-portal-backup.lock /usr/bin/docker compose --env-file .env.production -f docker-compose.prod.yml --profile backup run --rm backup backup
+TimeoutStartSec=8h
+# No Restart= on backup units: failures should be surfaced to monitoring.

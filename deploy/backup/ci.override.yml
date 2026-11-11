@@ -1,0 +1,8 @@
+# DO NOT use this overlay on a university server: disposable local repo only.
+services:
+  backup:
+    volumes:
+      - ci_restic_repo:/ci-restic-repo
+
+volumes:
+  ci_restic_repo:

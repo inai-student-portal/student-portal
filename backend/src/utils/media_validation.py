@@ -119,4 +119,10 @@ def validate_upload(file: UploadFile, *, is_document: bool, max_bytes: int) -> t
         expected_format, media_type = IMAGE_FORMATS[extension]
         _decode_image(data, expected_format)
 
+    # MIME headers are untrusted but must not contradict the verified format.
+    # application/octet-stream is permitted for browsers that omit an exact type.
+    declared_type = (file.content_type or "").lower().split(";", 1)[0].strip()
+    if declared_type not in (media_type, "application/octet-stream"):
+        raise bad_file("Declared Content-Type does not match verified file format")
+
     return data, media_type

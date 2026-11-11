@@ -62,6 +62,8 @@ class ClubApplicationTests(unittest.TestCase):
         waiting = self.client.get("/api/clubs/admin/applications")
         self.assertEqual(waiting.status_code, 200)
         self.assertEqual(len(waiting.json()), 1)
+        self.assertEqual(waiting.json()[0]["user_id"], 1)
+        self.assertEqual(waiting.json()[0]["student_name"], "Student")
         reviewed = self.client.post(
             f"/api/clubs/admin/applications/{first.json()['id']}/approve"
         )

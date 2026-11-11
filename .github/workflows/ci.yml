@@ -58,6 +58,7 @@ jobs:
       DATABASE_URL: postgresql+psycopg://student_portal:ci_only_never_use_in_production@localhost:5432/student_portal
       SECRET_KEY: "ci-only-temporary-value-never-use-in-production-2026"
       SP008_POSTGRES_TEST: '1'
+      SP008_RESTORE_DB: student_portal_restore
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -73,6 +74,31 @@ jobs:
       - name: Validate no schema drift relative to ORM models
         run: alembic check
       - run: python -m unittest discover -s tests -p 'test_sp008_postgres.py' -v
+      - name: Seed disposable row for backup/restore rehearsal
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, text
+          import os
+          engine = create_engine(os.environ["DATABASE_URL"])
+          with engine.begin() as connection:
+              connection.execute(
+                  text("INSERT INTO settings (key, value, category) VALUES (:key, :value, :category)"),
+                  {"key": "sp008_restore_fixture", "value": "test-data-only", "category": "ci"},
+              )
+          engine.dispose()
+          PY
+      - name: Dump and restore into a separate disposable PostgreSQL database
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -eu
+          docker exec "$PG_CONTAINER" createdb -U student_portal student_portal_restore
+          docker exec "$PG_CONTAINER" pg_dump -U student_portal -Fc student_portal > "$RUNNER_TEMP/student_portal_test.dump"
+          docker exec -i "$PG_CONTAINER" pg_restore -U student_portal -d student_portal_restore --no-owner --no-acl < "$RUNNER_TEMP/student_portal_test.dump"
+          python scripts/verify_pg_restore.py
+      - name: Clean up disposable database dump
+        if: always()
+        run: rm -f "$RUNNER_TEMP/student_portal_test.dump"
 
   frontend:
     name: Frontend production build

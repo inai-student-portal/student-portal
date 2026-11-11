@@ -46,3 +46,30 @@ Plan encrypted `pg_dump --format=custom` output kept outside the container and t
 - [ ] Real copy rehearsal and reconciliation if SQLite contains data
 - [ ] Backup and verified restore into an isolated database
 - [ ] Production config/credential rotation and upload volume persistence
+
+## SQLite inventory and online snapshot (SP-008 follow-up)
+
+Before any transfer, **on a trusted development computer**, locate local SQLite candidates without modifying them:
+```sh
+cd ~/Developer/student-portal
+find backend -maxdepth 3 -type f \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' \) -print
+```
+If one exists, inventory it with the Python 3.11 backend interpreter:
+```sh
+cd backend
+python scripts/sqlite_inventory.py --source /absolute/path/to/student_portal.db
+```
+This prints **table names, column names and counts, not row contents**. The inventory script opens the original database in read-only mode. For a SQLite-consistent private backup:
+```sh
+python scripts/sqlite_inventory.py --source /absolute/path/to/student_portal.db \
+  --backup-dir /private/path/outside/project/sqlite-snapshots
+```
+The backup is created with restrictive permissions (directory `0700`, file `0600`), and is verified for integrity and schema/row-count consistency. It may still contain sensitive user information: do **not** attach it to GitHub, put it in a repository, or share it here. It remains the operator's responsibility to protect and retain it appropriately.
+
+## PostgreSQL recovery rehearsal (CI)
+The disposable PostgreSQL integration job adds a synthetic setting, creates a custom-format `pg_dump`, restores it with `pg_restore` into a different database (`student_portal_restore`), then compares all table names, row counts and SHA-256 content digests (including `alembic_version`). Logs contain only counts and pass/fail, not row values. The temporary CI dump is deleted at the end and is not uploaded as an artifact.
+
+**This is a recovery rehearsal, not a production backup system.** Production still requires backup scheduling, encryption, off-site storage, retention, monitoring, and a recovery runbook validated on the actual hosting provider.
+
+## Real-data SQLite-to-PostgreSQL migration
+**Not executed.** Before automating an actual transfer we need the source-file inventory and stakeholder approval on whether user data is to be retained. Do not run direct transfers against an occupied PostgreSQL database; create a staging copy, preserve backups and reconcile all 11 tables, constraints, indexes, JSON values and primary-key sequences. After successful rehearsal, plan a cutover/rollback window.

@@ -34,6 +34,46 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -p 'test_sp0*.py' -v
 
+  postgres:
+    name: PostgreSQL migrations and CRUD
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: student_portal
+          POSTGRES_PASSWORD: ci_only_never_use_in_production
+          POSTGRES_DB: student_portal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U student_portal -d student_portal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql+psycopg://student_portal:ci_only_never_use_in_production@localhost:5432/student_portal
+      SECRET_KEY: "ci-only-temporary-value-never-use-in-production-2026"
+      SP008_POSTGRES_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/req.txt
+      - run: python -m pip install -r req.txt
+      - run: python -m compileall -q src alembic
+      - run: alembic upgrade head
+      - run: alembic upgrade head
+      - run: alembic current
+      - name: Validate no schema drift relative to ORM models
+        run: alembic check
+      - run: python -m unittest discover -s tests -p 'test_sp008_postgres.py' -v
+
   frontend:
     name: Frontend production build
     runs-on: ubuntu-latest

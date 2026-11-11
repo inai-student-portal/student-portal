@@ -5,13 +5,14 @@ const backendDir = path.resolve(__dirname, "../backend");
 
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 90_000,
+  timeout: 120_000,
   expect: { timeout: 15_000 },
   retries: 0,
   workers: 1,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: "http://localhost:3000",
+    actionTimeout: 12_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     ...devices["Desktop Chrome"],

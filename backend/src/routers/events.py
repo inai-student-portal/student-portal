@@ -7,21 +7,14 @@ from src.config.database import get_db
 from src.models.user import User
 from src.models.event import Event
 from src.schemas.event import EventCreate, EventUpdate, EventResponse, EventListItem
-from src.utils.dependencies import get_current_user
+from src.utils.permissions import require_permission
+from src.utils.audit import record_audit
 
 router = APIRouter(prefix="/api/admin/events", tags=["Events"])
 
 
-def require_admin(current_user: User = Depends(get_current_user)):
-    """
-    Dependency to check if user is admin
-    """
-    if current_user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required"
-        )
-    return current_user
+# Editors may manage only their assigned content category.
+require_admin = require_permission("events:manage")
 
 
 def generate_slug(title: str) -> str:
@@ -132,6 +125,8 @@ def create_event(
     )
 
     db.add(new_event)
+    db.flush()
+    record_audit(db, current_user, "created", "event", new_event.id)
     db.commit()
     db.refresh(new_event)
 
@@ -171,6 +166,7 @@ def update_event(
         setattr(event, field, value)
 
     event.updated_at = datetime.utcnow()
+    record_audit(db, current_user, "updated", "event", event.id)
     db.commit()
     db.refresh(event)
 
@@ -195,6 +191,7 @@ def delete_event(
 
     # Soft delete
     event.is_active = False
+    record_audit(db, current_user, "archived", "event", event.id)
     db.commit()
 
     return {"message": "Event deleted successfully"}

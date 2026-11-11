@@ -1,0 +1,38 @@
+name: SP-011 Generate dependency lockfile
+on:
+  push:
+    branches:
+      - chore/sp011-next16-upgrade
+    paths:
+      - .github/workflows/sp011-lockfile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: chore/sp011-next16-upgrade
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate and verify npm lockfile
+        working-directory: frontend
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls next react react-dom eslint-config-next --depth=0
+      - name: Commit lockfile only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore(sp011): regenerate npm lock for Next 16 and React 19'
+            git push origin HEAD:chore/sp011-next16-upgrade
+          fi

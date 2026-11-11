@@ -45,7 +45,7 @@ test("news editor persists drafts, publishes and archives without changing perma
   await page.goto(`/admin/news/${news.id}/edit`);
   await expect(page.getByLabel("Заголовок новости")).toHaveValue("Новости тестирования CMS");
   await page.getByLabel("Заголовок новости").fill("Новое название опубликованной новости");
-  await page.getByLabel("Статус").click();
+  await page.getByRole("textbox", { name: "Статус", exact: true }).click();
   await page.getByRole("option", { name: "Опубликовано" }).click();
   const published = await saveAndReadResponse(page, "news", "PUT", "Сохранить изменения");
   expect(published.status).toBe("published");
@@ -56,7 +56,7 @@ test("news editor persists drafts, publishes and archives without changing perma
 
   await page.goto(`/admin/news/${news.id}/edit`);
   await expect(page.getByLabel("Заголовок новости")).toHaveValue("Новое название опубликованной новости");
-  await page.getByLabel("Статус").click();
+  await page.getByRole("textbox", { name: "Статус", exact: true }).click();
   await page.getByRole("option", { name: "В архив" }).click();
   const archived = await saveAndReadResponse(page, "news", "PUT", "Сохранить изменения");
   expect(archived.status).toBe("archived");
@@ -80,7 +80,7 @@ test("events editor keeps occurrence date separate from publication status", asy
   await page.goto(`/admin/events/${event.id}/edit`);
   await expect(page.getByLabel("Название мероприятия")).toHaveValue("Открытая лекция CMS");
   await page.getByLabel("Название мероприятия").fill("Открытая лекция CMS — обновлено");
-  await page.getByLabel("Статус записи").click();
+  await page.getByRole("textbox", { name: "Статус записи", exact: true }).click();
   await page.getByRole("option", { name: "Опубликовано" }).click();
   const published = await saveAndReadResponse(page, "events", "PUT", "Сохранить изменения");
   expect(published.status).toBe("published");
@@ -92,7 +92,7 @@ test("events editor keeps occurrence date separate from publication status", asy
 
   await page.goto(`/admin/events/${event.id}/edit`);
   await expect(page.getByLabel("Название мероприятия")).toHaveValue("Открытая лекция CMS — обновлено");
-  await page.getByLabel("Статус записи").click();
+  await page.getByRole("textbox", { name: "Статус записи", exact: true }).click();
   await page.getByRole("option", { name: "Завершено" }).click();
   const archived = await saveAndReadResponse(page, "events", "PUT", "Сохранить изменения");
   expect(archived.status).toBe("archived");

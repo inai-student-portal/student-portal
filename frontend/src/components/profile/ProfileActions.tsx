@@ -4,7 +4,7 @@ import { Card, Text, Button, Stack } from "@mantine/core";
 import { IconClock, IconCheck, IconX } from "@tabler/icons-react";
 
 type ResumeStatus = "none" | "pending" | "approved" | "rejected";
-type ClubStatus = "none" | "member";
+type ClubStatus = "none" | "pending" | "member";
 
 interface Props {
     resumeStatus?: ResumeStatus;
@@ -12,6 +12,7 @@ interface Props {
     onAddResume: () => void;
     onJoinClub: () => void;
     onLeaveClub: () => void;
+    onCancelApplication: () => void;
     onEditResume: () => void;
     onRevokeResume: () => void;
 }
@@ -86,6 +87,10 @@ export const ProfileActions = ({
                             onClick={onJoinClub}
                     >
                         Подать заявку на вступление в клуб
+                    </Button>
+                ) : clubStatus === "pending" ? (
+                    <Button radius="xl" fullWidth color="orange" onClick={onCancelApplication}>
+                        Отменить заявку в клуб
                     </Button>
                 ) : (
                     <Button radius="xl" fullWidth

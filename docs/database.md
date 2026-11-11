@@ -73,3 +73,25 @@ The disposable PostgreSQL integration job adds a synthetic setting, creates a cu
 
 ## Real-data SQLite-to-PostgreSQL migration
 **Not executed.** Before automating an actual transfer we need the source-file inventory and stakeholder approval on whether user data is to be retained. Do not run direct transfers against an occupied PostgreSQL database; create a staging copy, preserve backups and reconcile all 11 tables, constraints, indexes, JSON values and primary-key sequences. After successful rehearsal, plan a cutover/rollback window.
+
+## Guarded SQLite → PostgreSQL transfer (tested with synthetic data)
+
+The transfer utility is `backend/scripts/sqlite_to_postgres.py`. It is **dry-run by default** and never changes the SQLite source. PostgreSQL must already be an **empty** database at the current Alembic revision. The tool refuses occupied databases, unknown source tables, incompatible column definitions, or a non-PostgreSQL destination.
+
+Important limitations: user-facing production cutover is **not automated**. Destination credentials are read only from `DATABASE_URL`; no credentials or row values are written to GitHub logs. Do not execute this on a database with real student records without owner approval. Existing SQLite timestamps that lack timezone information are treated as UTC for timezone-aware fields; inspect historical sources for this assumption before real data migration.
+
+For a local operator who has verified the source file and approval, from `backend/`:
+
+```sh
+# Dry run (preflight only; never writes)
+python -m scripts.sqlite_to_postgres --source /absolute/path/to/student_portal.db
+
+# Authorized cutover into a previously initialized *empty* target PostgreSQL database:
+python -m scripts.sqlite_to_postgres --source /absolute/path/to/student_portal.db \
+  --apply --backup-dir /private/path/outside/project/sqlite-snapshots \
+  --confirm-target-db student_portal
+```
+
+The apply path takes a verified, private SQLite online backup first and migrates **from that snapshot**. It loads tables in foreign-key order, batches rows, verifies row counts and SHA-256 digests of normalized contents per table before commit, resets primary-key sequences, and attempts all inserts in one PostgreSQL transaction. A mismatch aborts and rolls back the transaction. No sensitive row values are printed.
+
+In CI we generate *synthetic* SQLite data including users, clubs, memberships and JSON content, rehearse dry-run + apply and validate FK, JSON, row consistency, sequence advancement, and refusal to overwrite an occupied target. This confirms the tool on known fixtures but **does not** certify unknown customer databases without a source-specific schema/integrity review. The production backup schedule, off-site retention and a staffed cutover/rollback remain open SP-008 acceptance items.

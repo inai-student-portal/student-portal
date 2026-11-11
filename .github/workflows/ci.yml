@@ -74,6 +74,10 @@ jobs:
       - name: Validate no schema drift relative to ORM models
         run: alembic check
       - run: python -m unittest discover -s tests -p 'test_sp008_postgres.py' -v
+      - name: Rehearse guarded SQLite-to-PostgreSQL migration
+        env:
+          SP008_TRANSFER_TEST: '1'
+        run: python -m unittest discover -s tests -p 'test_sp008_transfer.py' -v
       - name: Seed disposable row for backup/restore rehearsal
         run: |
           python - <<'PY'

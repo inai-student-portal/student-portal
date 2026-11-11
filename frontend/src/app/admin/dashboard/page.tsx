@@ -11,7 +11,7 @@ import {
   IconClock,
 } from '@tabler/icons-react';
 import { Avatar } from '@mantine/core';
-import { dashboardAPI } from '@/lib/api';
+import { authAPI, dashboardAPI } from '@/lib/api';
 
 export default function DashboardPage() {
   const [stats, setStats] = useState([
@@ -25,13 +25,17 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is authenticated
-    const token = document.cookie.split(';').find(c => c.trim().startsWith('auth_token='));
-    if (!token) {
-      window.location.href = '/login';
-      return;
-    }
-    loadDashboardData();
+    // JWT is HttpOnly: never inspect document.cookie.
+    // Verify session and admin role through the actual backend API.
+    void authAPI.getMe()
+      .then((user: { role: string }) => {
+        if (user.role !== 'admin') {
+          window.location.assign('/login');
+          return;
+        }
+        void loadDashboardData();
+      })
+      .catch(() => { window.location.assign('/login'); });
   }, []);
 
   async function loadDashboardData() {

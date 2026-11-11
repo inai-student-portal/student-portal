@@ -128,7 +128,7 @@ export default function Sidebar() {
         {/* Логотип вместо текстового блока INAI.kg */}
         <div style={S.logoContainer}>
           <Image
-              src="/images/logo.png"
+              src="/logo/inai-logo.svg"
               alt="INAI.kg Logo"
               width={160}
               height={45}

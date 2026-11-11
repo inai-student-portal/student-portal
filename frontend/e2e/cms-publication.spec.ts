@@ -114,7 +114,7 @@ test("page editor persists blocks and menu settings through publish and archive"
   await block.fill("Основной блок страницы");
   await page.getByRole("button", { name: "Добавить блок" }).click();
   await page.getByPlaceholder("Введите текст блока...").nth(1).fill("Дополнительный блок");
-  await page.getByRole("switch", { name: "Показывать в меню навигации" }).check();
+  await page.getByText("Показывать в меню навигации", { exact: true }).click();
   await page.getByRole("textbox", { name: "Расположение в меню" }).click();
   await page.getByRole("option", { name: "Студентам" }).click();
   await page.getByLabel("Порядок в меню").fill("17");
@@ -139,7 +139,7 @@ test("page editor persists blocks and menu settings through publish and archive"
   await page.getByPlaceholder("Введите текст блока...").nth(1).fill("Обновлённый второй блок");
   await page.getByLabel("Название страницы").fill("Обновлённая страница");
   await expect(page.getByLabel("Slug (URL)")).toHaveValue(created.slug);
-  await page.getByRole("switch", { name: "Опубликовать страницу" }).check();
+  await page.getByText("Опубликовать страницу", { exact: true }).click();
   const published = await saveAndReadResponse(page, "pages", "PUT", "Сохранить изменения");
   expect(published.is_published).toBe(true);
   expect(published.slug).toBe(created.slug);
@@ -161,7 +161,7 @@ test("page editor persists blocks and menu settings through publish and archive"
   await expect(page.getByText("Обновлённый второй блок")).toBeVisible();
 
   await page.goto(`/admin/pages/${created.id}/edit`);
-  await page.getByRole("switch", { name: "Опубликовать страницу" }).uncheck();
+  await page.getByText("Опубликовать страницу", { exact: true }).click();
   const draft = await saveAndReadResponse(page, "pages", "PUT", "Сохранить изменения");
   expect(draft.is_published).toBe(false);
   expect((await request.get(publicURL)).status()).toBe(404);

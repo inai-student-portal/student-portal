@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
 from src.config.database import get_db
 from src.utils.audit import record_audit
+from src.utils.cms_slugs import canonical_slug
 from src.models.program import Program
 from src.schemas.program import ProgramCreate, ProgramUpdate, ProgramResponse
 from src.utils.dependencies import require_admin
@@ -79,19 +81,25 @@ def create_program(
     db: Session = Depends(get_db),
     current_user = Depends(require_admin)
 ):
-    """Admin endpoint - create new program"""
-    # Check if slug already exists
-    existing = db.query(Program).filter(Program.slug == program.slug).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Program with this slug already exists")
+    """Create a program with a unique URL, including against archived records."""
+    data = program.model_dump()
+    data["slug"] = canonical_slug(program.title, program.slug)
+    slug = data["slug"]
+    if db.query(Program).filter(Program.slug == slug).first():
+        raise HTTPException(status_code=409, detail="Program with this slug already exists")
 
-    db_program = Program(**program.model_dump())
-    db.add(db_program)
-    db.flush()
-    record_audit(db, current_user, "created", "program", db_program.id)
-    db.commit()
+    try:
+        db_program = Program(**data)
+        db.add(db_program)
+        db.flush()
+        record_audit(db, current_user, "created", "program", db_program.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.query(Program).filter(Program.slug == slug).first():
+            raise HTTPException(status_code=409, detail="Program with this slug already exists")
+        raise
     db.refresh(db_program)
-
     return db_program
 
 
@@ -102,27 +110,37 @@ def update_program(
     db: Session = Depends(get_db),
     current_user = Depends(require_admin)
 ):
-    """Admin endpoint - update program"""
+    """Update the program without converting duplicate slugs into HTTP 500."""
     db_program = db.query(Program).filter(Program.id == program_id).first()
-
     if not db_program:
         raise HTTPException(status_code=404, detail="Program not found")
 
-    # Check slug uniqueness if being updated
-    if program.slug and program.slug != db_program.slug:
-        existing = db.query(Program).filter(Program.slug == program.slug).first()
-        if existing:
-            raise HTTPException(status_code=400, detail="Program with this slug already exists")
-
     update_data = program.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        setattr(db_program, field, value)
+    if "slug" in update_data:
+        if update_data["slug"] is None:
+            raise HTTPException(status_code=422, detail="Slug cannot be null")
+        update_data["slug"] = canonical_slug(db_program.title, update_data["slug"])
 
-    db_program.updated_at = datetime.utcnow()
-    record_audit(db, current_user, "updated", "program", db_program.id)
-    db.commit()
+    candidate_slug = update_data.get("slug", db_program.slug)
+    if candidate_slug != db_program.slug and db.query(Program).filter(
+        Program.slug == candidate_slug
+    ).first():
+        raise HTTPException(status_code=409, detail="Program with this slug already exists")
+
+    try:
+        for field, value in update_data.items():
+            setattr(db_program, field, value)
+        db_program.updated_at = datetime.utcnow()
+        record_audit(db, current_user, "updated", "program", db_program.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.query(Program).filter(
+            Program.slug == candidate_slug, Program.id != program_id
+        ).first():
+            raise HTTPException(status_code=409, detail="Program with this slug already exists")
+        raise
     db.refresh(db_program)
-
     return db_program
 
 

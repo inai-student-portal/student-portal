@@ -37,7 +37,7 @@ consistency from a green CI result.
 
 Deploy `docs/production-deployment.md` first and back up both
 `POSTGRES_*` and media volumes. In an operator-owned
-`/opt/student-portal/.env.production` (file mode `0600`), configure
+`/opt/student-portal/.env.backup` (file mode `0600`), configure
 `RESTIC_REPOSITORY`, a **new and independent** 32+-character
 `RESTIC_PASSWORD`, and `BACKUP_HOST_ID` (stable unique environment ID,
 e.g. `inai-staging-01`). For S3-compatible storage, also provide
@@ -51,7 +51,12 @@ repository passphrase is required to restore encrypted data, even if cloud
 credentials remain available. Keep a separately secured offline copy of
 the passphrase and recovery instructions. **Never commit credentials**.
 
-Review `BACKUP_TMPFS_BYTES` (default 2 GiB), and
+Copy `.env.backup.example` to `.env.backup`, restrict it to the
+operator account, and keep it completely separate from `.env.production`.
+FastAPI loads the application's environment file and must not receive
+offsite account credentials or the restic passphrase.
+
+Review `BACKUP_TMPFS_BYTES` (in `.env.production`, default 2 GiB), and
 `RESTORE_DB_TMPFS_BYTES` (default 1 GiB) against data size and RAM.
 Increase with care; failures must alert operators. Production backups
 will be unable to read legacy private media owned by a different Unix

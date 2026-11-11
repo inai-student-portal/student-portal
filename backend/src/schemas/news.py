@@ -20,8 +20,8 @@ class NewsBase(BaseModel):
 
 
 class NewsCreate(NewsBase):
-    """Schema for creating news"""
-    pass
+    """Creation may omit a slug; the backend generates one from the title."""
+    slug: Optional[str] = Field(default=None, min_length=1, max_length=200)
 
 
 class NewsUpdate(BaseModel):

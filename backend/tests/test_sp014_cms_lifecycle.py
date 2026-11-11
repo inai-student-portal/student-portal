@@ -158,5 +158,49 @@ class CMSLifecycleTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/admin/documents/public/{doc_id}").status_code, 404)
 
 
+    def test_unicode_slug_generation_conflicts_and_soft_delete_reservation(self):
+        scenarios = [
+            ("news", {"title": "Новости для студентов", "content": "Body"}, "новости-для-студентов"),
+            ("events", {"title": "Открытая лекция", "content": "Details"}, "открытая-лекция"),
+            ("pages", {"title": "Международные программы"}, "международные-программы"),
+        ]
+        for resource, payload, expected_slug in scenarios:
+            with self.subTest(resource=resource):
+                endpoint = f"/api/admin/{resource}"
+                created = self.client.post(endpoint, json=payload)
+                self.assertEqual(created.status_code, 201, created.text)
+                original = created.json()
+                self.assertEqual(original["slug"], expected_slug)
+
+                duplicate = self.client.post(endpoint, json=payload)
+                self.assertEqual(duplicate.status_code, 409, duplicate.text)
+
+                other = dict(payload, title="Separate item", slug=f"separate-{resource}")
+                second = self.client.post(endpoint, json=other)
+                self.assertEqual(second.status_code, 201, second.text)
+                other_id = second.json()["id"]
+
+                conflict = self.client.put(
+                    f"{endpoint}/{other_id}", json={"slug": expected_slug}
+                )
+                self.assertEqual(conflict.status_code, 409, conflict.text)
+                unchanged = self.client.get(f"{endpoint}/{other_id}")
+                self.assertEqual(unchanged.status_code, 200)
+                self.assertEqual(unchanged.json()["slug"], f"separate-{resource}")
+
+                self.assertEqual(
+                    self.client.put(f"{endpoint}/{other_id}", json={"slug": None}).status_code,
+                    422,
+                )
+                self.assertEqual(self.client.delete(f"{endpoint}/{original['id']}").status_code, 200)
+                reserved = self.client.post(endpoint, json=payload)
+                self.assertEqual(reserved.status_code, 409, reserved.text)
+
+                empty_slug = self.client.post(
+                    endpoint, json=dict(payload, title="!!!")
+                )
+                self.assertEqual(empty_slug.status_code, 422, empty_slug.text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.exc import IntegrityError
+from src.utils.cms_slugs import canonical_slug
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime
@@ -22,17 +24,6 @@ def require_admin(current_user: User = Depends(get_current_user)):
             detail="Admin access required"
         )
     return current_user
-
-
-def generate_slug(title: str) -> str:
-    """
-    Generate URL-friendly slug from title
-    """
-    import re
-    slug = title.lower()
-    slug = re.sub(r'[^\w\s-]', '', slug)
-    slug = re.sub(r'[-\s]+', '-', slug)
-    return slug.strip('-')
 
 
 @router.get("", response_model=List[PageListItem])
@@ -93,16 +84,10 @@ def create_page(
     """
     Create new page (admin only)
     """
-    # Check if slug already exists
-    existing_page = db.query(Page).filter(Page.slug == page_data.slug).first()
-    if existing_page:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Page with this slug already exists"
-        )
-
-    # Auto-generate slug if not provided or empty
-    slug = page_data.slug if page_data.slug else generate_slug(page_data.title)
+    # Resolve the actual slug before checking uniqueness (including archived rows).
+    slug = canonical_slug(page_data.title, page_data.slug)
+    if db.query(Page).filter(Page.slug == slug).first():
+        raise HTTPException(status_code=409, detail="Page with this slug already exists")
 
     # Create new page
     new_page = Page(
@@ -121,10 +106,17 @@ def create_page(
         author_id=current_user.id
     )
 
-    db.add(new_page)
-    db.flush()
-    record_audit(db, current_user, "created", "page", new_page.id)
-    db.commit()
+    try:
+        db.add(new_page)
+        db.flush()
+        record_audit(db, current_user, "created", "page", new_page.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # Another transaction may have claimed this unique slug after the pre-check.
+        if db.query(Page).filter(Page.slug == slug).first():
+            raise HTTPException(status_code=409, detail="Page with this slug already exists")
+        raise
     db.refresh(new_page)
 
     return new_page
@@ -150,21 +142,30 @@ def update_page(
     # Update only provided fields
     update_data = page_data.model_dump(exclude_unset=True)
 
-    # Check if slug is being changed and if it's already taken
-    if "slug" in update_data and update_data["slug"] != page.slug:
-        existing_page = db.query(Page).filter(Page.slug == update_data["slug"]).first()
-        if existing_page:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Page with this slug already exists"
-            )
+    if "slug" in update_data:
+        if update_data["slug"] is None:
+            raise HTTPException(status_code=422, detail="Slug cannot be null")
+        update_data["slug"] = canonical_slug(page.title, update_data["slug"])
 
-    for field, value in update_data.items():
-        setattr(page, field, value)
+    candidate_slug = update_data.get("slug", page.slug)
+    if candidate_slug != page.slug and db.query(Page).filter(
+        Page.slug == candidate_slug
+    ).first():
+        raise HTTPException(status_code=409, detail="Page with this slug already exists")
 
-    page.updated_at = datetime.utcnow()
-    record_audit(db, current_user, "updated", "page", page.id)
-    db.commit()
+    try:
+        for field, value in update_data.items():
+            setattr(page, field, value)
+        page.updated_at = datetime.utcnow()
+        record_audit(db, current_user, "updated", "page", page.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.query(Page).filter(
+            Page.slug == candidate_slug, Page.id != page_id
+        ).first():
+            raise HTTPException(status_code=409, detail="Page with this slug already exists")
+        raise
     db.refresh(page)
 
     return page

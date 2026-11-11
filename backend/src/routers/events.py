@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.exc import IntegrityError
+from src.utils.cms_slugs import canonical_slug
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 from typing import List, Optional
@@ -15,17 +17,6 @@ router = APIRouter(prefix="/api/admin/events", tags=["Events"])
 
 # Editors may manage only their assigned content category.
 require_admin = require_permission("events:manage")
-
-
-def generate_slug(title: str) -> str:
-    """
-    Generate URL-friendly slug from title
-    """
-    import re
-    slug = title.lower()
-    slug = re.sub(r'[^\w\s-]', '', slug)
-    slug = re.sub(r'[-\s]+', '-', slug)
-    return slug.strip('-')
 
 
 @router.get("", response_model=List[EventListItem])
@@ -91,16 +82,10 @@ def create_event(
     """
     Create new event (admin only)
     """
-    # Check if slug already exists
-    existing_event = db.query(Event).filter(Event.slug == event_data.slug).first()
-    if existing_event:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Event with this slug already exists"
-        )
-
-    # Auto-generate slug if not provided or empty
-    slug = event_data.slug if event_data.slug else generate_slug(event_data.title)
+    # Resolve the actual slug before checking uniqueness (including archived rows).
+    slug = canonical_slug(event_data.title, event_data.slug)
+    if db.query(Event).filter(Event.slug == slug).first():
+        raise HTTPException(status_code=409, detail="Event with this slug already exists")
 
     # Create new event
     new_event = Event(
@@ -124,10 +109,17 @@ def create_event(
         views=0
     )
 
-    db.add(new_event)
-    db.flush()
-    record_audit(db, current_user, "created", "event", new_event.id)
-    db.commit()
+    try:
+        db.add(new_event)
+        db.flush()
+        record_audit(db, current_user, "created", "event", new_event.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # Another transaction may have claimed this unique slug after the pre-check.
+        if db.query(Event).filter(Event.slug == slug).first():
+            raise HTTPException(status_code=409, detail="Event with this slug already exists")
+        raise
     db.refresh(new_event)
 
     return new_event
@@ -153,21 +145,30 @@ def update_event(
     # Update only provided fields
     update_data = event_data.model_dump(exclude_unset=True)
 
-    # Check if slug is being changed and if it's already taken
-    if "slug" in update_data and update_data["slug"] != event.slug:
-        existing_event = db.query(Event).filter(Event.slug == update_data["slug"]).first()
-        if existing_event:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Event with this slug already exists"
-            )
+    if "slug" in update_data:
+        if update_data["slug"] is None:
+            raise HTTPException(status_code=422, detail="Slug cannot be null")
+        update_data["slug"] = canonical_slug(event.title, update_data["slug"])
 
-    for field, value in update_data.items():
-        setattr(event, field, value)
+    candidate_slug = update_data.get("slug", event.slug)
+    if candidate_slug != event.slug and db.query(Event).filter(
+        Event.slug == candidate_slug
+    ).first():
+        raise HTTPException(status_code=409, detail="Event with this slug already exists")
 
-    event.updated_at = datetime.utcnow()
-    record_audit(db, current_user, "updated", "event", event.id)
-    db.commit()
+    try:
+        for field, value in update_data.items():
+            setattr(event, field, value)
+        event.updated_at = datetime.utcnow()
+        record_audit(db, current_user, "updated", "event", event.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.query(Event).filter(
+            Event.slug == candidate_slug, Event.id != event_id
+        ).first():
+            raise HTTPException(status_code=409, detail="Event with this slug already exists")
+        raise
     db.refresh(event)
 
     return event

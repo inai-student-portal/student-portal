@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime
 from src.config.database import get_db
+from src.utils.audit import record_audit
 from src.models.user import User
 from src.models.page import Page
 from src.schemas.page import PageCreate, PageUpdate, PageResponse, PageListItem
@@ -117,6 +118,8 @@ def create_page(
     )
 
     db.add(new_page)
+    db.flush()
+    record_audit(db, current_user, "created", "page", new_page.id)
     db.commit()
     db.refresh(new_page)
 
@@ -156,6 +159,7 @@ def update_page(
         setattr(page, field, value)
 
     page.updated_at = datetime.utcnow()
+    record_audit(db, current_user, "updated", "page", page.id)
     db.commit()
     db.refresh(page)
 
@@ -180,6 +184,7 @@ def delete_page(
 
     # Soft delete
     page.is_active = False
+    record_audit(db, current_user, "archived", "page", page.id)
     db.commit()
 
     return {"message": "Page deleted successfully"}

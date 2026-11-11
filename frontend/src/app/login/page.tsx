@@ -34,8 +34,14 @@ export default function LoginPage() {
             const userInfo = await authAPI.getMe();
 
             // Redirect based on role
-            if (userInfo.role === "admin") {
-                router.push("/admin");
+            if (userInfo.role === "admin" || userInfo.role === "superadmin") {
+                router.push("/admin/dashboard");
+            } else if (userInfo.role === "news_editor") {
+                router.push("/admin/news");
+            } else if (userInfo.role === "events_editor") {
+                router.push("/admin/events");
+            } else if (userInfo.role === "resume_moderator") {
+                router.push("/admin/resumes");
             } else {
                 router.push("/students/profile");
             }

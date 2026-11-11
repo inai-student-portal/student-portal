@@ -23,8 +23,8 @@ class EventBase(BaseModel):
 
 
 class EventCreate(EventBase):
-    """Schema for creating event"""
-    pass
+    """Creation may omit a slug; the backend generates one from the title."""
+    slug: Optional[str] = Field(default=None, min_length=1, max_length=200)
 
 
 class EventUpdate(BaseModel):

@@ -23,6 +23,7 @@ logs/
 .env.*
 !.env.example
 !.env.production.example
+!.env.backup.example
 
 # Node / Next.js
 node_modules/

@@ -10,5 +10,6 @@ from src.models.program import Program
 from src.models.document import Document
 from src.models.partner import Partner
 from src.models.resume import Resume
+from src.models.audit_log import AuditLog
 
-__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting", "Teacher", "Program", "Document", "Partner", "Resume"]
+__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting", "Teacher", "Program", "Document", "Partner", "Resume", "AuditLog"]

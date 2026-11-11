@@ -3,6 +3,7 @@
 Run inside the backend container:
     python -m unittest discover -s tests -p 'test_sp007_*.py'
 """
+import base64
 import asyncio
 import io
 import tempfile
@@ -44,7 +45,7 @@ class StartupAndUploadRegressionTests(unittest.TestCase):
             try:
                 file = UploadFile(
                     filename="sample.png",
-                    file=io.BytesIO(b"\\x89PNG\\r\\n\\x1a\\nexample"),
+                    file=io.BytesIO(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOskDNiYGBgYmBgYGBgAAAJ0ADMTiF1mAAAAABJRU5ErkJggg==")),
                     headers=Headers({"content-type": "image/png"}),
                 )
                 result = asyncio.run(

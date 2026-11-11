@@ -239,8 +239,8 @@ export default function EditDocumentPage() {
               Загрузить новый файл (опционально)
             </label>
             <FileInput
-              placeholder="Выберите файл для замены (PDF, Word, Excel, PowerPoint, до 50MB)"
-              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar"
+              placeholder="Выберите файл для замены (PDF, DOCX, XLSX, PPTX, TXT, ZIP, до 50MB)"
+              accept=".pdf,.docx,.xlsx,.pptx,.txt,.zip"
               onChange={handleFileUpload}
               leftSection={<IconUpload size={16} />}
               disabled={uploading}

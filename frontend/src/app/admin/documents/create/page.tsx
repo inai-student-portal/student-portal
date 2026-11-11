@@ -190,8 +190,8 @@ export default function CreateDocumentPage() {
               Загрузить файл <span className="text-red-500">*</span>
             </label>
             <FileInput
-              placeholder="Выберите файл (PDF, Word, Excel, PowerPoint, до 50MB)"
-              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar"
+              placeholder="Выберите файл (PDF, DOCX, XLSX, PPTX, TXT, ZIP, до 50MB)"
+              accept=".pdf,.docx,.xlsx,.pptx,.txt,.zip"
               onChange={handleFileUpload}
               leftSection={<IconUpload size={16} />}
               disabled={uploading}

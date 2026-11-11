@@ -19,7 +19,12 @@ services:
       - student-portal-network
 
   backend:
+    # Persistent media; this volume masks legacy ./backend/uploads in this overlay.
+    # Inventory and transfer existing files BEFORE enabling on an existing deployment.
+    volumes:
+      - media_data:/app/uploads
     environment:
+      UPLOAD_DIR: /app/uploads
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB}
     depends_on:
       db:
@@ -28,3 +33,4 @@ services:
 
 volumes:
   postgres_data:
+  media_data:

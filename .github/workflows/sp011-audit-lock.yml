@@ -1,0 +1,37 @@
+name: SP-011 Refresh vulnerable lockfile dependencies
+on:
+  push:
+    branches:
+      - test/sp011-browser-e2e
+    paths:
+      - .github/workflows/sp011-audit-lock.yml
+
+permissions:
+  contents: write
+
+jobs:
+  audit-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test/sp011-browser-e2e
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fix compatible transitive dependency vulnerabilities without force
+        working-directory: frontend
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          npm ci --ignore-scripts --no-fund
+          npm audit --omit=dev --audit-level=high
+      - name: Commit only audited dependency manifest and lock
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend/package.json frontend/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'fix(sp011): update vulnerable transitive runtime dependencies'
+            git push origin HEAD:test/sp011-browser-e2e
+          fi

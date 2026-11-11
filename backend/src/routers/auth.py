@@ -50,7 +50,10 @@ def login(login_data: LoginRequest, request: Request, response: Response, db: Se
 
     # JS cannot read this cookie. Browser clients authenticate via credentials: include.
     # Developer API clients without an Origin header retain an optional bearer response.
+    is_debug = os.getenv("DEBUG", "true").strip().lower() == "true"
     secure_cookie = os.getenv("COOKIE_SECURE", "false").strip().lower() == "true"
+    if not is_debug and not secure_cookie:
+        raise HTTPException(status_code=500, detail="Secure cookie must be enabled in production")
     response.set_cookie(
         key="auth_token", value=access_token, httponly=True,
         secure=secure_cookie, samesite="lax",

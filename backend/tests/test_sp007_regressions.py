@@ -45,7 +45,7 @@ class StartupAndUploadRegressionTests(unittest.TestCase):
             try:
                 file = UploadFile(
                     filename="sample.png",
-                    file=io.BytesIO(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl10ogAAAAASUVORK5CYII=")),
+                    file=io.BytesIO(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOskDNiYGBgYmBgYGBgAAAJ0ADMTiF1mAAAAABJRU5ErkJggg==")),
                     headers=Headers({"content-type": "image/png"}),
                 )
                 result = asyncio.run(

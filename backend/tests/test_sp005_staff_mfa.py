@@ -4,6 +4,7 @@ Runs against disposable in-memory SQLite; encryption key is test-only.
 """
 import os
 import time
+from datetime import datetime, timedelta
 import unittest
 from unittest.mock import patch
 
@@ -18,6 +19,7 @@ import src.models  # noqa: F401
 from src.config.database import Base, get_db
 from src.main import app
 from src.models.user import User
+from src.models.audit_log import AuditLog
 from src.utils.auth import get_password_hash
 
 
@@ -129,6 +131,22 @@ class StaffMFATests(unittest.TestCase):
         self.assertNotIn("auth_token", self.client.cookies)
         self.assertEqual(self.login().status_code, 200)
         self.assertFalse(self.client.get("/api/auth/mfa/status").json()["enabled"])
+        with self.Session() as db:
+            actions = [event.action for event in db.query(AuditLog).all()]
+            self.assertIn("mfa_enabled", actions)
+            self.assertIn("mfa_disabled", actions)
+
+    def test_expired_pending_setup_cannot_enable_mfa(self):
+        secret = self.setup()
+        with self.Session.begin() as db:
+            user = db.get(User, 7)
+            user.mfa_pending_created_at = datetime.utcnow() - timedelta(minutes=11)
+        expired = self.post("confirm", {"code": pyotp.TOTP(secret).now()})
+        self.assertEqual(expired.status_code, 410, expired.text)
+        with self.Session() as db:
+            user = db.get(User, 7)
+            self.assertFalse(user.mfa_enabled)
+            self.assertIsNone(user.mfa_pending_secret_encrypted)
 
     def test_student_cannot_enroll_and_wrong_password_is_rejected(self):
         self.assertEqual(self.post("setup", {"password": "anything"}).status_code, 401)

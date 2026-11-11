@@ -8,7 +8,7 @@ import { ChangePassword } from "../../../components/profile/ChangePassword";
 import { ProfileActions } from "../../../components/profile/ProfileActions";
 import { ClubApplicationForm } from "../../../components/profile/ClubApplicationForm";
 import { ResumeForm } from "../../../components/profile/ResumeForm";
-import { profileAPI, clubsAPI, resumeAPI, type ResumeRecord } from "@/lib/api";
+import { profileAPI, clubsAPI, resumeAPI, authAPI, type ResumeRecord } from "@/lib/api";
 
 type ActiveView = "profile" | "club" | "resume";
 
@@ -64,6 +64,16 @@ export default function ProfilePage() {
             await loadProfileData();
         } catch (error: any) {
             setClubError(error.message || "Не удалось изменить состояние клуба");
+        }
+    };
+
+    const handleLogout = async () => {
+        setResumeError("");
+        try {
+            await authAPI.logout();
+            window.location.assign("/login");
+        } catch (error: any) {
+            setResumeError(error.message || "Не удалось завершить сеанс");
         }
     };
 
@@ -189,6 +199,7 @@ export default function ProfilePage() {
                                 onCancelApplication={() => { void handleClubAction("cancel"); }}
                                 onEditResume={() => setActiveView("resume")}
                                 onRevokeResume={() => { void handleRevokeResume(); }}
+                                onLogout={() => { void handleLogout(); }}
                             />
                         </Grid.Col>
                     </Grid>

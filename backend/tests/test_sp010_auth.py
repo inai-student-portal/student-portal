@@ -20,7 +20,7 @@ class AuthSessionTests(unittest.TestCase):
         self.Session = sessionmaker(bind=self.engine)
         with self.Session.begin() as db:
             db.add(User(
-                id=101, email="auth@example.invalid",
+                id=101, email="auth@example.org",
                 full_name="Test User", role="student", is_active=True,
                 hashed_password=get_password_hash("strong-example-password"),
                 auth_version=0,
@@ -37,7 +37,7 @@ class AuthSessionTests(unittest.TestCase):
 
     def login(self):
         response = self.client.post("/api/auth/login", headers=self.origin,
-                                    json={"email": "auth@example.invalid",
+                                    json={"email": "auth@example.org",
                                           "password": "strong-example-password"})
         self.assertEqual(response.status_code, 200, response.text)
         self.assertIn("HttpOnly", response.headers.get("set-cookie", ""))
@@ -69,7 +69,7 @@ class AuthSessionTests(unittest.TestCase):
             "Authorization": f"Bearer {token}"
         }).status_code, 401)
         self.assertEqual(self.client.post("/api/auth/login", headers=self.origin, json={
-            "email": "auth@example.invalid",
+            "email": "auth@example.org",
             "password": "much-stronger-example-password",
         }).status_code, 200)
 

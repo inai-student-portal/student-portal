@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { authAPI } from '@/lib/api';
 import {
   IconBell, IconSearch, IconChevronRight,
   IconLogout, IconUser, IconSettings,
@@ -31,6 +32,15 @@ const breadcrumbMap: Record<string, string[]> = {
 export default function Header() {
   const pathname = usePathname();
   const crumbs = breadcrumbMap[pathname] ?? ['Панель управления'];
+  const handleLogout = async () => {
+    try {
+      await authAPI.logout();
+      window.location.assign('/login');
+    } catch (error) {
+      // Do not imply the server session was revoked if the request failed.
+      window.alert('Не удалось завершить сеанс. Повторите попытку.');
+    }
+  };
 
   return (
     <header style={{
@@ -127,7 +137,7 @@ export default function Header() {
             <Menu.Item leftSection={<IconUser size={15} />}>Профиль</Menu.Item>
             <Menu.Item leftSection={<IconSettings size={15} />}>Настройки</Menu.Item>
             <Menu.Divider />
-            <Menu.Item leftSection={<IconLogout size={15} />} color="red">Выйти</Menu.Item>
+            <Menu.Item leftSection={<IconLogout size={15} />} color="red" onClick={() => { void handleLogout(); }}>Выйти</Menu.Item>
           </Menu.Dropdown>
         </Menu>
       </div>

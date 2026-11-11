@@ -27,14 +27,14 @@ function generateTotp(secret: string): string {
 
 test("admin enrolls 2FA in UI and enters using a one-use recovery code", async ({ page }) => {
   await page.goto("/login");
-  await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
-  await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
+  await page.getByPlaceholder("E-mail").fill("mfa-admin.e2e@example.org");
+  await page.getByPlaceholder("Пароль").fill("mfa-admin-e2e-2026-password");
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page).toHaveURL(/\/admin\/dashboard/);
 
   await page.goto("/admin/security");
   await expect(page.getByText("Подключить двухфакторную аутентификацию")).toBeVisible();
-  await page.getByLabel("Текущий пароль").fill("admin-e2e-2026-password");
+  await page.getByLabel("Текущий пароль").fill("mfa-admin-e2e-2026-password");
   await page.getByRole("button", { name: "Начать подключение" }).click();
   const secret = (await page.getByTestId("mfa-secret").innerText()).trim();
   expect(secret.length).toBeGreaterThanOrEqual(16);
@@ -48,8 +48,8 @@ test("admin enrolls 2FA in UI and enters using a one-use recovery code", async (
   expect(codes).toHaveLength(8);
 
   await page.getByRole("link", { name: "Перейти ко входу" }).click();
-  await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
-  await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
+  await page.getByPlaceholder("E-mail").fill("mfa-admin.e2e@example.org");
+  await page.getByPlaceholder("Пароль").fill("mfa-admin-e2e-2026-password");
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page.getByText("Для этого аккаунта включена двухфакторная аутентификация.")).toBeVisible();
   await page.getByRole("button", { name: "Использовать резервный код" }).click();

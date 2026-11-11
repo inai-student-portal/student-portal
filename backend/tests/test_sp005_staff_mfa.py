@@ -72,8 +72,11 @@ class StaffMFATests(unittest.TestCase):
         return secret
 
     def confirm(self, secret):
-        code = pyotp.TOTP(secret).now()
-        response = self.post("confirm", {"code": code})
+        # Freeze server time so this test cannot cross a 30s boundary.
+        self.confirmed_at = (int(time.time() // 30) * 30) + 5
+        code = pyotp.TOTP(secret).at(self.confirmed_at)
+        with patch("src.utils.mfa.time.time", return_value=self.confirmed_at):
+            response = self.post("confirm", {"code": code})
         self.assertEqual(response.status_code, 200, response.text)
         recovery = response.json()["recovery_codes"]
         self.assertEqual(len(recovery), 8)
@@ -97,11 +100,11 @@ class StaffMFATests(unittest.TestCase):
         self.assertNotIn("auth_token", self.client.cookies)
 
         # Reusing the confirmation code in the same 30s time step is denied.
-        repeated = self.login(otp_code=pyotp.TOTP(secret).now())
+        with patch("src.utils.mfa.time.time", return_value=self.confirmed_at):
+            repeated = self.login(otp_code=pyotp.TOTP(secret).at(self.confirmed_at))
         self.assertEqual(repeated.status_code, 401, repeated.text)
 
-        now = time.time()
-        next_step = (int(now // 30) + 1) * 30 + 2
+        next_step = self.confirmed_at + 30
         otp = pyotp.TOTP(secret).at(next_step)
         with patch("src.utils.mfa.time.time", return_value=next_step):
             logged_in = self.login(otp_code=otp)

@@ -126,11 +126,15 @@ export const clubsAPI = {
     return fetchWithAuth('/api/clubs/my-clubs');
   },
 
-  async joinClub(clubId: number) {
+  async joinClub(clubId: number, contact?: string) {
     return fetchWithAuth('/api/clubs/join', {
       method: 'POST',
-      body: JSON.stringify({ club_id: clubId }),
+      body: JSON.stringify({ club_id: clubId, contact }),
     });
+  },
+
+  async cancelApplication(clubId: number) {
+    return fetchWithAuth(`/api/clubs/applications/${clubId}`, { method: 'DELETE' });
   },
 
   async leaveClub(clubId: number) {

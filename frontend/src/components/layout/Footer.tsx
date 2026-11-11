@@ -1,7 +1,7 @@
 "use client";
 
 import { Container, Group, Text, Title, ActionIcon } from '@mantine/core';
-import { IconBrandInstagram, IconBrandTelegram, IconBrandFacebook, IconBrandYoutube } from '@tabler/icons-react';
+import { IconBrandInstagram, IconBrandYoutube } from '@tabler/icons-react';
 
 export function Footer() {
   return (
@@ -27,11 +27,11 @@ export function Footer() {
             <Title order={5} className="text-white mb-4 uppercase tracking-wider text-sm">
               Контакты
             </Title>
-            <Text size="sm" className="mb-2 hover:text-white transition-colors cursor-pointer">
-              +996 500 549 238
+            <Text size="sm" className="mb-2 text-gray-400">
+              <a href="tel:+996500549238" className="hover:text-white transition-colors">+996 500 549 238</a>
             </Text>
-            <Text size="sm" className="hover:text-white transition-colors cursor-pointer">
-              info@inai.kg
+            <Text size="sm" className="text-gray-400">
+              <a href="mailto:info@inai.kg" className="hover:text-white transition-colors">info@inai.kg</a>
             </Text>
           </div>
 
@@ -43,35 +43,22 @@ export function Footer() {
             <Group gap="sm">
               <ActionIcon 
                 component="a" 
-                href="https://www.instagram.com/inai.kg?igsh=aTkxbDI4bWRtM204" 
+                href="https://www.instagram.com/inai.kg?igsh=aTkxbDI4bWRtM204"
                 target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram INAI"
                 size="lg" variant="subtle" color="gray" radius="xl" className="hover:bg-gray-800 hover:text-pink-500"
               >
                 <IconBrandInstagram size={22} stroke={1.5} />
               </ActionIcon>
 
+              {/* Telegram and Facebook omitted until approved institutional URLs are supplied. */}
               <ActionIcon 
                 component="a" 
-                href="/" 
+                href="https://youtube.com/@kgfiproject3728?si=zWGQz5UaAXCes_cE"
                 target="_blank"
-                size="lg" variant="subtle" color="gray" radius="xl" className="hover:bg-gray-800 hover:text-blue-400"
-              >
-                <IconBrandTelegram size={22} stroke={1.5} />
-              </ActionIcon>
-
-              <ActionIcon 
-                component="a" 
-                href="/" 
-                target="_blank"
-                size="lg" variant="subtle" color="gray" radius="xl" className="hover:bg-gray-800 hover:text-blue-600"
-              >
-                <IconBrandFacebook size={22} stroke={1.5} />
-              </ActionIcon>
-
-              <ActionIcon 
-                component="a" 
-                href="https://youtube.com/@kgfiproject3728?si=zWGQz5UaAXCes_cE" 
-                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube INAI"
                 size="lg" variant="subtle" color="gray" radius="xl" className="hover:bg-gray-800 hover:text-red-500"
               >
                 <IconBrandYoutube size={22} stroke={1.5} />

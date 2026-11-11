@@ -1,0 +1,21 @@
+# Never send development credentials, personal data or backups to image builds.
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+private_backups/
+backups/
+__pycache__/
+*.pyc
+.venv/
+venv/
+myenv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+tests/
+.git/
+.DS_Store

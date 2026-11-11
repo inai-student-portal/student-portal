@@ -1,0 +1,85 @@
+name: Production container smoke
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  production-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare disposable production-only environment
+        run: |
+          set -eu
+          umask 077
+          python3 - <<'PY'
+          import base64
+          import os
+          import secrets
+          from pathlib import Path
+          values = {
+              "PORTAL_DOMAIN": "localhost",
+              "ACME_EMAIL": "ci@example.invalid",
+              "POSTGRES_USER": "student_portal",
+              "POSTGRES_DB": "student_portal",
+              "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
+              "SECRET_KEY": secrets.token_urlsafe(48),
+              "MFA_ENCRYPTION_KEY": base64.urlsafe_b64encode(os.urandom(32)).decode("ascii"),
+          }
+          Path(".env.production").write_text(
+              "".join(f"{key}={value}\n" for key, value in values.items())
+          )
+          PY
+      - name: Validate Compose and prevent exposing application/database ports
+        run: |
+          set -eu
+          docker compose --env-file .env.production -f docker-compose.prod.yml config --quiet
+          docker compose --env-file .env.production -f docker-compose.prod.yml config --format json > "$RUNNER_TEMP/compose-config.json"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          config = json.loads(Path(os.environ["RUNNER_TEMP"], "compose-config.json").read_text())
+          for name in ("db", "backend", "frontend", "migrate"):
+              assert not config["services"][name].get("ports"), f"{name} publishes network ports"
+          assert len(config["services"]["gateway"]["ports"]) >= 2
+          assert config["services"]["backend"]["environment"]["COOKIE_SECURE"] == "true"
+          assert config["services"]["backend"]["environment"]["DEBUG"] == "false"
+          PY
+      - name: Build production images (no development bind mounts)
+        run: docker compose --env-file .env.production -f docker-compose.prod.yml build --pull
+      - name: Start isolated PostgreSQL, migrate, API, Next and HTTPS gateway
+        run: docker compose --env-file .env.production -f docker-compose.prod.yml up -d --wait --wait-timeout 240
+      - name: Smoke real HTTPS frontend and backend, anonymous access boundaries
+        run: |
+          set -eu
+          curl --silent --show-error --fail --insecure https://localhost/health | grep '"healthy"'
+          curl --silent --show-error --fail --insecure https://localhost/ready | grep '"ready"'
+          curl --silent --show-error --fail --insecure https://localhost/ > /dev/null
+          curl --silent --show-error --fail --insecure https://localhost/login > /dev/null
+          status="$(curl --silent --show-error --insecure -o /dev/null -w '%{http_code}' https://localhost/api/auth/me)"
+          test "$status" = "401"
+          curl --silent --show-error --insecure -D "$RUNNER_TEMP/admin-response.txt" -o /dev/null https://localhost/admin/dashboard
+          grep -Ei '^location: .*/login' "$RUNNER_TEMP/admin-response.txt"
+          docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend alembic current
+      - name: Verify uploaded media persists across backend restart
+        run: |
+          set -eu
+          docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend sh -c 'echo disposable-ci-media > /app/uploads/pages/ci-persistence-check.txt'
+          docker compose --env-file .env.production -f docker-compose.prod.yml restart backend
+          docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend sh -c 'test "$(cat /app/uploads/pages/ci-persistence-check.txt)" = disposable-ci-media && rm /app/uploads/pages/ci-persistence-check.txt'
+      - name: Show diagnostic logs on failure (never print secrets)
+        if: failure()
+        run: docker compose --env-file .env.production -f docker-compose.prod.yml ps
+      - name: Destroy CI-only containers and volumes
+        if: always()
+        run: |
+          docker compose --env-file .env.production -f docker-compose.prod.yml down --volumes --remove-orphans || true
+          rm -f .env.production

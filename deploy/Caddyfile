@@ -1,0 +1,33 @@
+{
+    email {$ACME_EMAIL}
+}
+
+# Caddy obtains/renews real TLS certificates automatically for public domains.
+# For localhost smoke tests, Caddy uses its local development CA.
+{$PORTAL_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+
+    # Keep backend on the same origin as the browser to avoid cross-site JWT
+    # cookie issues. /uploads/documents is always authorized by FastAPI.
+    @backend path /api/* /uploads/* /health /ready
+    handle @backend {
+        reverse_proxy backend:8000
+    }
+    handle {
+        reverse_proxy frontend:3000
+    }
+
+    log {
+        output stdout
+        format json
+    }
+}

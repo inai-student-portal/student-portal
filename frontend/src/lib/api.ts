@@ -1,5 +1,9 @@
 // API Base URL
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// In production all browser API/media URLs are same-origin through Caddy.
+ // The development fallback stays localhost:8000 for `next dev`.
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL !== undefined
+  ? process.env.NEXT_PUBLIC_API_URL
+  : (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:8000');
 
 // Helper function to get full image URL
 export function getImageUrl(path: string | null | undefined): string {

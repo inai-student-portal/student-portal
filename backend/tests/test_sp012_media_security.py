@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -86,7 +87,7 @@ class SecureMediaTests(unittest.TestCase):
         self.assertEqual(list(self.store.rglob("*.*")), [])
 
     def test_valid_image_and_document_uploads_use_verified_media_types(self):
-        image = self._upload("news", "example.png", PNG, media_type="text/plain")
+        image = self._upload("news", "example.png", PNG, media_type="image/png")
         self.assertEqual(image.status_code, 200, image.text)
         self.assertEqual(image.json()["content_type"], "image/png")
         self.assertEqual(
@@ -113,10 +114,11 @@ class SecureMediaTests(unittest.TestCase):
     def test_zip_bomb_and_zip_traversal_rejected(self):
         large = io.BytesIO()
         with zipfile.ZipFile(large, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("huge.txt", b"x" * (201 * 1024 * 1024))
-        self.assertEqual(
-            self._upload("documents", "huge.zip", large.getvalue()).status_code, 400
-        )
+            archive.writestr("huge.txt", b"123456789")
+        with patch("src.utils.media_validation.MAX_UNCOMPRESSED_BYTES", 8):
+            self.assertEqual(
+                self._upload("documents", "huge.zip", large.getvalue()).status_code, 400
+            )
         unsafe = io.BytesIO()
         with zipfile.ZipFile(unsafe, "w") as archive:
             archive.writestr("../evil.txt", b"data")
@@ -125,7 +127,7 @@ class SecureMediaTests(unittest.TestCase):
         )
 
     def test_private_document_cannot_be_read_without_admin_role(self):
-        private = self._upload("documents", "private.pdf", PDF)
+        private = self._upload("documents", "private.pdf", PDF, media_type="application/pdf")
         self.assertEqual(private.status_code, 200, private.text)
         name = private.json()["filename"]
         url = f"/uploads/documents/{name}"

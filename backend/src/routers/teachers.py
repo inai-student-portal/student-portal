@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime
 from src.config.database import get_db
+from src.utils.audit import record_audit
 from src.models.user import User
 from src.models.teacher import Teacher
 from src.schemas.teacher import TeacherCreate, TeacherUpdate, TeacherResponse, TeacherListItem
@@ -116,6 +117,8 @@ def create_teacher(
     )
 
     db.add(new_teacher)
+    db.flush()
+    record_audit(db, current_user, "created", "teacher", new_teacher.id)
     db.commit()
     db.refresh(new_teacher)
 
@@ -146,6 +149,7 @@ def update_teacher(
         setattr(teacher, field, value)
 
     teacher.updated_at = datetime.utcnow()
+    record_audit(db, current_user, "updated", "teacher", teacher.id)
     db.commit()
     db.refresh(teacher)
 
@@ -170,6 +174,7 @@ def delete_teacher(
 
     # Soft delete
     teacher.is_active = False
+    record_audit(db, current_user, "archived", "teacher", teacher.id)
     db.commit()
 
     return {"message": "Teacher deleted successfully"}

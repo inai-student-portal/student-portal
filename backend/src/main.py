@@ -2,6 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
+import os
+from fastapi import Request
+from fastapi.responses import JSONResponse
 from src.config.database import engine, Base
 from src.routers.auth import router as auth_router
 from src.routers.profile import router as profile_router
@@ -31,13 +34,34 @@ app = FastAPI(
     version="0.1.0"
 )
 
+# Credentialed browser requests must use explicit trusted origins, never '*'.
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
+if not allowed_origins or "*" in allowed_origins:
+    raise RuntimeError("CORS_ORIGINS must contain explicit trusted origins")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
+
+@app.middleware("http")
+async def reject_cross_origin_cookie_writes(request: Request, call_next):
+    """Block CSRF for cookie-authenticated unsafe HTTP methods.
+
+    CLI clients can still authenticate via Bearer without browser cookies.
+    """
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.cookies.get("auth_token"):
+        origin = request.headers.get("origin", "").rstrip("/")
+        if origin not in allowed_origins:
+            return JSONResponse(status_code=403, content={"detail": "Invalid request origin"})
+    return await call_next(request)
 
 # Include routers
 app.include_router(auth_router)

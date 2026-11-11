@@ -1,0 +1,162 @@
+"""SP-014: CMS persists blocks, honors publication visibility and archives records.
+
+Tests use only disposable in-memory SQLite. No production content is accessed.
+"""
+import unittest
+from datetime import datetime, timedelta
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import src.models  # noqa: F401
+from src.config.database import Base, get_db
+from src.main import app
+from src.models.user import User
+from src.utils.dependencies import get_current_user
+
+
+class CMSLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        Base.metadata.create_all(self.engine)
+        self.Session = sessionmaker(bind=self.engine)
+        with self.Session.begin() as db:
+            db.add_all([
+                User(id=1, email="cms-admin@example.org", hashed_password="test",
+                     full_name="CMS Admin", role="admin", is_active=True),
+                User(id=2, email="cms-student@example.org", hashed_password="test",
+                     full_name="CMS Student", role="student", is_active=True),
+            ])
+        self.identity = 1
+
+        def override_db():
+            with self.Session() as db:
+                yield db
+
+        def override_current_user():
+            with self.Session() as db:
+                return db.get(User, self.identity)
+
+        app.dependency_overrides[get_db] = override_db
+        app.dependency_overrides[get_current_user] = override_current_user
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
+        self.addCleanup(app.dependency_overrides.clear)
+        self.addCleanup(self.engine.dispose)
+
+    def test_page_blocks_menu_visibility_and_archive(self):
+        payload = {
+            "title": "Dynamic page",
+            "slug": "dynamic-page",
+            "content": "Fallback content",
+            "content_blocks": [
+                {"type": "text", "content": "First block", "layout": "left"},
+                {"type": "image", "image_url": "/uploads/pages/sample.png", "layout": "right"},
+            ],
+            "show_in_menu": True,
+            "menu_location": "about",
+            "menu_order": 12,
+            "is_published": False,
+        }
+        created = self.client.post("/api/admin/pages", json=payload)
+        self.assertEqual(created.status_code, 201, created.text)
+        data = created.json()
+        self.assertEqual(data["content_blocks"], payload["content_blocks"])
+        self.assertEqual(data["menu_location"], "about")
+        self.assertEqual(data["menu_order"], 12)
+        self.assertTrue(data["show_in_menu"])
+        page_id = data["id"]
+        self.assertEqual(self.client.get("/api/admin/pages/slug/dynamic-page").status_code, 404)
+        self.assertNotIn(page_id, [p["id"] for p in self.client.get("/api/admin/pages/menu/all").json()])
+
+        self.assertEqual(self.client.put(f"/api/admin/pages/{page_id}", json={
+            "is_published": True, "content_blocks": [{"type": "text", "content": "Updated block"}]
+        }).status_code, 200)
+        published = self.client.get("/api/admin/pages/slug/dynamic-page")
+        self.assertEqual(published.status_code, 200, published.text)
+        self.assertEqual(published.json()["content_blocks"][0]["content"], "Updated block")
+        self.assertIn(page_id, [p["id"] for p in self.client.get("/api/admin/pages/menu/all").json()])
+
+        self.identity = 2
+        self.assertEqual(self.client.put(f"/api/admin/pages/{page_id}", json={"is_published": False}).status_code, 403)
+        self.identity = 1
+        self.assertEqual(self.client.delete(f"/api/admin/pages/{page_id}").status_code, 200)
+        self.assertEqual(self.client.get("/api/admin/pages/slug/dynamic-page").status_code, 404)
+        self.assertNotIn(page_id, [p["id"] for p in self.client.get("/api/admin/pages/menu/all").json()])
+
+    def test_scheduled_news_never_leak_before_release(self):
+        future = datetime.utcnow() + timedelta(days=2)
+        payload = {
+            "title": "Scheduled announcement",
+            "slug": "scheduled-announcement",
+            "content": "Not public yet",
+            "status": "published",
+            "publish_date": future.isoformat(),
+        }
+        created = self.client.post("/api/admin/news", json=payload)
+        self.assertEqual(created.status_code, 201, created.text)
+        news_id = created.json()["id"]
+
+        self.assertEqual(self.client.get("/api/admin/news/slug/scheduled-announcement").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/admin/news/public/{news_id}").status_code, 404)
+        self.assertNotIn(news_id, [n["id"] for n in self.client.get("/api/admin/news/public/list").json()])
+
+        self.assertEqual(self.client.put(f"/api/admin/news/{news_id}", json={
+            "publish_date": (datetime.utcnow() - timedelta(days=1)).isoformat()
+        }).status_code, 200)
+        self.assertEqual(self.client.get("/api/admin/news/slug/scheduled-announcement").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/admin/news/public/{news_id}").status_code, 200)
+        self.assertIn(news_id, [n["id"] for n in self.client.get("/api/admin/news/public/list").json()])
+
+        self.assertEqual(self.client.put(f"/api/admin/news/{news_id}", json={"status": "draft"}).status_code, 200)
+        self.assertEqual(self.client.get(f"/api/admin/news/public/{news_id}").status_code, 404)
+        self.assertEqual(self.client.put(f"/api/admin/news/{news_id}", json={"status": "archived"}).status_code, 200)
+        self.assertEqual(self.client.get("/api/admin/news/slug/scheduled-announcement").status_code, 404)
+        self.assertEqual(self.client.put(f"/api/admin/news/{news_id}", json={"status": "published"}).status_code, 200)
+        self.assertEqual(self.client.delete(f"/api/admin/news/{news_id}").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/admin/news/public/{news_id}").status_code, 404)
+
+    def test_event_drafts_and_archive_stay_private(self):
+        created = self.client.post("/api/admin/events", json={
+            "title": "Conference", "slug": "conference", "content": "Details", "status": "draft",
+        })
+        self.assertEqual(created.status_code, 201, created.text)
+        event_id = created.json()["id"]
+        self.assertEqual(self.client.get(f"/api/admin/events/public/{event_id}").status_code, 404)
+        self.assertEqual(self.client.get("/api/admin/events/slug/conference").status_code, 404)
+        self.assertEqual(self.client.put(f"/api/admin/events/{event_id}", json={"status": "published"}).status_code, 200)
+        self.assertEqual(self.client.get(f"/api/admin/events/public/{event_id}").status_code, 200)
+        self.assertEqual(self.client.get("/api/admin/events/slug/conference").status_code, 200)
+        self.assertIn(event_id, [e["id"] for e in self.client.get("/api/admin/events/public/list").json()])
+        self.assertEqual(self.client.delete(f"/api/admin/events/{event_id}").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/admin/events/public/{event_id}").status_code, 404)
+
+    def test_program_and_document_only_published_active(self):
+        program = self.client.post("/api/admin/programs", json={
+            "title": "Applied Informatics", "slug": "applied-informatics",
+            "description": "Degree", "category": "bachelor", "is_published": False,
+        })
+        self.assertEqual(program.status_code, 201, program.text)
+        pid = program.json()["id"]
+        self.assertNotIn(pid, [x["id"] for x in self.client.get("/api/admin/programs/public").json()])
+        self.assertEqual(self.client.put(f"/api/admin/programs/{pid}", json={"is_published": True}).status_code, 200)
+        self.assertEqual(self.client.get("/api/admin/programs/public/applied-informatics").status_code, 200)
+        self.assertEqual(self.client.delete(f"/api/admin/programs/{pid}").status_code, 204)
+        self.assertEqual(self.client.get("/api/admin/programs/public/applied-informatics").status_code, 404)
+
+        document = self.client.post("/api/admin/documents", json={
+            "title": "Course plan", "file_path": "/uploads/documents/course.pdf",
+            "file_name": "course.pdf", "category": "syllabi", "is_published": False,
+        })
+        self.assertEqual(document.status_code, 201, document.text)
+        doc_id = document.json()["id"]
+        self.assertNotIn(doc_id, [x["id"] for x in self.client.get("/api/admin/documents/public").json()])
+        self.assertEqual(self.client.put(f"/api/admin/documents/{doc_id}", json={"is_published": True}).status_code, 200)
+        self.assertIn(doc_id, [x["id"] for x in self.client.get("/api/admin/documents/public").json()])
+        self.assertEqual(self.client.delete(f"/api/admin/documents/{doc_id}").status_code, 204)
+        self.assertEqual(self.client.get(f"/api/admin/documents/public/{doc_id}").status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

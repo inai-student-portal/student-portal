@@ -7,7 +7,6 @@ import {
   IconCalendarEvent,
   IconUsers,
   IconEye,
-  IconArrowUpRight,
   IconClock,
 } from '@tabler/icons-react';
 import { Avatar } from '@mantine/core';
@@ -87,8 +86,7 @@ export default function DashboardPage() {
                 <div className="flex justify-between items-end mt-2">
                   <span className="text-xl font-bold text-[#1a2744]">{stat.value}</span>
                   <span className="text-[11px] font-bold text-emerald-500 bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                <IconArrowUpRight size={12} />
-                    {stat.change}
+                    {stat.change === '—' ? 'Всего' : `${stat.change} за 7 дней`}
               </span>
                 </div>
               </div>

@@ -8,7 +8,9 @@ from src.models.user import User
 from src.models.club import Club
 from src.models.club_membership import ClubMembership
 from src.schemas.club import ClubResponse, ClubMembershipResponse, JoinClubRequest
-from src.utils.dependencies import get_current_user, require_admin
+from src.utils.dependencies import get_current_user
+from src.utils.permissions import require_permission
+from src.utils.audit import record_audit
 
 router = APIRouter(prefix="/api/clubs", tags=["Clubs"])
 
@@ -166,7 +168,7 @@ def cancel_club_application(
 @router.get("/admin/applications", response_model=List[ClubMembershipResponse])
 def list_pending_applications(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    current_user: User = Depends(require_permission('clubs:review')),
 ):
     """Only administrators may inspect students' pending club applications."""
     rows = db.query(ClubMembership).filter(
@@ -191,7 +193,7 @@ def review_club_application(
     application_id: int,
     decision: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    current_user: User = Depends(require_permission('clubs:review')),
 ):
     """Approve or reject a pending application; transition is server-validated."""
     if decision not in ("approve", "reject"):
@@ -203,6 +205,7 @@ def review_club_application(
     if application is None:
         raise HTTPException(status_code=404, detail="Pending application not found")
     application.status = "active" if decision == "approve" else "rejected"
+    record_audit(db, current_user, f"club_{decision}", "club_application", application.id)
     db.commit()
     db.refresh(application)
     club = db.query(Club).filter(Club.id == application.club_id).first()

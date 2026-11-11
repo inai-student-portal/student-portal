@@ -1,14 +1,16 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, Literal
 from datetime import datetime
 
+
+Role = Literal["student", "teacher", "news_editor", "events_editor", "resume_moderator", "admin", "superadmin"]
 
 class UserCreateAdmin(BaseModel):
     email: EmailStr
     password: str
     full_name: str
     short_name: Optional[str] = None
-    role: str = "student"  # student, teacher, admin
+    role: Role = "student"
     course: Optional[str] = None
     group: Optional[str] = None
     direction: Optional[str] = None
@@ -19,7 +21,7 @@ class UserUpdateAdmin(BaseModel):
     email: Optional[EmailStr] = None
     full_name: Optional[str] = None
     short_name: Optional[str] = None
-    role: Optional[str] = None
+    role: Optional[Role] = None
     course: Optional[str] = None
     group: Optional[str] = None
     direction: Optional[str] = None

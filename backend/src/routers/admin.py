@@ -14,6 +14,8 @@ from src.schemas.admin import (
 from src.schemas.club import ClubResponse
 from src.utils.auth import get_password_hash
 from src.utils.dependencies import get_current_user
+from src.utils.permissions import PRIVILEGED_ROLES
+from src.utils.audit import record_audit
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 
@@ -22,7 +24,7 @@ def require_admin(current_user: User = Depends(get_current_user)):
     """
     Dependency to check if user is admin
     """
-    if current_user.role != "admin":
+    if current_user.role not in {"admin", "superadmin"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required"
@@ -47,6 +49,10 @@ def create_user(
             detail="User with this email already exists"
         )
 
+    # Only an existing superadmin can assign an administrative/editor role.
+    if user_data.role in PRIVILEGED_ROLES and current_user.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Only superadmin can assign privileged roles")
+
     # Create new user
     new_user = User(
         email=user_data.email,
@@ -61,6 +67,8 @@ def create_user(
     )
 
     db.add(new_user)
+    db.flush()
+    record_audit(db, current_user, "user_created", "user", new_user.id)
     db.commit()
     db.refresh(new_user)
 
@@ -122,6 +130,18 @@ def update_user(
             detail="User not found"
         )
 
+    # A regular admin must not edit privileged users (even their is_active).
+    if user.role in PRIVILEGED_ROLES and current_user.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Privileged user management requires superadmin")
+    # Do not allow changing your own role or deactivating yourself.
+    if user.id == current_user.id and (
+        (user_data.role is not None and user_data.role != user.role)
+        or user_data.is_active is False
+    ):
+        raise HTTPException(status_code=403, detail="Cannot change your own privilege level or deactivate yourself")
+    if user_data.role in PRIVILEGED_ROLES and current_user.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Only superadmin can assign privileged roles")
+
     # Update only provided fields
     update_data = user_data.model_dump(exclude_unset=True)
 
@@ -137,6 +157,11 @@ def update_user(
     for field, value in update_data.items():
         setattr(user, field, value)
 
+    if update_data:
+        # Invalidate sessions on role changes or deactivation.
+        if "role" in update_data or "is_active" in update_data:
+            user.auth_version += 1
+        record_audit(db, current_user, "user_updated", "user", user.id)
     db.commit()
     db.refresh(user)
 
@@ -166,7 +191,11 @@ def deactivate_user(
             detail="Cannot deactivate your own account"
         )
 
+    if user.role in PRIVILEGED_ROLES and current_user.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Privileged user management requires superadmin")
     user.is_active = False
+    user.auth_version += 1
+    record_audit(db, current_user, "user_deactivated", "user", user.id)
     db.commit()
 
     return {"message": "User deactivated successfully"}
@@ -200,6 +229,8 @@ def create_club(
     )
 
     db.add(new_club)
+    db.flush()
+    record_audit(db, current_user, "club_created", "club", new_club.id)
     db.commit()
     db.refresh(new_club)
 
@@ -258,6 +289,8 @@ def update_club(
     for field, value in update_data.items():
         setattr(club, field, value)
 
+    if update_data:
+        record_audit(db, current_user, "club_updated", "club", club.id)
     db.commit()
     db.refresh(club)
 
@@ -281,6 +314,7 @@ def deactivate_club(
         )
 
     club.is_active = False
+    record_audit(db, current_user, "club_deactivated", "club", club.id)
     db.commit()
 
     return {"message": "Club deactivated successfully"}

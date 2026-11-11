@@ -10,7 +10,7 @@ RUN chmod 0555 /usr/local/bin/backup-entrypoint.sh
 # Backend's Debian system user is uid 999. Private 0600 documents must
 # remain readable without elevating this worker to host root.
 USER 999:999
-ENV HOME=/work RESTIC_CACHE_DIR=/work/cache
+ENV HOME=/work TMPDIR=/work RESTIC_CACHE_DIR=/work/cache
 WORKDIR /work
 ENTRYPOINT ["/usr/local/bin/backup-entrypoint.sh"]
 CMD ["backup"]

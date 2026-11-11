@@ -6,6 +6,7 @@ import { TextInput, Textarea, Select, Button, Switch, FileInput } from '@mantine
 import { IconArrowLeft, IconDeviceFloppy, IconPlus, IconTrash, IconUpload, IconGripVertical } from '@tabler/icons-react';
 import Link from 'next/link';
 import { pagesAPI, uploadAPI, getImageUrl } from '@/lib/api';
+import { slugFromTitle } from '@/lib/slugs';
 
 const templateTypes = [
   { value: 'default', label: 'По умолчанию' },
@@ -44,6 +45,8 @@ export default function CreatePagePage() {
   // Form state
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
+  // Keep generating the URL from the full title until an editor customizes it.
+  const [slugEdited, setSlugEdited] = useState(false);
   const [templateType, setTemplateType] = useState<string>('default');
   const [showInMenu, setShowInMenu] = useState(false);
   const [menuLocation, setMenuLocation] = useState<string>('none');
@@ -58,18 +61,17 @@ export default function CreatePagePage() {
     { id: '1', type: 'text', content: '', image_url: '', layout: 'left' }
   ]);
 
-  function generateSlug(text: string) {
-    return text
-      .toLowerCase()
-      .replace(/[^a-z0-9а-яё]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-  }
-
   function handleTitleChange(value: string) {
     setTitle(value);
-    if (!slug) {
-      setSlug(generateSlug(value));
+    if (!slugEdited) {
+      setSlug(slugFromTitle(value));
     }
+  }
+
+  function handleSlugChange(value: string) {
+    setSlug(value);
+    // Clearing the custom URL lets the next title change regenerate it.
+    setSlugEdited(value.trim().length > 0);
   }
 
   function addBlock() {
@@ -183,7 +185,7 @@ export default function CreatePagePage() {
             label="Slug (URL)"
             placeholder="about-us"
             value={slug}
-            onChange={(e) => setSlug(e.currentTarget.value)}
+            onChange={(e) => handleSlugChange(e.currentTarget.value)}
             required
             size="sm"
             description="Используется в URL: /pages/slug"

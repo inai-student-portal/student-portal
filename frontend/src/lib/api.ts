@@ -8,18 +8,8 @@ export function getImageUrl(path: string | null | undefined): string {
   return `${API_BASE_URL}${path}`;
 }
 
-// Helper function to get auth token from cookies
-function getAuthToken(): string | null {
-  if (typeof document === 'undefined') return null;
-  const cookies = document.cookie.split(';');
-  const authCookie = cookies.find(c => c.trim().startsWith('auth_token='));
-  return authCookie ? authCookie.split('=')[1] : null;
-}
-
 // Helper function to make authenticated requests
 async function fetchWithAuth(url: string, options: RequestInit = {}) {
-  const token = getAuthToken();
-
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
@@ -28,15 +18,12 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
     Object.assign(headers, options.headers);
   }
 
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
   try {
     const fullUrl = `${API_BASE_URL}${url}`;
 
     const response = await fetch(fullUrl, {
       ...options,
+      credentials: 'include',
       headers,
     });
 
@@ -59,6 +46,7 @@ export const authAPI = {
   async login(email: string, password: string) {
     const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
@@ -82,8 +70,8 @@ export const authAPI = {
     });
   },
 
-  logout() {
-    document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  async logout() {
+    await fetchWithAuth('/api/auth/logout', { method: 'POST' });
   },
 };
 
@@ -402,15 +390,12 @@ export const dashboardAPI = {
 
 export const uploadAPI = {
   async uploadNewsImage(file: File) {
-    const token = getAuthToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_BASE_URL}/api/admin/upload/news`, {
       method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 
@@ -423,15 +408,12 @@ export const uploadAPI = {
   },
 
   async uploadEventImage(file: File) {
-    const token = getAuthToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_BASE_URL}/api/admin/upload/events`, {
       method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 
@@ -444,15 +426,12 @@ export const uploadAPI = {
   },
 
   async uploadClubImage(file: File) {
-    const token = getAuthToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_BASE_URL}/api/admin/upload/clubs`, {
       method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 
@@ -465,15 +444,12 @@ export const uploadAPI = {
   },
 
   async uploadTeacherPhoto(file: File) {
-    const token = getAuthToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_BASE_URL}/api/admin/upload/teachers`, {
       method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 
@@ -487,15 +463,12 @@ export const uploadAPI = {
   },
 
   async uploadProgramImage(file: File) {
-    const token = getAuthToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_BASE_URL}/api/admin/upload/programs`, {
       method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 
@@ -508,15 +481,12 @@ export const uploadAPI = {
   },
 
   async uploadDocument(file: File) {
-    const token = getAuthToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_BASE_URL}/api/admin/upload/documents`, {
       method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 
@@ -529,15 +499,12 @@ export const uploadAPI = {
   },
 
   async uploadPartnerLogo(file: File) {
-    const token = getAuthToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_BASE_URL}/api/admin/upload/partners`, {
       method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 
@@ -550,15 +517,12 @@ export const uploadAPI = {
   },
 
   async uploadPageImage(file: File) {
-    const token = getAuthToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_BASE_URL}/api/admin/upload/pages`, {
       method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 

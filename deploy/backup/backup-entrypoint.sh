@@ -26,7 +26,8 @@ case "$RESTIC_REPOSITORY" in
 esac
 
 if [ -z "${RESTIC_PASSWORD_FILE:-}" ]; then
-    [ "${#RESTIC_PASSWORD:-0}" -ge 32 ] ||
+    backup_password="${RESTIC_PASSWORD:-}"
+    [ "${#backup_password}" -ge 32 ] ||
         fail "RESTIC_PASSWORD must be a distinct random value of at least 32 characters"
 else
     [ -r "$RESTIC_PASSWORD_FILE" ] || fail "RESTIC_PASSWORD_FILE is not readable"

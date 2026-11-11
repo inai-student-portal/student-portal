@@ -70,6 +70,8 @@ jobs:
       - run: alembic upgrade head
       - run: alembic upgrade head
       - run: alembic current
+      - name: Validate no schema drift relative to ORM models
+        run: alembic check
       - run: python -m unittest discover -s tests -p 'test_sp008_postgres.py' -v
 
   frontend:

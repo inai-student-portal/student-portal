@@ -8,12 +8,7 @@ import { ChangePassword } from "../../../components/profile/ChangePassword";
 import { ProfileActions } from "../../../components/profile/ProfileActions";
 import { ClubApplicationForm } from "../../../components/profile/ClubApplicationForm";
 import { ResumeForm } from "../../../components/profile/ResumeForm";
-import { profileAPI, clubsAPI } from "@/lib/api";
-import {
-    setResumeStatus,
-    PROFILE_EVENT,
-    type ProfileState,
-} from "../../../data/profileStore";
+import { profileAPI, clubsAPI, resumeAPI, type ResumeRecord } from "@/lib/api";
 
 type ActiveView = "profile" | "club" | "resume";
 
@@ -22,6 +17,8 @@ export default function ProfilePage() {
     const [profileData, setProfileData] = useState<any>(null);
     const [myClubs, setMyClubs] = useState<any[]>([]);
     const [clubError, setClubError] = useState("");
+    const [resumeData, setResumeData] = useState<ResumeRecord | null>(null);
+    const [resumeError, setResumeError] = useState("");
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -36,12 +33,14 @@ export default function ProfilePage() {
 
     const loadProfileData = async () => {
         try {
-            const [profile, clubs] = await Promise.all([
+            const [profile, clubs, resume] = await Promise.all([
                 profileAPI.getProfile(),
-                clubsAPI.getMyClubs()
+                clubsAPI.getMyClubs(),
+                resumeAPI.getMine(),
             ]);
             setProfileData(profile);
             setMyClubs(clubs);
+            setResumeData(resume);
         } catch (error: any) {
             console.error("Failed to load profile:", error);
             // If unauthorized, clear token and redirect to login
@@ -76,8 +75,18 @@ export default function ProfilePage() {
     };
 
     const handleResumeSubmit = () => {
-        setResumeStatus("pending");
+        void loadProfileData();
         setActiveView("profile");
+    };
+
+    const handleRevokeResume = async () => {
+        setResumeError("");
+        try {
+            await resumeAPI.withdraw();
+            await loadProfileData();
+        } catch (error: any) {
+            setResumeError(error.message || "Не удалось отозвать резюме");
+        }
     };
 
     if (loading) {
@@ -108,6 +117,7 @@ export default function ProfilePage() {
                 <ResumeForm
                     onClose={() => setActiveView("profile")}
                     onSubmit={handleResumeSubmit}
+                    initialResume={resumeData}
                 />
             );
         }
@@ -176,15 +186,16 @@ export default function ProfilePage() {
                         </Grid.Col>
                         <Grid.Col span={12}>
                             {clubError && <p role="alert" style={{ color: "#A42B2B" }}>{clubError}</p>}
+                            {resumeError && <p role="alert" style={{ color: "#A42B2B" }}>{resumeError}</p>}
                             <ProfileActions
-                                resumeStatus={"none"}
+                                resumeStatus={resumeData && resumeData.status !== "withdrawn" ? resumeData.status : "none"}
                                 clubStatus={myClubs.some(c => c.status === "active") ? "member" : myClubs.some(c => c.status === "pending") ? "pending" : "none"}
                                 onAddResume={() => setActiveView("resume")}
                                 onJoinClub={() => setActiveView("club")}
                                 onLeaveClub={() => { void handleClubAction("leave"); }}
                                 onCancelApplication={() => { void handleClubAction("cancel"); }}
                                 onEditResume={() => setActiveView("resume")}
-                                onRevokeResume={() => setResumeStatus("none")}
+                                onRevokeResume={() => { void handleRevokeResume(); }}
                             />
                         </Grid.Col>
                     </Grid>

@@ -108,6 +108,44 @@ export const profileAPI = {
   },
 };
 
+// ==================== PRIVATE RESUMES API ====================
+
+export interface ResumePayload {
+  full_name: string;
+  city: string;
+  linkedin: string | null;
+  github: string | null;
+  education: Array<Record<string, string>>;
+  projects: Array<Record<string, string>>;
+  experience: Array<Record<string, string>>;
+  skills: Record<string, string>;
+  consent_to_publish: boolean;
+}
+
+export interface ResumeRecord extends ResumePayload {
+  id: number;
+  user_id: number;
+  status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+  review_note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const resumeAPI = {
+  async getMine(): Promise<ResumeRecord | null> {
+    return fetchWithAuth('/api/students/resume');
+  },
+  async save(data: ResumePayload): Promise<ResumeRecord> {
+    return fetchWithAuth('/api/students/resume', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+  async withdraw(): Promise<void> {
+    await fetchWithAuth('/api/students/resume', { method: 'DELETE' });
+  },
+};
+
 // ==================== CLUBS API ====================
 
 export const clubsAPI = {

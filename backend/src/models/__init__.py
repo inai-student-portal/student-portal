@@ -9,5 +9,6 @@ from src.models.teacher import Teacher
 from src.models.program import Program
 from src.models.document import Document
 from src.models.partner import Partner
+from src.models.resume import Resume
 
-__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting", "Teacher", "Program", "Document", "Partner"]
+__all__ = ["User", "Club", "ClubMembership", "News", "Event", "Page", "Setting", "Teacher", "Program", "Document", "Partner", "Resume"]

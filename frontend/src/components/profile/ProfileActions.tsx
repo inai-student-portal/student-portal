@@ -15,6 +15,7 @@ interface Props {
     onCancelApplication: () => void;
     onEditResume: () => void;
     onRevokeResume: () => void;
+    onLogout: () => void;
 }
 
 const resumeStatusConfig = {
@@ -32,6 +33,7 @@ export const ProfileActions = ({
                                    onCancelApplication,
                                    onEditResume,
                                    onRevokeResume,
+                                   onLogout,
                                }: Props) => {
     const statusInfo = resumeStatus !== "none" ? resumeStatusConfig[resumeStatus] : null;
 
@@ -123,6 +125,9 @@ export const ProfileActions = ({
                 )}
 
                 {getResumeButtons()}
+                <Button radius="xl" fullWidth color="red" variant="outline" onClick={onLogout}>
+                    Выйти из аккаунта
+                </Button>
             </Stack>
         </Card>
     );

@@ -28,6 +28,8 @@ class ClubMembershipResponse(BaseModel):
     id: int
     club_id: int
     club_name: str
+    user_id: Optional[int] = None
+    student_name: Optional[str] = None
     status: str
     joined_at: datetime
     contact: Optional[str] = None

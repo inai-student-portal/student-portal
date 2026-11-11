@@ -88,6 +88,16 @@ const navItems: NavItem[] = [
     ],
   },
   {
+    label: 'Заявки в клубы',
+    href: '/admin/applications',
+    icon: <IconUsers size={20} />,
+  },
+  {
+    label: 'Резюме',
+    href: '/admin/resumes',
+    icon: <IconFileText size={20} />,
+  },
+  {
     label: 'Настройки сайта',
     icon: <IconSettings size={20} />,
     children: [

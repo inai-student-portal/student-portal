@@ -173,10 +173,13 @@ def list_pending_applications(
         ClubMembership.status == "pending",
     ).order_by(ClubMembership.id).all()
     clubs = {club.id: club.name for club in db.query(Club).all()}
+    users = {user.id: user.full_name for user in db.query(User).all()}
     return [{
         "id": row.id,
         "club_id": row.club_id,
         "club_name": clubs.get(row.club_id, ""),
+        "user_id": row.user_id,
+        "student_name": users.get(row.user_id, ""),
         "status": row.status,
         "joined_at": row.joined_at,
         "contact": row.contact,

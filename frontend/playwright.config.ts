@@ -28,6 +28,8 @@ export default defineConfig({
         DATABASE_URL: "sqlite:///./e2e_test.db",
         SECRET_KEY: "e2e-private-run-key-only-not-production-2026-abcdefghijklmnopqrstuvwxyz",
         E2E_TEST_MODE: "1",
+        // Deterministic test-only key; never configure this value for a real environment.
+        MFA_ENCRYPTION_KEY: Buffer.alloc(32, 0x2a).toString("base64"),
         CORS_ORIGINS: "http://localhost:3000",
         DEBUG: "true",
       },

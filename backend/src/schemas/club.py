@@ -30,6 +30,7 @@ class ClubMembershipResponse(BaseModel):
     club_name: str
     status: str
     joined_at: datetime
+    contact: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -37,3 +38,4 @@ class ClubMembershipResponse(BaseModel):
 
 class JoinClubRequest(BaseModel):
     club_id: int
+    contact: Optional[str] = None

@@ -3,8 +3,8 @@
 Secrets are encrypted with a stable, environment-provided Fernet key.
 Recovery codes are returned once and only HMAC digests are persisted.
 """
-from datetime import datetime
 import hashlib
+import binascii
 import hmac
 import os
 import secrets
@@ -21,7 +21,7 @@ def _cipher() -> Fernet:
     key = os.getenv("MFA_ENCRYPTION_KEY", "")
     try:
         return Fernet(key.encode("ascii"))
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, binascii.Error):
         # Never create a new key during a process restart: that would destroy
         # access to enrolled accounts.
         raise HTTPException(status_code=503, detail="MFA service is not configured")
@@ -64,7 +64,7 @@ def counter_for_code(secret: str, code: str | None, last_counter: int | None = N
 def recovery_hash(code: str) -> str:
     normalized = code.replace("-", "").replace(" ", "").upper()
     return hmac.new(SECRET_KEY.encode("utf-8"),
-                    f"mfa:recovery:{normalized}".encode("ascii"),
+                    f"mfa:recovery:{normalized}".encode("utf-8"),
                     hashlib.sha256).hexdigest()
 
 

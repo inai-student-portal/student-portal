@@ -106,7 +106,7 @@ const navItems: NavItem[] = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ role }: { role: string }) {
   const pathname = usePathname();
   const [openSections, setOpenSections] = useState<string[]>(['Новости', 'Мероприятия']);
 
@@ -115,6 +115,14 @@ export default function Sidebar() {
         prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label]
     );
   };
+
+  const visibleItems = ['admin', 'superadmin'].includes(role)
+    ? navItems
+    : navItems.filter(item =>
+        (role === 'news_editor' && item.label === 'Новости') ||
+        (role === 'events_editor' && item.label === 'Мероприятия') ||
+        (role === 'resume_moderator' && item.label === 'Резюме')
+      );
 
   const isActive = (href: string) => pathname === href;
   const isSectionActive = (item: NavItem) => {
@@ -139,7 +147,7 @@ export default function Sidebar() {
 
         {/* Навигация */}
         <nav style={S.nav}>
-          {navItems.map((item) => {
+          {visibleItems.map((item) => {
             const open = openSections.includes(item.label);
             const sectionActive = isSectionActive(item);
 

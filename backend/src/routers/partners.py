@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List
 from src.config.database import get_db
@@ -21,11 +21,23 @@ def list_partners_public(db: Session = Depends(get_db)):
 
 @router.get("", response_model=List[PartnerResponse])
 def list_partners(
+    search: str | None = Query(None, max_length=120),
+    skip: int = Query(0, ge=0),
+    limit: int | None = Query(None, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user = Depends(require_admin)
 ):
-    """Admin endpoint - get all partners"""
-    return db.query(Partner).order_by(Partner.order, Partner.created_at.desc()).all()
+    """Admin list; optional limit keeps previous unpaged callers compatible."""
+    query = db.query(Partner)
+    if search and search.strip():
+        term = search.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        query = query.filter(Partner.title.ilike(f'%{term}%', escape='\\'))
+    query = query.order_by(Partner.order, Partner.created_at.desc(), Partner.id.desc())
+    if skip:
+        query = query.offset(skip)
+    if limit is not None:
+        query = query.limit(limit)
+    return query.all()
 
 
 @router.get("/{partner_id}", response_model=PartnerResponse)

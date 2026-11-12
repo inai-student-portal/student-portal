@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: read
+  checks: read
+  actions: read
   packages: write
 
 concurrency:
@@ -36,6 +38,44 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/develop || {
             echo "Release commit must already be part of develop" >&2; exit 1;
           }
+
+      - name: Verify all required CI checks succeeded on the exact release commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          required = {
+              "Backend smoke and regression tests",
+              "PostgreSQL migrations and CRUD",
+              "Frontend production build",
+              "Real student/admin journeys in Chromium",
+              "production-smoke",
+          }
+          url = (
+              f"repos/{os.environ['GITHUB_REPOSITORY']}/commits/"
+              f"{os.environ['GITHUB_SHA']}/check-runs?per_page=100"
+          )
+          result = json.loads(subprocess.check_output(
+              ["gh", "api", url], text=True
+          ))
+          runs = result.get("check_runs", [])
+          checks = {r["name"]: r for r in runs
+                    if r.get("app", {}).get("slug") == "github-actions"}
+          failed = sorted(
+              name for name in required
+              if name not in checks
+              or checks[name].get("status") != "completed"
+              or checks[name].get("conclusion") != "success"
+          )
+          if failed:
+              raise SystemExit("Release blocked: required exact-SHA checks missing/failed: " +
+                               ", ".join(failed))
+          print("All required release checks passed on the exact commit.")
+          PY
 
       - uses: docker/setup-buildx-action@v3
 

@@ -66,3 +66,25 @@ test("CMS pages admin applies search on server, not just first 50 pages", async 
   await expect.poll(() => requests.some(value => new URL(value).searchParams.get("search") === "Very unique")).toBe(true);
   await expect(page.getByRole("button", { name: "Загрузить ещё" })).toHaveCount(0);
 });
+
+test("CMS admin does not treat a 503 as an empty record list and can retry", async ({ page }) => {
+  let unavailable = true;
+  await page.route("**/api/admin/news?*", async route => {
+    await route.fulfill({
+      status: unavailable ? 503 : 200,
+      contentType: "application/json",
+      body: unavailable ? JSON.stringify({ detail: "Unavailable" }) : JSON.stringify([{
+        id: 17, title: "Restored CMS item", category: "События",
+        status: "draft", publish_date: null, views: 0,
+      }]),
+    });
+  });
+  await signIn(page);
+  await page.goto("/admin/news");
+  await expect(page.locator('td[role="alert"]')).toContainText("Ошибка загрузки");
+  await expect(page.getByText("Новости, удовлетворяющие фильтрам, не найдены.")).toHaveCount(0);
+  unavailable = false;
+  await page.getByRole("button", { name: "Повторить" }).click();
+  await expect(page.getByText("Restored CMS item")).toBeVisible();
+  await expect(page.locator('td[role="alert"]')).toHaveCount(0);
+});

@@ -129,6 +129,7 @@ export function Header() {
             <div style={{ flex: 1 }}>
                 <Divider label="Студенческая жизнь" labelPosition="left" my="xs" />
                 <Menu.Item component="a" href="/students/senate">Студенческий сенат</Menu.Item>
+                <Menu.Item component="a" href="/students/clubs">Клубы и объединения</Menu.Item>
                 <Menu.Item component="a" href="/students/incubator">Бизнес инкубатор при КГИПИ</Menu.Item>
 
                 <Divider label="Выпускникам" labelPosition="left" my="xs" />
@@ -307,6 +308,7 @@ export function Header() {
                                             <Link href="/students/schedule" className="text-sm text-gray-600" onClick={close}>• График учебного процесса</Link>
                                             <Link href="/students/exams" className="text-sm text-gray-600" onClick={close}>• График сессии</Link>
                                             <Link href="/students/senate" className="text-sm text-gray-600" onClick={close}>• Студенческий сенат</Link>
+                                            <Link href="/students/clubs" className="text-sm text-gray-600" onClick={close}>• Клубы и объединения</Link>
                                             <Link href="https://lms.inai.kg/" target="_blank" className="text-sm text-orange-600" onClick={close}>• Ebilim</Link>
                                             <Link href="/students/seniors?tab=bachelor" className="text-sm text-gray-600" onClick={close}>• Выпускникам 4-курса</Link>
                                             <Link href="/students/seniors?tab=master" className="text-sm text-gray-600" onClick={close}>• Выпускникам магистратуры</Link>

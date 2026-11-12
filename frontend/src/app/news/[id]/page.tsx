@@ -5,7 +5,7 @@ import { Container, Title, Text, Group, Box, Grid } from '@mantine/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, notFound } from 'next/navigation';
-import { newsAPI } from '@/lib/api';
+import { newsAPI, getImageUrl } from '@/lib/api';
 
 export default function NewsDetailsPage() {
   const params = useParams();
@@ -109,7 +109,7 @@ export default function NewsDetailsPage() {
         {newsItem.cover_image && (
           <Box className="relative w-full h-[300px] md:h-[500px] rounded-lg overflow-hidden mb-16 shadow-md">
             <Image
-              src={`http://localhost:8000${newsItem.cover_image}`}
+              src={getImageUrl(newsItem.cover_image)}
               alt={newsItem.title}
               fill
               className="object-cover"
@@ -164,7 +164,7 @@ export default function NewsDetailsPage() {
                     {related.cover_image && (
                       <Box style={{ position: 'relative', width: '100%', height: '260px', overflow: 'hidden' }}>
                         <Image
-                          src={`http://localhost:8000${related.cover_image}`}
+                          src={getImageUrl(related.cover_image)}
                           alt={related.title}
                           fill
                           style={{ objectFit: 'cover' }}

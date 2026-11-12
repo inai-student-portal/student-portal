@@ -22,6 +22,7 @@ export default function ClubDetailsPage() {
   const [club, setClub] = useState<any>(null);
   const [myClubs, setMyClubs] = useState<any[]>([]);
   const [loadingClubs, setLoadingClubs] = useState(true);
+  const [membershipError, setMembershipError] = useState(false);
   const [loadingClub, setLoadingClub] = useState(true);
   const [contact, setContact] = useState('');
   const [contactError, setContactError] = useState('');
@@ -50,11 +51,16 @@ export default function ClubDetailsPage() {
   };
 
   const loadMyClubs = async () => {
+    setLoadingClubs(true);
+    setMembershipError(false);
     try {
       const clubs = await clubsAPI.getMyClubs();
       setMyClubs(clubs);
     } catch (error) {
-      console.error("Failed to load clubs:", error);
+      console.error("Failed to load club memberships:", error);
+      // Unknown membership state must never be treated as no application.
+      setMembershipError(true);
+      setMyClubs([]);
     } finally {
       setLoadingClubs(false);
     }
@@ -77,6 +83,10 @@ export default function ClubDetailsPage() {
 
   const handleSubmit = async () => {
     setActionError('');
+    if (loadingClubs || membershipError) {
+      setActionError('Не удалось проверить статус заявки. Повторите загрузку.');
+      return;
+    }
     if (!validateContact(contact.trim())) {
       setContactError('Введите @username или номер +996XXXXXXXXX');
       return;
@@ -97,7 +107,7 @@ export default function ClubDetailsPage() {
   };
 
   const handleCancelOrLeave = async () => {
-    if (!membership) return;
+    if (!membership || membershipError) return;
     setActionError('');
     setSubmitting(true);
     try {
@@ -209,7 +219,19 @@ export default function ClubDetailsPage() {
               Вступить в клуб
             </Title>
             {actionError && <Text role="alert" c="red" mb="md">{actionError}</Text>}
-            {isSuccess ? (
+            {membershipError && (
+              <Box role="alert" ta="center" mb="md">
+                <Text c="red" size="sm" mb="sm">
+                  Статус ваших заявок недоступен. Для подачи заявки войдите в личный кабинет
+                  или повторите проверку статуса.
+                </Text>
+                <Group justify="center">
+                  <Button component={Link} href="/login" variant="outline">Войти</Button>
+                  <Button variant="light" onClick={() => void loadMyClubs()}>Повторить проверку</Button>
+                </Group>
+              </Box>
+            )}
+            {membershipError ? null : isSuccess ? (
               <Text role="status" ta="center" c="teal">Заявка сохранена и ожидает решения администратора. Проверить её статус можно в личном кабинете.</Text>
             ) : membership ? (
               <Box ta="center">
@@ -230,7 +252,7 @@ export default function ClubDetailsPage() {
                   value={contact} onChange={event => { setContact(event.currentTarget.value); setContactError(''); }}
                   error={contactError} styles={inputStyles(!!contactError)} mb="lg" />
                 <Button fullWidth size="lg" color="#141A51" loading={submitting || loadingClubs}
-                  disabled={submitting || loadingClubs} onClick={handleSubmit}>Отправить заявку</Button>
+                  disabled={submitting || loadingClubs || membershipError} onClick={handleSubmit}>Отправить заявку</Button>
               </Box>
             )}
           </Box>

@@ -60,6 +60,9 @@ def create_user(
     new_user = User(
         email=user_data.email,
         hashed_password=get_password_hash(user_data.password),
+        # An operator knows the issued credential. The owner must choose their
+        # own password before any authenticated functionality becomes available.
+        must_change_password=True,
         full_name=user_data.full_name,
         short_name=user_data.short_name,
         role=user_data.role,

@@ -38,5 +38,15 @@ test("admin uploads an actual document before publishing", async ({ page }) => {
   expect(updated.status(), await updated.text()).toBe(200);
   expect((await updated.json()).is_published).toBe(true);
   expect((await page.request.get(publicUrl)).status()).toBe(200);
+  page.once("dialog", dialog => dialog.accept());
+  await page.goto("/admin/documents");
+  const row = page.getByRole("row").filter({ hasText: "QA Test Documentation" });
+  await expect(row).toBeVisible();
+  const [deleted] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/documents/${created.id}` && r.request().method() === "DELETE"),
+    row.getByTitle("Удалить").click(),
+  ]);
+  expect(deleted.status(), await deleted.text()).toBe(204);
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
 
 });

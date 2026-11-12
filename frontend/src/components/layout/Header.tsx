@@ -194,7 +194,7 @@ export function Header() {
                         </label>
                     </Group>
 
-                    <Burger opened={opened} onClick={toggle} hiddenFrom="lg" size="sm" />
+                    <Burger opened={opened} onClick={toggle} hiddenFrom="lg" size="sm" aria-label={t('menu')} />
                 </div>
 
                 <Divider color="gray.2" />

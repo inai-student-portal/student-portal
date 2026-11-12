@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconFileText, IconDownload
+  IconSearch, IconPlus, IconEdit, IconArchive, IconRefresh, IconFileText, IconDownload
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { documentsAPI } from '@/lib/api';
@@ -41,14 +41,27 @@ export default function DocumentsListPage() {
     search: debouncedSearch || undefined,
   }));
 
-  async function handleDelete(id: number) {
-    if (deleting !== null || !confirm('Удалить документ?')) return;
+  async function handleArchive(id: number) {
+    if (deleting !== null || !confirm('Архивировать документ? Публичная загрузка станет недоступной.')) return;
     setDeleting(id);
     try {
       await documentsAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении');
+      alert(cause instanceof Error ? cause.message : 'Не удалось архивировать документ');
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleRestore(id: number) {
+    if (deleting !== null || !confirm('Восстановить документ как черновик без публичного доступа?')) return;
+    setDeleting(id);
+    try {
+      await documentsAPI.update(id, { is_active: true, is_published: false });
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : 'Не удалось восстановить документ');
     } finally {
       setDeleting(null);
     }
@@ -227,12 +240,14 @@ export default function DocumentsListPage() {
                           <IconEdit size={16} />
                         </Link>
                         <button
+                          type="button"
                           disabled={deleting !== null}
-                          onClick={() => void handleDelete(doc.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Удалить"
+                          onClick={() => void (doc.is_active ? handleArchive(doc.id) : handleRestore(doc.id))}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                          title={doc.is_active ? "В архив" : "Восстановить"}
+                          aria-label={doc.is_active ? "В архив" : "Восстановить"}
                         >
-                          <IconTrash size={16} />
+                          {doc.is_active ? <IconArchive size={16} /> : <IconRefresh size={16} />}
                         </button>
                       </div>
                     </td>

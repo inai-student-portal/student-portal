@@ -18,7 +18,7 @@ import sys
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHandler
 
 REGISTRY = "ghcr.io/inai-student-portal/student-portal-"
 IMAGE_RE = re.compile(r"^" + re.escape(REGISTRY) + r"(backend|frontend|backup)@sha256:[0-9a-f]{64}$")
@@ -133,6 +133,11 @@ def db_revision(root: Path, envfile: Path) -> str:
     return rows[0]
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def check_https(url: str) -> None:
     from urllib.parse import urlparse
     parsed = urlparse(url)
@@ -140,9 +145,10 @@ def check_https(url: str) -> None:
         raise ReleaseError("Healthcheck must use a trusted HTTPS origin")
     if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         raise ReleaseError("Healthcheck URL must be an origin only")
+    opener = build_opener(HTTPSHandler(), NoRedirect())
     for path in ("/", "/login", "/health", "/ready"):
         try:
-            with urlopen(Request(url.rstrip("/") + path, method="GET"), timeout=8) as resp:
+            with opener.open(Request(url.rstrip("/") + path, method="GET"), timeout=8) as resp:
                 if resp.status != 200:
                     raise ReleaseError("Post-release HTTPS healthcheck failed")
         except (HTTPError, URLError, TimeoutError, OSError) as exc:
@@ -161,12 +167,15 @@ def exclusive_lock(state_dir: Path):
 
 
 def deploy(root: Path, envfile: Path, state: Path, target: dict,
-           backup_stamp: Path, public_origin: str, *, rollback: bool) -> None:
+           backup_stamp: Path, public_origin: str, *, rollback: bool,
+           approve_schema_change: bool = False) -> None:
     with exclusive_lock(state):
         assert_fresh_backup(backup_stamp)
         old_path, previous_path = state / "current.json", state / "previous.json"
         live_revision = db_revision(root, envfile)
         ensure_compatible(live_revision, target, rollback=rollback)
+        if not rollback and live_revision != target["alembic_head"] and not approve_schema_change:
+            raise ReleaseError("Schema change requires explicit --approve-schema-change and migration review")
         previous = load_manifest(old_path) if old_path.exists() else None
         if rollback:
             if previous is None:
@@ -226,6 +235,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Pinned release deployment guard")
     parser.add_argument("command", choices=("inspect", "apply", "rollback"))
     parser.add_argument("--manifest", type=Path, help="Reviewed digest manifest for apply/inspect")
+    parser.add_argument("--approve-schema-change", action="store_true",
+                        help="Explicit approval after reviewing all forward migrations")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--state-dir", type=Path, default=Path("/var/lib/student-portal-release"))
     parser.add_argument("--backup-stamp", type=Path,
@@ -234,6 +245,8 @@ def main() -> int:
     root = args.root.resolve()
     envfile = root / ".env.production"
     try:
+        if args.approve_schema_change and args.command != "apply":
+            raise ReleaseError("--approve-schema-change may only be used with apply")
         if args.command == "inspect":
             if args.manifest is None:
                 raise ReleaseError("--manifest is required for inspect")
@@ -261,7 +274,9 @@ def main() -> int:
         if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", domain):
             raise ReleaseError("Invalid portal domain")
         deploy(root, envfile, args.state_dir, target,
-               args.backup_stamp, "https://" + domain, rollback=args.command == "rollback")
+               args.backup_stamp, "https://" + domain,
+               rollback=args.command == "rollback",
+               approve_schema_change=args.approve_schema_change)
         return 0
     except ReleaseError as exc:
         print("Release refused: " + str(exc), file=sys.stderr)

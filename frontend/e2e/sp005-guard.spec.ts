@@ -1,5 +1,8 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+const backendOrigin = process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000";
+const frontendOrigin = process.env.E2E_FRONTEND_ORIGIN || "http://localhost:13000";
+
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByPlaceholder("E-mail").fill(email);
@@ -24,7 +27,7 @@ async function withIdentity(
 
 test("forged or revoked cookies cannot open admin or student private pages", async ({ page }) => {
   await page.context().addCookies([{
-    name: "auth_token", value: "fake.jwt.value", url: "http://localhost:13000",
+    name: "auth_token", value: "fake.jwt.value", url: frontendOrigin,
   }]);
   await page.goto("/admin/dashboard");
   await expect(page).toHaveURL(/\/login/);
@@ -41,7 +44,7 @@ test("student identity never reaches admin UI or privileged APIs", async ({ brow
       await expect(page).toHaveURL(/\/students\/profile/);
       await page.goto("/admin/users");
       await expect(page).toHaveURL(/\/students\/profile/);
-      const forbidden = await page.request.get("http://localhost:18000/api/admin/users");
+      const forbidden = await page.request.get(`${backendOrigin}/api/admin/users`);
       expect(forbidden.status()).toBe(403);
     },
   );
@@ -56,7 +59,7 @@ test("staff editors can open only their assigned CMS area", async ({ browser }) 
       await expect(page).toHaveURL(/\/admin\/news/);
       await page.goto("/admin/users");
       await expect(page).toHaveURL(/\/admin\/news/);
-      expect((await page.request.get("http://localhost:18000/api/admin/users")).status()).toBe(403);
+      expect((await page.request.get(`${backendOrigin}/api/admin/users`)).status()).toBe(403);
     },
   );
   await withIdentity(
@@ -84,7 +87,7 @@ test("admin retains access after validated login", async ({ browser }) => {
     async page => {
       await page.goto("/admin/users");
       await expect(page).toHaveURL(/\/admin\/users/);
-      expect((await page.request.get("http://localhost:18000/api/admin/users")).status()).toBe(200);
+      expect((await page.request.get(`${backendOrigin}/api/admin/users`)).status()).toBe(200);
     },
   );
 });

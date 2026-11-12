@@ -17,7 +17,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "")
 # folder can be seeded. Never accept the user's SQLite, any production
 # database, an absolute path, symlink or an arbitrary caller-provided file.
 match = re.fullmatch(
-    r"sqlite:///\\./\\.e2e-runs/e2e-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.db",
+    r"sqlite:///\./\.e2e-runs/e2e-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.db",
     DATABASE_URL,
 )
 if os.getenv("E2E_TEST_MODE") != "1" or match is None:

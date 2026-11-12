@@ -27,12 +27,13 @@ class LegacySqliteUpgradeTests(unittest.TestCase):
                 self.assertTrue(backup.exists())
                 columns = {x["name"] for x in inspect(engine).get_columns("users")}
                 self.assertIn("auth_version", columns)
+                self.assertIn("must_change_password", columns)
                 columns = {x["name"] for x in inspect(engine).get_columns("club_memberships")}
                 self.assertIn("contact", columns)
                 with engine.connect() as connection:
                     self.assertEqual(connection.execute(text(
-                        "SELECT id, email, auth_version FROM users"
-                    )).one(), (1, "student@example.org", 0))
+                        "SELECT id, email, auth_version, must_change_password FROM users"
+                    )).one(), (1, "student@example.org", 0, 0))
                     self.assertEqual(connection.execute(text(
                         "SELECT id, user_id, contact FROM club_memberships"
                     )).one(), (3, 1, None))

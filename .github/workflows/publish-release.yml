@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Build and publish signed-source digest manifest
+    name: Build provenance-enabled release images and digest manifest
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

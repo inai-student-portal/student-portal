@@ -5,6 +5,30 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL !== undefined
   ? process.env.NEXT_PUBLIC_API_URL
   : (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:8000');
 
+// FastAPI returns a string for HTTP errors and an array of structured objects
+// for request validation (422). Never stringify an object directly in the UI.
+export function apiErrorMessage(payload: unknown, status: number, fallback: string): string {
+  const body = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
+  const detail = body.detail;
+  if (typeof detail === 'string' && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const fields = detail
+      .filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object')
+      .flatMap(item => Array.isArray(item.loc) ? item.loc : [])
+      .filter((value): value is string => typeof value === 'string');
+    if (fields.includes('email')) return 'Некорректный адрес электронной почты. Проверьте email.';
+    if (fields.includes('password') || fields.includes('new_password')) {
+      return 'Проверьте пароль: он не соответствует требованиям формы.';
+    }
+    if (fields.includes('otp_code') || fields.includes('recovery_code')) {
+      return 'Проверьте формат кода двухфакторной аутентификации.';
+    }
+    return 'Проверьте введённые данные и попробуйте снова.';
+  }
+  if (typeof body.message === 'string' && body.message.trim()) return body.message;
+  return `${fallback} (HTTP ${status})`;
+}
+
 // Helper function to get full image URL
 export function getImageUrl(path: string | null | undefined): string {
   if (!path) return '';
@@ -42,8 +66,8 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Request failed' }));
-      throw new Error(error.detail || `HTTP ${response.status}: ${response.statusText}`);
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Запрос не выполнен'));
     }
 
     if (response.status === 204) return null;
@@ -66,8 +90,8 @@ export const authAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Login failed' }));
-      throw new Error(error.detail || 'Login failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось выполнить вход'));
     }
 
     return response.json();

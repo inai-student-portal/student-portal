@@ -1,70 +1,53 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { TextInput, Select, Badge, Pagination } from '@mantine/core';
+import { TextInput, Select, Badge } from '@mantine/core';
 import {
     IconSearch, IconPlus, IconCalendar, IconMapPin,
     IconClock, IconEdit, IconTrash, IconFilter, IconChevronRight
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { eventsAPI } from '@/lib/api';
+import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 const categories = ['Все категории', 'Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Олимпиады', 'Спорт'];
 
 export default function EventsListPage() {
     const [search, setSearch] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [category, setCategory] = useState<string | null>('Все категории');
     const [activeStatus, setActiveStatus] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
-    const [events, setEvents] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [deleting, setDeleting] = useState<number | null>(null);
 
     useEffect(() => {
-        loadEvents();
-    }, [activeStatus, category, search]);
+      const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+      return () => clearTimeout(timeout);
+    }, [search]);
 
-    async function loadEvents() {
-        try {
-            setLoading(true);
-            const params: any = {};
-
-            if (activeStatus !== 'all') {
-                params.status = activeStatus;
-            }
-
-            if (category && category !== 'Все категории') {
-                params.category = category;
-            }
-
-            if (search) {
-                params.search = search;
-            }
-
-            const data = await eventsAPI.getAll(params);
-            setEvents(data);
-        } catch (error) {
-            console.error('Failed to load events:', error);
-        } finally {
-            setLoading(false);
-        }
-    }
+    const queryKey = JSON.stringify([activeStatus, category, debouncedSearch]);
+    const {
+      records: events, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
+    } = useAdminPagedList<any>(queryKey, (skip, limit) => eventsAPI.getAll({
+      skip, limit,
+      status: activeStatus === 'all' ? undefined : activeStatus,
+      category: category && category !== 'Все категории' ? category : undefined,
+      search: debouncedSearch || undefined,
+    }));
 
     async function handleDelete(id: number) {
-        if (!confirm('Удалить мероприятие?')) return;
-
-        try {
-            await eventsAPI.delete(id);
-            loadEvents();
-        } catch (error) {
-            console.error('Failed to delete event:', error);
-            alert('Ошибка при удалении мероприятия');
-        }
+      if (deleting !== null || !confirm('Удалить мероприятие?')) return;
+      setDeleting(id);
+      try {
+        await eventsAPI.delete(id);
+        reload();
+      } catch (cause) {
+        alert(cause instanceof Error ? cause.message : 'Ошибка при удалении мероприятия');
+      } finally {
+        setDeleting(null);
+      }
     }
 
     const filteredEvents = events;
-    const allEvents = events;
-    const publishedCount = events.filter(e => e.status === 'published').length;
-    const draftCount = events.filter(e => e.status === 'draft').length;
-    const archivedCount = events.filter(e => e.status === 'archived').length;
 
     return (
         <div className="max-w-[1400px] mx-auto space-y-6">
@@ -97,7 +80,7 @@ export default function EventsListPage() {
                             activeStatus === 'all' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        Все ({allEvents.length})
+                        Все
                     </button>
                     <button
                         type="button"
@@ -115,7 +98,7 @@ export default function EventsListPage() {
                             activeStatus === 'draft' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        Черновики ({draftCount})
+                        Черновики
                     </button>
                     <button
                         type="button"
@@ -136,6 +119,7 @@ export default function EventsListPage() {
                             leftSection={<IconSearch size={16} className="text-gray-400" />}
                             value={search}
                             onChange={(e) => setSearch(e.currentTarget.value)}
+                                maxLength={120}
                             radius="md"
                             size="sm"
                         />
@@ -174,6 +158,10 @@ export default function EventsListPage() {
                                     Загрузка...
                                 </td>
                             </tr>
+                        ) : error ? (
+                            <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">
+                              Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button>
+                            </td></tr>
                         ) : filteredEvents.length > 0 ? (
                             filteredEvents.map((event) => (
                                 <tr key={event.id} className="hover:bg-gray-50/60 transition-colors">
@@ -237,7 +225,8 @@ export default function EventsListPage() {
                                                 <IconEdit size={16} />
                                             </Link>
                                             <button
-                                                onClick={() => handleDelete(event.id)}
+                                                disabled={deleting !== null}
+                                                onClick={() => void handleDelete(event.id)}
                                                 className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                                 title="Удалить"
                                             >
@@ -258,14 +247,19 @@ export default function EventsListPage() {
                     </table>
                 </div>
 
-                {/* Пагинация */}
-                {filteredEvents.length > 0 && (
-                    <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex items-center justify-between">
-            <span className="text-xs text-gray-400 font-medium">
-              Показано {filteredEvents.length} из {filteredEvents.length} записей
-            </span>
-                        <Pagination total={1} size="sm" color="teal" radius="md" />
-                    </div>
+                {!loading && !error && (
+                  <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
+                    <span role="status" className="text-xs text-gray-500">
+                      Загружено {events.length} записей{hasMore ? ' — есть ещё' : ''}.
+                    </span>
+                    {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
+                      onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] text-white px-4 py-2 text-xs disabled:opacity-50">
+                      {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+                    </button>}
+                    {moreError && <p role="alert" className="text-xs text-red-700">
+                      {moreError} <button type="button" className="underline" onClick={() => void loadMore()}>Повторить</button>
+                    </p>}
+                  </div>
                 )}
             </div>
 

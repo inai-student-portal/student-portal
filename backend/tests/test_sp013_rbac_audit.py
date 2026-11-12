@@ -98,6 +98,29 @@ class RoleAuditApiTests(unittest.TestCase):
         self.assertEqual(stats.json()["messages_count"], 0)
         self.assertEqual(stats.json()["views_change"], "—")
 
+    def test_admin_cannot_provision_a_user_with_weak_password(self):
+        self.identity = 2
+        weak = self.client.post("/api/admin/users", json={
+            "email": "weak@example.org", "password": "short",
+            "full_name": "Weak account", "role": "student",
+        })
+        self.assertEqual(weak.status_code, 422, weak.text)
+        self.assertEqual(self._activity_count(), 0)
+        with self.Session() as db:
+            self.assertIsNone(db.query(User).filter(User.email == "weak@example.org").first())
+
+        strong = self.client.post("/api/admin/users", json={
+            "email": "strong@example.org", "password": "unique-password-2026-strong",
+            "full_name": "Strong account", "role": "student",
+        })
+        self.assertEqual(strong.status_code, 200, strong.text)
+        self.assertEqual(self._activity_count(), 1)
+        from src.utils.auth import verify_password
+        with self.Session() as db:
+            user = db.query(User).filter(User.email == "strong@example.org").one()
+            self.assertNotEqual(user.hashed_password, "unique-password-2026-strong")
+            self.assertTrue(verify_password("unique-password-2026-strong", user.hashed_password))
+
     def test_admin_cannot_elevate_roles_or_modify_privileged_users(self):
         self.identity = 2
         role_grant = self.client.put("/api/admin/users/1", json={"role": "superadmin"})

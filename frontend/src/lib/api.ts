@@ -442,6 +442,15 @@ export const newsAPI = {
   async getByIdPublic(id: number) {
     return fetchPublicJson(`/api/admin/news/public/${id}`);
   },
+
+  async getPublicCatalog(params?: { skip?: number; limit?: number; category?: string; search?: string }) {
+    const query = new URLSearchParams();
+    query.set('skip', String(params?.skip ?? 0));
+    query.set('limit', String(params?.limit ?? 10));
+    if (params?.category && params.category !== 'Все') query.set('category', params.category);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    return fetchPublicJson('/api/admin/news/public/catalog?' + query.toString());
+  },
 };
 
 // ==================== EVENTS API ====================

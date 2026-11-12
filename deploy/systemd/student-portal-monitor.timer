@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Student Portal availability and backup monitor every five minutes
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+RandomizedDelaySec=15s
+Unit=student-portal-monitor.service
+
+[Install]
+WantedBy=timers.target

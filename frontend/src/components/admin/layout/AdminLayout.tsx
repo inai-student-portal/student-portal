@@ -27,12 +27,14 @@ function canOpen(role: string, path: string) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
-    const [role, setRole] = useState<StaffRole | null>(null);
+    const [identity, setIdentity] = useState<{ role: StaffRole; fullName: string } | null>(null);
+    const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
 
     useEffect(() => {
         let active = true;
-        setRole(null);
-        void authAPI.getMe().then((user: { role: string; must_change_password?: boolean }) => {
+        setIdentity(null);
+        setMobileNavigationOpen(false);
+        void authAPI.getMe().then((user: { role: string; full_name?: string; must_change_password?: boolean }) => {
             if (!active) return;
             if (user.must_change_password) {
                 window.location.assign('/change-password');
@@ -46,23 +48,42 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 window.location.assign(landing[user.role as StaffRole]);
                 return;
             }
-            setRole(user.role as StaffRole);
+            setIdentity({ role: user.role as StaffRole, fullName: user.full_name || 'Сотрудник' });
         }).catch(() => {
             if (active) window.location.assign('/login');
         });
         return () => { active = false; };
     }, [pathname]);
 
-    if (!role) {
+    if (!identity) {
         return <div role="status" className="p-8 text-gray-600">Проверка доступа…</div>;
     }
 
     return (
         <div className="flex min-h-screen bg-[#f4f6fb]">
-            <Sidebar role={role} />
-            <div className="flex-1 flex flex-col min-h-screen pl-[260px]">
-                <Header />
-                <main className="flex-1 p-7 overflow-y-auto">{children}</main>
+            <div className="hidden lg:block">
+                <Sidebar role={identity.role} />
+            </div>
+            {mobileNavigationOpen && (
+                <div className="fixed inset-0 z-[100] lg:hidden">
+                    <button
+                        type="button"
+                        aria-label="Закрыть меню"
+                        className="absolute inset-0 w-full bg-black/50"
+                        onClick={() => setMobileNavigationOpen(false)}
+                    />
+                    <Sidebar role={identity.role} onNavigate={() => setMobileNavigationOpen(false)} />
+                </div>
+            )}
+            <div className="min-w-0 w-full flex flex-col min-h-screen lg:pl-[260px]">
+                <Header
+                    role={identity.role}
+                    fullName={identity.fullName}
+                    onOpenNavigation={() => setMobileNavigationOpen(true)}
+                />
+                <main className="flex-1 min-w-0 px-3 py-4 sm:p-6 lg:p-7">
+                    {children}
+                </main>
             </div>
         </div>
     );

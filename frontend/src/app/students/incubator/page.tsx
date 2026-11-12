@@ -3,7 +3,6 @@
 import { Container, Title, Text, Group, Box, List } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 import Image from 'next/image';
-import Link from 'next/link';
 
 export default function IncubatorPage() {
   return (
@@ -87,19 +86,8 @@ export default function IncubatorPage() {
           Программа позволит студентам подготовить свои стартап-проекты на республиканский конкурс стартапов вузов. В состав жюри входят международные и местные независимые эксперты, а также представители индустрии. На реализацию одного стартап-проекта победителю конкурса выделяются денежные средства в размере 200 тысяч сомов. Результаты проведенного конкурса размещаются на сайте «Кыргызпатента» и Госфонда ИС. На текущий момент все команды уже дали свои идеи для Бизнес-инкубатора. Половина из команд уже на 50-60 % выполнили свои проекты.
         </Text>
 
-        {/* Ссылки на проекты */}
-        <Box mb={60} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <Link href="#" style={{ textDecoration: 'none' }}>
-            <Text fw={700} c="#1A235E" size="md" style={{ transition: 'color 0.2s' }}>
-              Проекты бизнес инкубатора 1
-            </Text>
-          </Link>
-          <Link href="#" style={{ textDecoration: 'none' }}>
-            <Text fw={700} c="#1A235E" size="md" style={{ transition: 'color 0.2s' }}>
-              Проекты бизнес инкубатора 2
-            </Text>
-          </Link>
-        </Box>
+        {/* Ссылки на отдельные проекты будут показаны только после
+            подтверждения действительных URL университетом. */}
 
         {/* Галерея фотографий с эффектом наложения */}
         <Box 

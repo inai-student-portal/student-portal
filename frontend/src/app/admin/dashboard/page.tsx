@@ -9,7 +9,7 @@ import {
   IconEye,
   IconClock,
 } from '@tabler/icons-react';
-import { Avatar } from '@mantine/core';
+import { Avatar, Button } from '@mantine/core';
 import { authAPI, dashboardAPI } from '@/lib/api';
 
 export default function DashboardPage() {
@@ -22,6 +22,7 @@ export default function DashboardPage() {
   ]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     // JWT is HttpOnly: never inspect document.cookie.
@@ -40,6 +41,7 @@ export default function DashboardPage() {
   async function loadDashboardData() {
     try {
       setLoading(true);
+      setLoadError(false);
       const [statsData, activityData] = await Promise.all([
         dashboardAPI.getStats(),
         dashboardAPI.getActivity(10),
@@ -56,6 +58,7 @@ export default function DashboardPage() {
       setRecentActivity(activityData);
     } catch (error) {
       console.error('Failed to load dashboard data:', error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -66,6 +69,19 @@ export default function DashboardPage() {
         <div className="text-center py-10">
           <p className="text-gray-400">Загрузка данных...</p>
         </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="w-full py-10 text-center space-y-4">
+        <p role="alert" className="text-red-700">
+          Не удалось загрузить статистику. Данные временно недоступны.
+        </p>
+        <Button onClick={() => void loadDashboardData()} color="dark">
+          Повторить загрузку
+        </Button>
       </div>
     );
   }

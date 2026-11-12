@@ -18,5 +18,15 @@ test("admin uploads an actual document before publishing", async ({ page }) => {
   ]);
   expect(uploaded.status(), await uploaded.text()).toBe(200);
   await expect(page.getByText(/Файл загружен: qa-document\.txt/)).toBeVisible();
+  const [saved] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === "/api/admin/documents" && r.request().method() === "POST"),
+    page.getByRole("button", { name: "Сохранить", exact: true }).click(),
+  ]);
+  expect(saved.status(), await saved.text()).toBe(201);
+  const created = await saved.json();
+  expect(created.is_published).toBe(false);
+  expect(created.file_path).toMatch(/^\/uploads\/documents\//);
+  const publicUrl = `${process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000"}/api/admin/documents/public/${created.id}`;
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
 
 });

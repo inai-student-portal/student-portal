@@ -8,6 +8,7 @@ import { settingsAPI } from '@/lib/api';
 export function ContactInfo() {
     const [settings, setSettings] = useState<any>({});
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
 
     useEffect(() => {
         loadSettings();
@@ -16,16 +17,14 @@ export function ContactInfo() {
     async function loadSettings() {
         try {
             setLoading(true);
-            const data = await settingsAPI.getAll();
-
-            // Convert array to object for easier access
-            const settingsObj: any = {};
-            data.forEach((item: any) => {
-                settingsObj[item.key] = item.value;
-            });
-            setSettings(settingsObj);
+            setLoadError(false);
+            // This component is public. Never query the privileged /settings list.
+            const data = await settingsAPI.getPublic();
+            setSettings(data?.contacts || {});
         } catch (error) {
-            console.error('Failed to load settings:', error);
+            console.error('Failed to load public contacts:', error);
+            setLoadError(true);
+            setSettings({});
         } finally {
             setLoading(false);
         }
@@ -47,7 +46,9 @@ export function ContactInfo() {
     }
 
     return (
-        <SimpleGrid cols={2} spacing={30}>
+        <div>
+        {loadError && <Text role="status" size="xs" c="dimmed" mb="sm">Публичные настройки временно недоступны; показаны справочные контакты.</Text>}
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={30}>
             {data.map((item, index) => (
                 <Group key={index} align="center" wrap="nowrap" gap="md">
                     <item.icon size={28} className="text-[#1A235E]" stroke={2} />
@@ -57,5 +58,6 @@ export function ContactInfo() {
                 </Group>
             ))}
         </SimpleGrid>
+        </div>
     );
 }

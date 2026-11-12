@@ -218,7 +218,9 @@ export default function NewsListPage() {
                               <IconEdit size={16} />
                             </Link>
                             <button
-                                onClick={() => handleDelete(item.id)}
+                                type="button"
+                                disabled={deleting !== null}
+                                onClick={() => void handleDelete(item.id)}
                                 className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                 title="Удалить"
                             >

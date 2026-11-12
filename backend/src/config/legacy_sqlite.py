@@ -14,6 +14,7 @@ from scripts.sqlite_inventory import _read_only, create_backup
 LEGACY_COLUMNS = {
     "users": [
         ("auth_version", "ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0"),
+        ("must_change_password", "ALTER TABLE users ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT 0"),
         ("mfa_enabled", "ALTER TABLE users ADD COLUMN mfa_enabled BOOLEAN NOT NULL DEFAULT 0"),
         ("mfa_secret_encrypted", "ALTER TABLE users ADD COLUMN mfa_secret_encrypted VARCHAR(512)"),
         ("mfa_pending_secret_encrypted", "ALTER TABLE users ADD COLUMN mfa_pending_secret_encrypted VARCHAR(512)"),

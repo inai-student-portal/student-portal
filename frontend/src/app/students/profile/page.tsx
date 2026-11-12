@@ -170,12 +170,13 @@ export default function ProfilePage() {
                     },
                     list: {
                         display: "flex",
-                        padding: "20px 40px 0",
+                        flexWrap: "wrap",
+                        padding: "16px clamp(12px, 3vw, 32px) 0",
                         borderBottom: "1px solid #E9ECEF",
-                        gap: "40px",
+                        gap: "8px clamp(12px, 3vw, 24px)",
                     },
                     tab: {
-                        fontSize: "18px",
+                        fontSize: "clamp(14px, 2.5vw, 18px)",
                         fontWeight: 500,
                         paddingBottom: "12px",
                         backgroundColor: "transparent",
@@ -185,7 +186,7 @@ export default function ProfilePage() {
                         borderBottom: "3px solid transparent",
                         transition: "color 0.2s, border-color 0.2s",
                     },
-                    panel: { padding: "30px 40px" },
+                    panel: { padding: "clamp(14px, 3vw, 32px)" },
                 }}
             >
                 <Tabs.List>
@@ -214,8 +215,8 @@ export default function ProfilePage() {
     };
 
     return (
-        <Container size="xl" py="xl">
-            <Grid gutter="xl">
+        <Container size="xl" py={{ base: "md", sm: "xl" }} px={{ base: "sm", sm: "md" }}>
+            <Grid gutter={{ base: "md", sm: "xl" }}>
                 <Grid.Col span={{ base: 12, md: 3.5 }}>
                     <Grid gutter="md">
                         <Grid.Col span={12}>

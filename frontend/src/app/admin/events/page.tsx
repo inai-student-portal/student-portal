@@ -89,7 +89,7 @@ export default function EventsListPage() {
                             activeStatus === 'published' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        Активные ({publishedCount})
+                        Активные
                     </button>
                     <button
                         type="button"
@@ -107,7 +107,7 @@ export default function EventsListPage() {
                             activeStatus === 'archived' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        Завершенные ({archivedCount})
+                        Завершенные
                     </button>
                 </div>
 

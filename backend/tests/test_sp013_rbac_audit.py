@@ -105,6 +105,10 @@ class RoleAuditApiTests(unittest.TestCase):
             "full_name": "Weak account", "role": "student",
         })
         self.assertEqual(weak.status_code, 422, weak.text)
+        self.assertEqual(self.client.post("/api/admin/users", json={
+            "email": "unicode-too-long@example.org", "password": "ä" * 40,
+            "full_name": "Unicode password", "role": "student",
+        }).status_code, 422)
         self.assertEqual(self._activity_count(), 0)
         with self.Session() as db:
             self.assertIsNone(db.query(User).filter(User.email == "weak@example.org").first())
@@ -120,6 +124,7 @@ class RoleAuditApiTests(unittest.TestCase):
             user = db.query(User).filter(User.email == "strong@example.org").one()
             self.assertNotEqual(user.hashed_password, "unique-password-2026-strong")
             self.assertTrue(verify_password("unique-password-2026-strong", user.hashed_password))
+            self.assertTrue(user.must_change_password)
 
     def test_students_cannot_change_university_academic_records(self):
         self.identity = 1

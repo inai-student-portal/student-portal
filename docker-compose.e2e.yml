@@ -12,7 +12,8 @@ services:
       UPLOAD_DIR: .e2e-runs/pytest-uploads-${E2E_RUN_ID:?Missing test run ID}
       DEBUG: "true"
       COOKIE_SECURE: "false"
-      CORS_ORIGINS: http://localhost:13000
+      # Existing TestClient fixtures expect this origin in their CSRF tests.
+      CORS_ORIGINS: http://localhost:3000
       SECRET_KEY: e2e-private-run-key-only-not-production-2026-abcdefghijklmnopqrstuvwxyz
       MFA_ENCRYPTION_KEY: KioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKio=
       E2E_TEST_MODE: "1"

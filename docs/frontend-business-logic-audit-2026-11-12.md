@@ -71,7 +71,7 @@ Current resume implementation **does not include a separate draft state**, despi
 - Related feed failures do not hide a valid news/event; true 404 is not reported as temporary outage.
 - Cyrillic CMS slugs resolve after publish and do not appear after unpublish.
 - No missing syllabus PDF links or speculative course credits/hours are offered as confirmed.
-- Frontend build, backend tests, PostgreSQL, container smoke and Playwright E2E are all green on the PR **head** before merge. **Currently blocked by Actions issue #80 (no job steps executed).**
+- **Unverified on latest head:** frontend build, backend tests, PostgreSQL, container smoke and Playwright E2E. Actions issue #80 blocks execution. Maintainer elected to merge a development candidate without green CI, followed by teammate manual QA; this is NOT production acceptance.
 
 ## 6. Explicit non-goals
 
@@ -88,4 +88,4 @@ Employer auth, public CV browsing, chat, AI diagnosis, microservices migration, 
 
 ### Merge gate
 
-Require the current PR head to pass `tsc`, `npm run build`, backend tests (including the new pagination and security regressions), PostgreSQL migration/schema tests, Docker production smoke and Chromium E2E. Then perform actual browser mobile/keyboard/cross-browser testing. No production deployment or merge is implied by the commits above.
+**Development merge exception (explicit maintainer decision):** PR #79 may be merged into `develop` with GitHub Actions blocked. Treat every CI result as **unknown**, not passing. An independent teammate must complete [manual QA](manual-qa-handoff.md) and fix every blocker/high-impact regression before any production deployment. The real production release workflow continues to require exact-commit CI checks, migrations, smoke tests and release approval. This is a decision to sequence testing after the development merge, not to remove the release safety gate.

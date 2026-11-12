@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from src.utils.html_sanitizer import sanitize_cms_html
 from typing import Optional, List, Any
 from datetime import datetime
 
@@ -7,6 +8,11 @@ class PageBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=500)
     slug: str = Field(..., min_length=1, max_length=200)
     content: Optional[str] = None  # Legacy field, now optional
+    @field_validator("content")
+    @classmethod
+    def clean_content(cls, value: Optional[str]) -> Optional[str]:
+        return sanitize_cms_html(value)
+
     content_blocks: Optional[List[Any]] = None  # Array of content blocks
     template_type: str = Field(default="default")
     show_in_menu: bool = False
@@ -28,6 +34,11 @@ class PageUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     slug: Optional[str] = Field(None, min_length=1, max_length=200)
     content: Optional[str] = None
+    @field_validator("content")
+    @classmethod
+    def clean_content(cls, value: Optional[str]) -> Optional[str]:
+        return sanitize_cms_html(value)
+
     content_blocks: Optional[List[Any]] = None
     template_type: Optional[str] = None
     show_in_menu: Optional[bool] = None

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Group, Burger, Drawer, UnstyledButton, TextInput, Menu, Divider, Stack } from '@mantine/core';
+import { Burger, Drawer, UnstyledButton, TextInput, Menu, Divider, Stack } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconSearch, IconChevronDown, IconExternalLink } from '@tabler/icons-react';
 import Link from 'next/link';
@@ -173,7 +173,7 @@ export function Header() {
                         <span className="hidden sm:block max-w-44 text-[10px] leading-tight font-semibold text-slate-500">{t('institute')}</span>
                     </Link>
 
-                    <Group gap="sm" className="hidden lg:flex">
+                    <div className="hidden lg:flex items-center gap-3">
                         <TextInput
                             placeholder={t('search')}
                             leftSection={<IconSearch size={16} stroke={1.5} />}
@@ -192,7 +192,7 @@ export function Header() {
                                 {locales.map(lang => <option key={lang} value={lang}>{localeLabels[lang]}</option>)}
                             </select>
                         </label>
-                    </Group>
+                    </div>
 
                     <Burger opened={opened} onClick={toggle} hiddenFrom="lg" size="sm" aria-label={t('menu')} />
                 </div>

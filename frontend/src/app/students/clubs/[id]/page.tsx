@@ -1,18 +1,16 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Container, Title, Text, Group, Box, Grid, List, TextInput, Select, MultiSelect, Button } from '@mantine/core';
+import { Container, Title, Text, Group, Box, Grid, List, TextInput, Button } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 import Image from 'next/image';
-import { notFound, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 
-import { clubsData, groupOptions, clubOptions } from '../../../../data/clubData';
-import { clubsAPI } from '@/lib/api';
-import { getProfileState, joinClub, leaveClub, PROFILE_EVENT, type ProfileState } from '../../../../data/profileStore';
+import { clubsAPI, getImageUrl } from '@/lib/api';
 
 const validateContact = (value: string): boolean => {
-  const telegramRegex = /^@[a-zA-Z0-9_]{3,}$/;
+  const telegramRegex = /^@[a-zA-Z0-9_]{3,32}$/;
   const phoneRegex = /^\+996\d{9}$/;
   return telegramRegex.test(value) || phoneRegex.test(value);
 };
@@ -25,13 +23,10 @@ export default function ClubDetailsPage() {
   const [myClubs, setMyClubs] = useState<any[]>([]);
   const [loadingClubs, setLoadingClubs] = useState(true);
   const [loadingClub, setLoadingClub] = useState(true);
-  const [formData, setFormData] = useState({
-    name: '',
-    group: '',
-    contact: '',
-    directions: [] as string[],
-  });
-  const [errors, setErrors] = useState({ name: false, group: false, contact: false, directions: false });
+  const [contact, setContact] = useState('');
+  const [contactError, setContactError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [loadError, setLoadError] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -41,12 +36,14 @@ export default function ClubDetailsPage() {
   }, [currentId]);
 
   const loadClubData = async () => {
+    setLoadingClub(true);
+    setLoadError(false);
     try {
       const clubData = await clubsAPI.getClubBySlug(currentId);
       setClub(clubData);
-      setFormData(prev => ({ ...prev, directions: [clubData.name] }));
     } catch (error) {
       console.error("Failed to load club:", error);
+      setLoadError(true);
     } finally {
       setLoadingClub(false);
     }
@@ -67,66 +64,52 @@ export default function ClubDetailsPage() {
     return <Container size="lg" py={80}>Loading...</Container>;
   }
 
-  if (!club) return notFound();
+  if (loadError || !club) {
+    return (
+      <Container size="lg" py={80}>
+        <Text role="alert" mb="md">Не удалось загрузить сведения о клубе. Возможно, он больше не опубликован или сервис недоступен.</Text>
+        <Button onClick={() => void loadClubData()}>Попробовать снова</Button>
+      </Container>
+    );
+  }
 
-  // Check if user is already in this club by matching club name
-  const isAlreadyInThisClub = myClubs.some(c => c.club_name === club.name);
-
-  const handleContactChange = (value: string) => {
-    // Если начинается с @ — это Telegram username, не трогаем
-    if (value.startsWith('@')) {
-      setFormData({ ...formData, contact: value });
-      return;
-    }
-    // Иначе — форматируем как номер телефона
-    const digits = value.replace(/\D/g, '');
-    if (digits.length === 0) {
-      setFormData({ ...formData, contact: '' });
-    } else if (digits.startsWith('996')) {
-      setFormData({ ...formData, contact: '+' + digits });
-    } else if (digits.startsWith('0')) {
-      setFormData({ ...formData, contact: '+996' + digits.slice(1) });
-    } else {
-      setFormData({ ...formData, contact: '+996' + digits });
-    }
-  };
+  const membership = myClubs.find(c => c.club_id === club.id);
 
   const handleSubmit = async () => {
-    const newErrors = {
-      name: formData.name.trim() === '',
-      group: formData.group === '',
-      contact: !validateContact(formData.contact),
-      directions: formData.directions.length === 0,
-    };
-    setErrors(newErrors);
-
-    if (!Object.values(newErrors).includes(true)) {
-      setSubmitting(true);
-      try {
-        await clubsAPI.joinClub(club.id);
-        await loadMyClubs();
-        setIsSuccess(true);
-      } catch (error: any) {
-        console.error("Failed to join club:", error);
-        alert(error.message || "Не удалось вступить в клуб");
-      } finally {
-        setSubmitting(false);
-      }
+    setActionError('');
+    if (!validateContact(contact.trim())) {
+      setContactError('Введите @username или номер +996XXXXXXXXX');
+      return;
+    }
+    setContactError('');
+    setSubmitting(true);
+    try {
+      // The backend stores exactly the selected club and supplied contact.
+      // Do not request details the API cannot persist.
+      await clubsAPI.joinClub(club.id, contact.trim());
+      await loadMyClubs();
+      setIsSuccess(true);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Не удалось отправить заявку');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleLeave = async () => {
+  const handleCancelOrLeave = async () => {
+    if (!membership) return;
+    setActionError('');
     setSubmitting(true);
     try {
-      const clubToLeave = myClubs.find(c => c.club_name === club.name);
-      if (clubToLeave) {
-        await clubsAPI.leaveClub(clubToLeave.club_id);
-        await loadMyClubs();
-        setIsSuccess(false);
+      if (membership.status === 'pending') {
+        await clubsAPI.cancelApplication(club.id);
+      } else if (membership.status === 'active') {
+        await clubsAPI.leaveClub(club.id);
       }
-    } catch (error: any) {
-      console.error("Failed to leave club:", error);
-      alert(error.message || "Не удалось покинуть клуб");
+      setIsSuccess(false);
+      await loadMyClubs();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Не удалось обновить заявку');
     } finally {
       setSubmitting(false);
     }
@@ -158,7 +141,7 @@ export default function ClubDetailsPage() {
               </Text>
               <Text c="dimmed" fw={500} size="sm" tt="uppercase"> / </Text>
               <Text c="#1A235E" fw={600} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-                {club.title}
+                {club.name}
               </Text>
             </Group>
           </Group>
@@ -187,7 +170,7 @@ export default function ClubDetailsPage() {
             </Grid.Col>
             <Grid.Col span={{ base: 12, md: 5 }}>
               <Box style={{ position: 'relative', width: '100%', height: '250px' }}>
-                <Image src={club.image_url} alt="Club image" fill style={{ objectFit: 'contain' }} unoptimized />
+                {club.image_url ? <Image src={getImageUrl(club.image_url)} alt={`Изображение клуба ${club.name}`} fill style={{ objectFit: 'contain' }} unoptimized /> : <Box className="h-full flex items-center justify-center bg-gray-50 rounded-lg"><Text c="dimmed">Фото клуба пока не добавлено</Text></Box>}
               </Box>
             </Grid.Col>
           </Grid>
@@ -206,7 +189,7 @@ export default function ClubDetailsPage() {
           }}>
             <Box style={{ position: 'relative', width: '120px', height: '140px', backgroundColor: '#1A235E', borderRadius: '12px' }}>
               <Box style={{ position: 'absolute', top: 0, left: '15px', right: 0, bottom: 0, overflow: 'hidden', borderRadius: '0 12px 12px 0' }}>
-                <Image src={club.leader_image} alt={club.leader_name} fill style={{ objectFit: 'cover' }} unoptimized />
+                {club.leader_image ? <Image src={getImageUrl(club.leader_image)} alt={club.leader_name || 'Представитель клуба'} fill style={{ objectFit: 'cover' }} unoptimized /> : <Box className="h-full flex items-center justify-center text-white"><IconSchool size={36} /></Box>}
               </Box>
             </Box>
             <Box flex={1}>
@@ -216,110 +199,36 @@ export default function ClubDetailsPage() {
             </Box>
           </Box>
 
-          {/* ФОРМА */}
-          <Box style={{
-            maxWidth: '700px', margin: '0 auto',
-            backgroundColor: 'white', borderRadius: '24px', padding: '60px 40px',
-            boxShadow: '0 20px 50px rgba(0,0,0,0.05)', border: '1px solid #f1f3f5'
-          }}>
-            <Title order={2} ta="center" c="#212529" style={{ fontSize: '32px' }} mb={40}>
-              Вступай в команду!
+          {/* A club application saves only the selected club and a contact method. */}
+          <Box style={{ maxWidth: '700px', margin: '0 auto', backgroundColor: 'white', borderRadius: '24px', padding: '40px 32px', boxShadow: '0 20px 50px rgba(0,0,0,0.05)', border: '1px solid #f1f3f5' }}>
+            <Title order={2} ta="center" c="#212529" style={{ fontSize: '30px' }} mb={24}>
+              Вступить в клуб
             </Title>
-
-            <Box style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-
-              <Box>
-                <Text fw={500} size="sm" mb={8} c={errors.name ? '#fa5252' : '#212529'}>
-                  Как к вам обращаться?
+            {actionError && <Text role="alert" c="red" mb="md">{actionError}</Text>}
+            {isSuccess ? (
+              <Text role="status" ta="center" c="teal">Заявка сохранена и ожидает решения администратора. Проверить её статус можно в личном кабинете.</Text>
+            ) : membership ? (
+              <Box ta="center">
+                <Text fw={600} c="#1A235E" mb="md">
+                  {membership.status === 'pending' ? 'Заявка на рассмотрении' : 'Вы состоите в этом клубе'}
                 </Text>
-                <TextInput
-                    placeholder={errors.name ? "Это поле обязательно." : "Иванов Иван"}
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    styles={inputStyles(errors.name)}
-                    onFocus={() => setErrors({ ...errors, name: false })}
-                />
+                <Group justify="center">
+                  <Button component={Link} href="/students/profile" variant="outline" color="#1A235E">Личный кабинет</Button>
+                  <Button variant="outline" color="red" loading={submitting} onClick={handleCancelOrLeave}>
+                    {membership.status === 'pending' ? 'Отменить заявку' : 'Покинуть клуб'}
+                  </Button>
+                </Group>
               </Box>
-
+            ) : (
               <Box>
-                <Text fw={500} size="sm" mb={8} c={errors.group ? '#fa5252' : '#212529'}>
-                  Группа / Курс:
-                </Text>
-                <Select
-                    placeholder={errors.group ? "Это поле обязательно." : "Выберите группу"}
-                    data={groupOptions}
-                    value={formData.group || null}
-                    onChange={(val) => setFormData({ ...formData, group: val || '' })}
-                    styles={inputStyles(errors.group)}
-                    onFocus={() => setErrors({ ...errors, group: false })}
-                />
+                <Text mb="sm" c="dimmed" size="sm">Для заявки требуется только контакт. Имя и учебная группа берутся из вашей учётной записи.</Text>
+                <TextInput label="Контакт в Telegram или WhatsApp" placeholder="@username или +996XXXXXXXXX"
+                  value={contact} onChange={event => { setContact(event.currentTarget.value); setContactError(''); }}
+                  error={contactError} styles={inputStyles(!!contactError)} mb="lg" />
+                <Button fullWidth size="lg" color="#141A51" loading={submitting || loadingClubs}
+                  disabled={submitting || loadingClubs} onClick={handleSubmit}>Отправить заявку</Button>
               </Box>
-
-              <Box>
-                <Text fw={500} size="sm" mb={8} c={errors.contact ? '#fa5252' : '#212529'}>
-                  Контакт в Telegram/WhatsApp
-                </Text>
-                <TextInput
-                    placeholder="@username или +996XXXXXXXXX"
-                    value={formData.contact}
-                    onChange={(e) => handleContactChange(e.target.value)}
-                    error={errors.contact ? "Введите @username или номер в формате +996XXXXXXXXX" : undefined}
-                    styles={inputStyles(errors.contact)}
-                    onFocus={() => setErrors({ ...errors, contact: false })}
-                />
-              </Box>
-
-              <Box>
-                <Text fw={500} size="sm" mb={8} c={errors.directions ? '#fa5252' : '#212529'}>
-                  Выбери своё направление (можно несколько)
-                </Text>
-                <MultiSelect
-                    placeholder={errors.directions ? "Это поле обязательно." : "Выберите направление"}
-                    data={clubOptions}
-                    value={formData.directions}
-                    onChange={(val) => setFormData({ ...formData, directions: val })}
-                    styles={inputStyles(errors.directions)}
-                    onFocus={() => setErrors({ ...errors, directions: false })}
-                />
-              </Box>
-
-              <Box mt={20}>
-                {isSuccess ? (
-                    <Box ta="center">
-                      <Button fullWidth size="lg" radius="xl"
-                              style={{ backgroundColor: '#9aa5e9', color: '#1A235E', padding: '0', height: '54px', marginBottom: '16px' }}>
-                        Заявка отправлена! Почти в команде!
-                      </Button>
-                      <Text c="dimmed" size="sm" lh={1.6}>
-                        Твоя заявка успешно отправлена и уже летит в наш штаб. Мы изучим её и напишем тебе в Telegram/WhatsApp в течение <strong>24 часов.</strong><br />
-                        А пока подписывайся на наш канал, чтобы быть в курсе всех движей)
-                      </Text>
-                    </Box>
-                ) : isAlreadyInThisClub ? (
-                    <Box ta="center">
-                      <Text c="#1A235E" fw={600} size="md" mb={16}>Ты уже состоишь в этом клубе</Text>
-                      <Group justify="center" gap={16}>
-                        <Button component={Link} href="/students/profile" radius="xl" size="md"
-                                style={{ backgroundColor: '#1A235E', color: '#fff', padding: '0 32px', height: 48 }}>
-                          Перейти в профиль
-                        </Button>
-                        <Button radius="xl" size="md" variant="outline" color="red"
-                                style={{ padding: '0 32px', height: 48 }} onClick={handleLeave}
-                                loading={submitting} disabled={submitting}>
-                          Покинуть клуб
-                        </Button>
-                      </Group>
-                    </Box>
-                ) : (
-                    <Button fullWidth size="lg" radius="xl" color="#FFD700" c="#212529"
-                            style={{ height: '54px' }} onClick={handleSubmit}
-                            loading={submitting} disabled={submitting}>
-                      Отправить заявку
-                    </Button>
-                )}
-              </Box>
-
-            </Box>
+            )}
           </Box>
 
         </Container>

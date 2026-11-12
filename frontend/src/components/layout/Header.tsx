@@ -133,11 +133,11 @@ export function Header() {
             {/* Правая колонка: Студенческая жизнь + Выпускникам */}
             <div style={{ flex: 1 }}>
                 <Divider label={t('studentLife')} labelPosition="left" my="xs" />
-                <Menu.Item component="a" href="/students/senate">Студенческий сенат</Menu.Item>
+                <Menu.Item component="a" href="/students/senate" >{t('senate')}</Menu.Item>
                 <Menu.Item component="a" href="/students/clubs">{t('clubs')}</Menu.Item>
                 <Menu.Item component="a" href="/students/incubator">{t('incubator')}</Menu.Item>
 
-                <Divider label="Выпускникам" labelPosition="left" my="xs" />
+                <Divider label={t('alumni')} labelPosition="left" my="xs" />
                 <Menu.Item component="a" href="/students/seniors?tab=bachelor">{t('bachelorAlumni')}</Menu.Item>
                 <Menu.Item component="a" href="/students/seniors?tab=master">{t('masterAlumni')}</Menu.Item>
 
@@ -317,7 +317,7 @@ export function Header() {
                                             <Link href="/students/profile" className="text-sm text-blue-600" onClick={close}>• {t('profile')}</Link>
                                             <Link href="/students/schedule" className="text-sm text-gray-600" onClick={close}>• {t('schedule')}</Link>
                                             <Link href="/students/exams" className="text-sm text-gray-600" onClick={close}>• {t('exams')}</Link>
-                                            <Link href="/students/senate" className="text-sm text-gray-600" onClick={close}>• Студенческий сенат</Link>
+                                            <Link href="/students/senate" className="text-sm text-gray-600" onClick={close} >• {t('senate')}</Link>
                                             <Link href="/students/clubs" className="text-sm text-gray-600" onClick={close}>• {t('clubs')}</Link>
                                             <Link href="https://lms.inai.kg/" target="_blank" className="text-sm text-orange-600" onClick={close}>• Ebilim</Link>
                                             <Link href="/students/seniors?tab=bachelor" className="text-sm text-gray-600" onClick={close}>• {t('bachelorAlumni')}</Link>

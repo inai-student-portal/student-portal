@@ -20,5 +20,5 @@ test("administrator sees operator-verified recovery form on student account", as
   await student.getByRole("link", { name: /Редактировать/ }).click();
   await expect(page.getByRole("heading", { name: "Восстановить доступ к аккаунту" })).toBeVisible();
   await expect(page.getByLabel("Ваш текущий пароль администратора")).toBeVisible();
-  await expect(page.getByLabel("Новый пароль пользователя", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Сбросить пароль пользователя" })).toBeVisible();
 });

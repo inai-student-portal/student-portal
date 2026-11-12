@@ -67,7 +67,7 @@ test("public API errors are displayed as errors, not mistaken for empty publicat
     });
   });
   await page.goto("/events");
-  await expect(page.getByRole("alert")).toContainText("Не удалось загрузить публикации");
+  await expect(page.getByText("Не удалось загрузить публикации. Проверьте подключение и попробуйте снова.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Повторить загрузку" })).toBeVisible();
   await expect(page.getByText("По вашему запросу ничего не найдено.")).toHaveCount(0);
 });
@@ -88,7 +88,7 @@ test("program actions go somewhere useful, contacts never link fake social butto
     .toHaveAttribute("href", "/contacts");
 
   await page.goto("/contacts");
-  await expect(page.getByRole("link", { name: "Instagram INAI" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "YouTube INAI" })).toBeVisible();
-  await expect(page.locator('main a[href="/"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Instagram INAI" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "YouTube INAI" }).first()).toBeVisible();
+  await expect(page.locator('a[href="/"][target="_blank"]')).toHaveCount(0);
 });

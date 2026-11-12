@@ -7,8 +7,8 @@ const runId = randomUUID();
 const externalServers = process.env.E2E_EXTERNAL_SERVERS === "1";
 const browserOrigin = process.env.E2E_FRONTEND_ORIGIN || "http://localhost:13000";
 const backendOrigin = process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000";
-if (externalServers && (browserOrigin !== "http://gateway" || backendOrigin !== "http://gateway")) {
-  throw new Error("Docker E2E tests must use their dedicated same-origin gateway");
+if (externalServers && (browserOrigin !== "http://localhost:13000" || backendOrigin !== "http://localhost:18000")) {
+  throw new Error("Docker E2E tests must use the isolated gateway namespace on ports 13000 and 18000");
 }
 
 export default defineConfig({

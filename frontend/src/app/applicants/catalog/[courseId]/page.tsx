@@ -1,4 +1,6 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Container, Title, Text, Breadcrumbs, Anchor, Button } from '@mantine/core';
 import { coursesData } from '@/data/catalogData';
@@ -10,12 +12,8 @@ const GraduationCapIcon = () => (
     </svg>
 );
 
-interface PageProps {
-    params: Promise<{ courseId: string }>;
-}
-
-export default async function CourseSyllabusPage({ params }: PageProps) {
-    const { courseId } = await params;
+export default function CourseSyllabusPage() {
+    const { courseId } = useParams<{ courseId: string }>();
     const course = coursesData[courseId];
 
     if (!course) {

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconFilter
+  IconSearch, IconPlus, IconEdit, IconUserX, IconUserCheck, IconFilter
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { adminAPI } from '@/lib/api';
@@ -81,13 +81,24 @@ export default function UsersListPage() {
   }
 
   async function handleDeactivate(userId: number) {
-    if (!confirm('Деактивировать пользователя?')) return;
+    if (!confirm('Деактивировать пользователя? Все его текущие сессии будут завершены.')) return;
     try {
       await adminAPI.deactivateUser(userId);
       await loadUsers();
     } catch (error) {
       console.error('Failed to deactivate user:', error);
-      alert('Ошибка при деактивации пользователя');
+      alert(error instanceof Error ? error.message : 'Ошибка при деактивации пользователя');
+    }
+  }
+
+  async function handleReactivate(userId: number) {
+    if (!confirm('Восстановить учётную запись? Старые сессии останутся недействительными. Если аккаунт блокировали из-за подозрения на компрометацию, сначала сбросьте пароль.')) return;
+    try {
+      await adminAPI.updateUser(userId, { is_active: true });
+      await loadUsers();
+    } catch (error) {
+      console.error('Failed to reactivate user:', error);
+      alert(error instanceof Error ? error.message : 'Ошибка при восстановлении пользователя');
     }
   }
 
@@ -203,13 +214,13 @@ export default function UsersListPage() {
                           title="Редактировать"
                         ><IconEdit size={16} /></Link>
                         <button
-                          onClick={() => void handleDeactivate(user.id)}
-                          disabled={!user.is_active}
-                          aria-label={'Деактивировать ' + user.full_name}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                          title={user.is_active ? 'Деактивировать' : 'Пользователь уже неактивен'}
+                          type="button"
+                          onClick={() => void (user.is_active ? handleDeactivate(user.id) : handleReactivate(user.id))}
+                          aria-label={(user.is_active ? 'Деактивировать ' : 'Восстановить ') + user.full_name}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                          title={user.is_active ? 'Деактивировать' : 'Восстановить'}
                         >
-                          <IconTrash size={16} />
+                          {user.is_active ? <IconUserX size={16} /> : <IconUserCheck size={16} />}
                         </button>
                       </div>
                     </td>

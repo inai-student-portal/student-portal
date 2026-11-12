@@ -1,11 +1,36 @@
 "use client";
 
-import { Container, Title, Text, Group, Stack, SimpleGrid, ActionIcon } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Container, Title, Text, Group, Stack, ActionIcon } from '@mantine/core';
 import { IconSchool, IconBrandInstagram, IconBrandYoutube } from '@tabler/icons-react';
 import { ContactInfo } from '../../components/contacts/ContactInfo';
 import { ContactMap } from '../../components/contacts/ContactMap';
+import { settingsAPI } from '@/lib/api';
+
+function safeSocialUrl(value: string | undefined, fallback: string): string | null {
+    const candidate = value === undefined ? fallback : value;
+    if (!candidate) return null;
+    try {
+        const parsed = new URL(candidate);
+        return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : null;
+    } catch {
+        return null;
+    }
+}
 
 export default function ContactsPage() {
+    const [social, setSocial] = useState<Record<string, string>>({});
+    useEffect(() => {
+        let active = true;
+        settingsAPI.getPublic()
+            .then((data: { social?: Record<string, string> }) => {
+                if (active) setSocial(data.social || {});
+            })
+            .catch(() => {});
+        return () => { active = false; };
+    }, []);
+    const instagram = safeSocialUrl(social.instagram_url, 'https://www.instagram.com/inai.kg?igsh=aTkxbDI4bWRtM204');
+    const youtube = safeSocialUrl(social.youtube_url, 'https://youtube.com/@kgfiproject3728?si=zWGQz5UaAXCes_cE');
     return (
         <div className="bg-white py-16 md:py-24 min-h-screen">
             <Container size="lg" className="max-w-[1200px]">
@@ -57,9 +82,9 @@ export default function ContactsPage() {
 
                                 
 
-                                <ActionIcon 
+                                {instagram && <ActionIcon
                                     component="a"
-                                    href="https://www.instagram.com/inai.kg?igsh=aTkxbDI4bWRtM204"
+                                    href={instagram}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="Instagram INAI"
@@ -68,11 +93,11 @@ export default function ContactsPage() {
                                     className="text-pink-600 hover:scale-110 transition-transform"
                                 >
                                     <IconBrandInstagram size={35} />
-                                </ActionIcon>
+                                </ActionIcon>}
 
-                                <ActionIcon 
+                                {youtube && <ActionIcon
                                     component="a"
-                                    href="https://youtube.com/@kgfiproject3728?si=zWGQz5UaAXCes_cE"
+                                    href={youtube}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="YouTube INAI"
@@ -81,7 +106,7 @@ export default function ContactsPage() {
                                     className="text-red-600 hover:scale-110 transition-transform"
                                 >
                                     <IconBrandYoutube size={35} />
-                                </ActionIcon>
+                                </ActionIcon>}
                             </Group>
                         </Stack>
                     </div>

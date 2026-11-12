@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
@@ -48,16 +48,25 @@ def get_program_by_slug_public(slug: str, db: Session = Depends(get_db)):
 @router.get("", response_model=List[ProgramResponse])
 def list_programs(
     category: Optional[str] = None,
+    search: Optional[str] = Query(None, max_length=120),
+    skip: int = Query(0, ge=0),
+    limit: Optional[int] = Query(None, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user = Depends(require_admin)
 ):
-    """Admin endpoint - get all programs"""
+    """Admin list; optional paging preserves existing callers' unpaged contract."""
     query = db.query(Program)
-
     if category:
         query = query.filter(Program.category == category)
-
-    return query.order_by(Program.order, Program.created_at.desc()).all()
+    if search and search.strip():
+        term = search.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        query = query.filter(Program.title.ilike(f'%{term}%', escape='\\'))
+    query = query.order_by(Program.order, Program.created_at.desc(), Program.id.desc())
+    if skip:
+        query = query.offset(skip)
+    if limit is not None:
+        query = query.limit(limit)
+    return query.all()
 
 
 @router.get("/{program_id}", response_model=ProgramResponse)

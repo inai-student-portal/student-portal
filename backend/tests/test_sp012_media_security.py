@@ -56,6 +56,10 @@ class SecureMediaTests(unittest.TestCase):
                      hashed_password="test-only", role="student", is_active=True, auth_version=0),
                 User(id=3, email="superadmin.media@example.org", full_name="Super Admin",
                      hashed_password="test-only", role="superadmin", is_active=True, auth_version=0),
+                User(id=4, email="news-editor.media@example.org", full_name="News Editor",
+                     hashed_password="test-only", role="news_editor", is_active=True, auth_version=0),
+                User(id=5, email="events-editor.media@example.org", full_name="Events Editor",
+                     hashed_password="test-only", role="events_editor", is_active=True, auth_version=0),
             ])
 
         def override_db():
@@ -72,6 +76,8 @@ class SecureMediaTests(unittest.TestCase):
             "admin": "admin.media@example.org",
             "student": "student.media@example.org",
             "superadmin": "superadmin.media@example.org",
+            "news_editor": "news-editor.media@example.org",
+            "events_editor": "events-editor.media@example.org",
         }[who]
         token = create_access_token({"sub": email, "ver": 0})
         return {"Authorization": "Bearer " + token}
@@ -261,6 +267,27 @@ class SecureMediaTests(unittest.TestCase):
             "DELETE", "/api/admin/upload/file", headers=self._header("admin"),
             json={"file_path": url},
         ).status_code, 200)
+
+
+    def test_editors_only_upload_media_for_their_assigned_content_type(self):
+        news = self._upload("news", "ok.png", PNG, who="news_editor")
+        self.assertEqual(news.status_code, 200, news.text)
+        self.assertEqual(
+            self._upload("events", "no.png", PNG, who="news_editor").status_code, 403)
+        self.assertEqual(
+            self._upload("documents", "no.pdf", PDF, who="news_editor",
+                         media_type="application/pdf").status_code, 403)
+        self.assertEqual(
+            self.client.get("/api/admin/settings",
+                            headers=self._header("news_editor")).status_code, 403)
+        self.assertEqual(
+            self._upload("events", "ok.png", PNG, who="events_editor").status_code, 200)
+        self.assertEqual(
+            self._upload("news", "no.png", PNG, who="events_editor").status_code, 403)
+        self.assertEqual(
+            self.client.request("DELETE", "/api/admin/upload/file",
+                                headers=self._header("events_editor"),
+                                json={"file_path": news.json()["url"]}).status_code, 403)
 
 
 

@@ -8,6 +8,8 @@ type ClubStatus = "none" | "pending" | "member";
 
 interface Props {
     resumeStatus?: ResumeStatus;
+    resumeUnavailable?: boolean;
+    clubUnavailable?: boolean;
     clubStatus?: ClubStatus;
     onAddResume: () => void;
     onJoinClub: () => void;
@@ -26,6 +28,8 @@ const resumeStatusConfig = {
 
 export const ProfileActions = ({
                                    resumeStatus = "none",
+                                   resumeUnavailable = false,
+                                   clubUnavailable = false,
                                    clubStatus = "none",
                                    onAddResume,
                                    onJoinClub,
@@ -43,6 +47,7 @@ export const ProfileActions = ({
                 return (
                     <Button radius="xl" fullWidth
                             style={{ backgroundColor: "#141A51", color: "#fff", height: 48 }}
+                            disabled={resumeUnavailable}
                             onClick={onAddResume}
                     >
                         Добавить резюме
@@ -54,12 +59,14 @@ export const ProfileActions = ({
                     <>
                         <Button radius="xl" fullWidth
                                 style={{ backgroundColor: "#224983", color: "#fff", height: 48 }}
+                                disabled={resumeUnavailable}
                                 onClick={onEditResume}
                         >
                             Изменить резюме
                         </Button>
                         <Button radius="xl" fullWidth
                                 style={{ backgroundColor: "#A42B2B", color: "#fff", height: 48 }}
+                                disabled={resumeUnavailable}
                                 onClick={onRevokeResume}
                         >
                             Отозвать резюме
@@ -87,17 +94,19 @@ export const ProfileActions = ({
                 {clubStatus === "none" ? (
                     <Button radius="xl" fullWidth
                             style={{ backgroundColor: "#F5C842", color: "#141A51", fontWeight: 600, height: 48 }}
+                            disabled={clubUnavailable}
                             onClick={onJoinClub}
                     >
                         Подать заявку на вступление в клуб
                     </Button>
                 ) : clubStatus === "pending" ? (
-                    <Button radius="xl" fullWidth color="orange" onClick={onCancelApplication}>
+                    <Button radius="xl" fullWidth color="orange" disabled={clubUnavailable} onClick={onCancelApplication}>
                         Отменить заявку в клуб
                     </Button>
                 ) : (
                     <Button radius="xl" fullWidth
                             style={{ backgroundColor: "#F5C842", color: "#141A51", fontWeight: 600, height: 48 }}
+                            disabled={clubUnavailable}
                             onClick={onLeaveClub}
                     >
                         Покинуть клуб

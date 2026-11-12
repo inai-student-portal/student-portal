@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("admin program create form validates required fields", async ({ page }) => {
+test("admin program form creates, edits, publishes, and deletes real data", async ({ page }) => {
   await page.goto("/login");
   await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
   await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
@@ -37,4 +37,16 @@ test("admin program create form validates required fields", async ({ page }) => 
   const publicResponse = await page.request.get(publicUrl);
   expect(publicResponse.status()).toBe(200);
   expect((await publicResponse.json()).description).toBe("Published updated program");
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.goto("/admin/programs");
+  const row = page.getByRole("row").filter({ hasText: "QA Program Lifecycle" });
+  await expect(row).toBeVisible();
+  const [deleted] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/programs/${created.id}` && r.request().method() === "DELETE"),
+    row.getByTitle("Удалить").click(),
+  ]);
+  expect(deleted.status(), await deleted.text()).toBe(204);
+  await expect(row).toHaveCount(0);
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
 });

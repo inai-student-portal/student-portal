@@ -48,6 +48,29 @@ jobs:
           PY
       - name: Run isolated monitoring and alert state-change unit tests
         run: python3 -m unittest discover -s deploy/monitor/tests -p 'test_*.py' -v
+      - name: Validate immutable release guard and rollback policy without Docker mutations
+        run: python3 -m unittest discover -s deploy/release/tests -p 'test_*.py' -v
+      - name: Validate immutable release Compose override with synthetic SHA-256 refs
+        run: |
+          set -eu
+          export BACKEND_IMAGE="ghcr.io/inai-student-portal/student-portal-backend@sha256:$(printf 'a%.0s' {1..64})"
+          export FRONTEND_IMAGE="ghcr.io/inai-student-portal/student-portal-frontend@sha256:$(printf 'b%.0s' {1..64})"
+          export BACKUP_IMAGE="ghcr.io/inai-student-portal/student-portal-backup@sha256:$(printf 'c%.0s' {1..64})"
+          docker compose --env-file .env.production -f docker-compose.prod.yml \
+            -f deploy/release/images.override.yml config --format json > "$RUNNER_TEMP/release-compose.json"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          config=json.loads(Path(os.environ["RUNNER_TEMP"],"release-compose.json").read_text())
+          for name in ("migrate", "backend", "frontend", "backup"):
+              service=config["services"][name]
+              assert not service.get("build"), f"{name} must not rebuild in release mode"
+              assert not service.get("ports"), f"{name} must not expose host ports"
+              kind="backend" if name=="migrate" else name
+              expected=os.environ[kind.upper()+"_IMAGE"]
+              assert service["image"]==expected, f"wrong image for {name}"
+          PY
       - name: Validate Compose and prevent exposing application/database ports
         run: |
           set -eu

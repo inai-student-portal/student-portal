@@ -16,6 +16,13 @@ class UserCreateAdmin(BaseModel):
     direction: Optional[str] = None
     is_active: bool = True
 
+    @field_validator("password")
+    @classmethod
+    def ensure_bcrypt_capacity(cls, password: str) -> str:
+        if len(password.encode("utf-8")) > 72:
+            raise ValueError("Password exceeds 72 UTF-8 bytes")
+        return password
+
 
 class UserUpdateAdmin(BaseModel):
     email: Optional[EmailStr] = None

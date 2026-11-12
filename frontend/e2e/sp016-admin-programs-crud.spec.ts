@@ -44,9 +44,19 @@ test("admin program form creates, edits, publishes, and deletes real data", asyn
   await expect(row).toBeVisible();
   const [deleted] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/programs/${created.id}` && r.request().method() === "DELETE"),
-    row.getByTitle("Удалить").click(),
+    row.getByTitle("В архив").click(),
   ]);
   expect(deleted.status(), await deleted.text()).toBe(204);
-  await expect(row).toHaveCount(0);
+  await expect(row).toContainText("Неактивно");
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
+
+  page.once("dialog", dialog => dialog.accept());
+  const [restored] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/programs/${created.id}` && r.request().method() === "PUT"),
+    row.getByTitle("Восстановить").click(),
+  ]);
+  expect(restored.status(), await restored.text()).toBe(200);
+  expect((await restored.json()).is_published).toBe(false);
+  await expect(row).toContainText("Черновик");
   expect((await page.request.get(publicUrl)).status()).toBe(404);
 });

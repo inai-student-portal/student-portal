@@ -33,6 +33,7 @@ Current resume implementation **does not include a separate draft state**, despi
 ## 3. Fixes included in PR #79
 
 - Implemented settings CRUD and explicit request states in admin.
+- Added a reusable race-safe paginated list hook for seven admin modules and full-database search plus backend pagination where missing; existing unpaged callers remain supported.
 - Added server-side user search and stable pagination (first-page-only search is not sufficient).
 - Kept student profile usable if optional clubs/resume APIs fail.
 - Made multiple simultaneous club memberships independently actionable with exact IDs.
@@ -52,12 +53,12 @@ Current resume implementation **does not include a separate draft state**, despi
 2. Resume policy: approve lifecycle (create draft? submission? edit while under review?), whether moderators can approve without publication consent, data retention, deletion/anonymization and access rules. Then implement both backend enforcement and frontend UX.
 3. Approve the institutional content: verified syllabus data/documents, programs, admissions fees, official contacts and URLs; replace remaining static informational sections as per the accepted CMS scope.
 4. Moderator error/empty states have been hardened in this PR. **Still required:** INAI sign-off on role and moderation UX, plus full end-to-end permission tests.
-5. Admin CMS list views (news, events, pages, programs): audit search/count accuracy beyond the default 100 rows; implement complete pagination and retry states.
+5. **Implemented in this PR:** all seven admin CMS list views — news, events, pages, programs, teachers, documents and partners — use server-side search and real load-more pagination; no status counter pretends the first batch is the complete database. Each error is retryable; later records are covered by tests.
 
 **P2 — release quality**
 
 - End-to-end role matrix, multiple concurrent memberships, Cyrillic slugs, 401/403/404/409/422/503, loading and retry, mobile layouts, keyboard accessibility and cross-browser tests.
-- GitHub Actions currently fails before running any steps on the latest PR head. Restore runner execution and require all latest-head checks to pass; do not interpret these infrastructure failures as an application test result.
+- GitHub Actions currently fails before running any steps on the latest PR head. Repository owner diagnostic checklist and evidence: [issue #80](https://github.com/inai-student-portal/student-portal/issues/80). Restore runner execution and require all latest-head checks to pass; do not interpret these infrastructure failures as an application test result.
 - Verify real media file URLs, document downloads and publish/archive propagation on deployed same-origin proxy (not just local fixture data).
 - Confirm production monitoring, backups, rollback and institutional acceptance; these are not frontend-only.
 
@@ -70,7 +71,7 @@ Current resume implementation **does not include a separate draft state**, despi
 - Related feed failures do not hide a valid news/event; true 404 is not reported as temporary outage.
 - Cyrillic CMS slugs resolve after publish and do not appear after unpublish.
 - No missing syllabus PDF links or speculative course credits/hours are offered as confirmed.
-- Frontend build, backend tests, PostgreSQL, container smoke and Playwright E2E are all green on the PR **head** before merge.
+- Frontend build, backend tests, PostgreSQL, container smoke and Playwright E2E are all green on the PR **head** before merge. **Currently blocked by Actions issue #80 (no job steps executed).**
 
 ## 6. Explicit non-goals
 

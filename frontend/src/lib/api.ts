@@ -297,6 +297,16 @@ export const adminAPI = {
     });
   },
 
+  async resetUserPassword(userId: number, operatorPassword: string, newPassword: string) {
+    return fetchWithAuth(`/api/admin/users/${userId}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({
+        operator_password: operatorPassword,
+        new_password: newPassword,
+      }),
+    });
+  },
+
   // Clubs
   async createClub(data: {
     name: string;

@@ -95,11 +95,12 @@ raw-path access logs are **disabled in production Compose**. Ensure the
 host logging pipeline also redacts values from its own reverse-proxy
 logs before centralizing them.
 
-Caddy currently emits JSON access logs (request URLs may include
-search terms or file names). Before central log collection, use an
-approved redaction policy or disable unsafe request fields; do not
-forward raw access logs to an unreviewed third party. Retain logs only
-for the university-approved period. Rate and p95 dashboards require an
+Caddy's raw HTTP access logs are deliberately disabled in this
+production configuration, since they could expose search terms and private
+file names. Only redacted structured application request logs should be
+centralized; do not forward unreviewed logs to third-party providers.
+Retain records only for the university-approved period. Rate and p95
+dashboards require an
 approved metrics backend; JSON timing logs alone are **not proof** of
 the NFR p95 target. Alerting for disk capacity, CPU, RAM, TLS expiry,
 database saturation and real end-user availability still requires the

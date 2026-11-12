@@ -2,6 +2,8 @@
 Description=Encrypted Student Portal PostgreSQL and media backup
 Wants=docker.service
 After=docker.service
+StateDirectory=student-portal
+StateDirectoryMode=0755
 ConditionPathExists=/opt/student-portal/.env.production
 ConditionPathExists=/opt/student-portal/.env.backup
 

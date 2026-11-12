@@ -3,14 +3,14 @@
 # Missing digest references MUST fail configuration before any service starts.
 services:
   migrate:
-    build: null
+    build: !reset null
     image: ${BACKEND_IMAGE:?Required immutable backend digest}
   backend:
-    build: null
+    build: !reset null
     image: ${BACKEND_IMAGE:?Required immutable backend digest}
   frontend:
-    build: null
+    build: !reset null
     image: ${FRONTEND_IMAGE:?Required immutable frontend digest}
   backup:
-    build: null
+    build: !reset null
     image: ${BACKUP_IMAGE:?Required immutable backup digest}

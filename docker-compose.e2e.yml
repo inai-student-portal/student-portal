@@ -19,6 +19,9 @@ services:
       E2E_TEST_MODE: "1"
     tmpfs:
       - /app/.e2e-runs:mode=0700,size=128m
+    volumes:
+      # A source-inspection pytest test expects this path at repository root.
+      - ./docker-compose.yml:/docker-compose.yml:ro
     restart: "no"
 
   backend:
@@ -74,7 +77,6 @@ services:
       CI: "1"
     volumes:
       - ./.e2e-results:/work/test-results
-      - ./.e2e-results/html:/work/playwright-report
     command:
       - bash
       - -lc

@@ -13,7 +13,7 @@ test("admin can create and edit a student, but cannot grant staff roles", async 
 
   await page.getByRole("link", { name: "Создать пользователя" }).click();
   await expect(page).toHaveURL(/\/admin\/users\/create/);
-  await page.getByRole("combobox", { name: "Роль" }).click();
+  await page.getByLabel("Роль", { exact: true }).nth(1).click();
   await expect(page.getByRole("option", { name: "Администратор", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
 

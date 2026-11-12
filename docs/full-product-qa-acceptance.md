@@ -107,3 +107,22 @@ The user executed `sh scripts/run-local-e2e.sh` on branch commit `5226fb3` and s
 - Add diagnostic details of overflowing DOM nodes to visual tests if the mobile issue recurs.
 
 **All changes require another actual full run**, comparing outputs rather than assuming they passed. A passing QA suite remains distinct from human visual acceptance and complete institutional content localization.
+
+
+## Second real Mac run — November 12, 2026
+
+The user reran `sh scripts/run-local-e2e.sh` at commit `e2fc90f` and supplied full logs:
+
+| Suite | Actual result |
+|---|---|
+| Backend pytest | **101 passed, 3 skipped, 21 warnings**, exit 0 |
+| Browser Playwright | **85 passed, 1 failed** of 86, exit 1 |
+| Compile | `npm run build` in Docker succeeded |
+| Mobile | All home viewport tests at 320, 375, 390, 768, 1024, 1440 passed; admin & student smoke/screenshots at 320, 390, 768, 1440 passed |
+| HTML report | Test process displayed a *configuration clash warning* because `test-results/html` was nested under `test-results`; user was able to open HTML path, but we should ensure no artifacts are deleted. |
+
+**Remaining failure (test locator, not proven application malfunction):** `sp015-public-design-languages.spec.ts` mobile flow called `page.getByLabel('Язык')`; it resolved to the header's *hidden desktop* `select`. The visible mobile selector is inside Mantine's open Drawer (`role="dialog"`). Updated test to scope by the open dialog and target its visible language combobox, preserving the actual UI interaction instead of force-selecting a hidden field.
+
+**Reporter correction:** raw traces/screenshots now in `test-results/artifacts`, separate from HTML report `test-results/html`; both still persisted under the single `.e2e-results` host bind mount.
+
+**Current state:** these two corrections have been committed after the second run; neither was retested yet. A browser suite with all green must still be followed by manual design review, visual screenshot inspection, accessibility, complete localization of internal content, and action-level admin/student UAT. Browser route smoke passing does not prove every possible CRUD path.

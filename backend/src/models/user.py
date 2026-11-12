@@ -12,6 +12,7 @@ class User(Base):
     full_name = Column(String, nullable=False)
     short_name = Column(String, nullable=True)
     auth_version = Column(Integer, nullable=False, default=0, server_default="0")
+    must_change_password = Column(Boolean, nullable=False, default=False, server_default="0")
     # TOTP shared secrets are encrypted at rest with MFA_ENCRYPTION_KEY.
     mfa_enabled = Column(Boolean, nullable=False, default=False, server_default="0")
     mfa_secret_encrypted = Column(String(512), nullable=True)

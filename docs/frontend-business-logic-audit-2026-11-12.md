@@ -47,7 +47,7 @@ Current resume implementation **does not include a separate draft state**, despi
 
 **P1 — product/engineering**
 
-1. Public news/event listing/search: audit and remove reliance on filtering only the first 50 loaded records. Implement server-side public search with pagination and verify categories/tabs with larger data sets.
+1. **Implemented in this PR:** public news/event archive now uses server-side search, category filters, full-table counts and stable pagination. Regression coverage includes 60+ published entries. Confirm on real data before release.
 2. Resume policy: approve lifecycle (create draft? submission? edit while under review?), whether moderators can approve without publication consent, data retention, deletion/anonymization and access rules. Then implement both backend enforcement and frontend UX.
 3. Approve the institutional content: verified syllabus data/documents, programs, admissions fees, official contacts and URLs; replace remaining static informational sections as per the accepted CMS scope.
 4. Audit per-module moderator states and failure/retry/empty states after the policy decisions; confirm staff role UX matches backend permission matrix.

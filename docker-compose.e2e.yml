@@ -42,12 +42,12 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.prod
+    # Test the compiled Next.js standalone application, not slow next dev.
+    # Browser API calls are same-origin via Caddy on localhost:13000.
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:18000
+      NODE_ENV: production
       INTERNAL_API_URL: http://backend:8000
-      NODE_ENV: development
-    command: npm run dev -- --hostname 0.0.0.0 --port 3000
     restart: "no"
 
   gateway:

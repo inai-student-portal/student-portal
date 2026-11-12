@@ -1,0 +1,71 @@
+# Self-contained, no-paid-service browser QA. No published host ports.
+# Run via: sh scripts/run-local-e2e.sh
+# This is NOT a production deployment and never mounts the user's SQLite DB.
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: sqlite:///./.e2e-runs/e2e-${E2E_RUN_ID:?Run via scripts/run-local-e2e.sh}.db
+      E2E_TEST_MODE: "1"
+      UPLOAD_DIR: .e2e-runs/uploads-${E2E_RUN_ID:?Missing test run ID}
+      DEBUG: "true"
+      COOKIE_SECURE: "false"
+      CORS_ORIGINS: http://localhost:13000
+      SECRET_KEY: e2e-private-run-key-only-not-production-2026-abcdefghijklmnopqrstuvwxyz
+      MFA_ENCRYPTION_KEY: KiowaCqqKiowKioqKioqKioqKioqKioqKioqKioqKio=
+    tmpfs:
+      - /app/.e2e-runs:mode=0700,size=128m
+    command: sh -c "python scripts/seed_e2e.py && python -m uvicorn src.main:app --host 0.0.0.0 --port 8000"
+    restart: "no"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:18000
+      INTERNAL_API_URL: http://backend:8000
+      NODE_ENV: development
+    command: npm run dev -- --hostname 0.0.0.0 --port 3000
+    restart: "no"
+
+  gateway:
+    image: caddy:2.10-alpine
+    volumes:
+      - ./deploy/e2e/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - backend
+      - frontend
+    restart: "no"
+
+  runner:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.e2e
+    # localhost is gateway's isolated namespace, NOT the Mac's localhost.
+    network_mode: "service:gateway"
+    depends_on:
+      - gateway
+    environment:
+      E2E_EXTERNAL_SERVERS: "1"
+      E2E_FRONTEND_ORIGIN: http://localhost:13000
+      E2E_BACKEND_ORIGIN: http://localhost:18000
+      CI: "1"
+    volumes:
+      - ./.e2e-results:/work/test-results
+    command:
+      - bash
+      - -lc
+      - >-
+        for attempt in $$(seq 1 120); do
+          if curl -fsS http://localhost:18000/health >/dev/null 2>&1 &&
+             curl -fsS http://localhost:13000/login >/dev/null 2>&1; then
+            exec npx playwright test;
+          fi;
+          sleep 2;
+        done;
+        echo "QA services did not become ready" >&2;
+        exit 1
+    restart: "no"

@@ -1,0 +1,23 @@
+[Unit]
+Description=Student Portal external HTTPS and backup freshness monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=student-portal-monitor
+StateDirectoryMode=0700
+EnvironmentFile=/opt/student-portal/.env.monitor
+Environment=MONITOR_STATE_FILE=/var/lib/student-portal-monitor/state.json
+WorkingDirectory=/opt/student-portal
+ExecStart=/usr/bin/python3 /opt/student-portal/deploy/monitor/portal_monitor.py --alert
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+TimeoutStartSec=75s
+
+# OnFailure must not be used to call the same monitor: it can trigger a loop.

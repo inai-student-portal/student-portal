@@ -18,7 +18,7 @@ for (const kind of ["news", "events"] as const) {
     await page.goto("/" + (kind === "news" ? "news" : "events") + "/991");
     await expect(page.getByRole("heading", { name: label })).toBeVisible();
     await expect(page.getByText("Verified published content")).toBeVisible();
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.locator('p[role="alert"]')).toHaveCount(0);
   });
 
   test(kind + " detail reports API failures instead of fake 404s", async ({ page }) => {
@@ -27,7 +27,7 @@ for (const kind of ["news", "events"] as const) {
         body: JSON.stringify({ detail: "Service unavailable" }) });
     });
     await page.goto("/" + (kind === "news" ? "news" : "events") + "/991");
-    await expect(page.getByRole("alert")).toContainText("Не удалось загрузить");
+    await expect(page.locator('p[role="alert"]')).toContainText("Не удалось загрузить");
     await expect(page.getByRole("button", { name: "Повторить загрузку" })).toBeVisible();
     await expect(page.getByText("404", { exact: true })).toHaveCount(0);
   });

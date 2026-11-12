@@ -29,6 +29,7 @@ export default function LoginPage() {
     };
 
     const handleLogin = async () => {
+        if (loading) return;
         setError("");
         setLoading(true);
 
@@ -77,16 +78,16 @@ export default function LoginPage() {
             style={{
                 minHeight: "100vh",
                 display: "flex",
-                alignItems: "flex-start",
+                alignItems: "center",
                 justifyContent: "center",
-                padding: "180px 20px",
+                padding: "24px 16px",
             }}
         >
             <div
                 style={{
                     backgroundColor: "#fff",
                     borderRadius: "20px",
-                    padding: "48px 52px",
+                    padding: "clamp(24px, 4vw, 48px)",
                     width: "100%",
                     maxWidth: "460px",
                     boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
@@ -105,6 +106,7 @@ export default function LoginPage() {
                     </div>
                 </Stack>
 
+                <form onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
                 <Stack gap="md">
                     {error && (
                         <Text c="red" size="sm" ta="center">
@@ -112,6 +114,11 @@ export default function LoginPage() {
                         </Text>
                     )}
                     <TextInput
+                        label="Email"
+                        type="email"
+                        name="email"
+                        autoComplete="username"
+                        required
                         placeholder="E-mail"
                         value={email}
                         onChange={(e) => setEmail(e.currentTarget.value)}
@@ -119,16 +126,15 @@ export default function LoginPage() {
                         disabled={loading}
                     />
                     <PasswordInput
+                        label="Пароль"
+                        name="password"
+                        autoComplete="current-password"
+                        required
                         placeholder="Пароль"
                         value={password}
                         onChange={(e) => setPassword(e.currentTarget.value)}
                         styles={{ input: inputStyles.input }}
                         disabled={loading}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !loading) {
-                                handleLogin();
-                            }
-                        }}
                     />
                     {twoFactorRequired && (
                         <>
@@ -175,12 +181,13 @@ export default function LoginPage() {
                             fontSize: "16px",
                             fontWeight: 600,
                         }}
-                        onClick={handleLogin}
+                        type="submit"
                         loading={loading}
                     >
                         Войти
                     </Button>
                 </Stack>
+                </form>
             </div>
         </div>
     );

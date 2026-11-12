@@ -36,8 +36,18 @@ test("admin creates staff member, edits and archives public profile", async ({ p
   await expect(row).toContainText("Senior Lecturer");
   const [archived] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/teachers/${created.id}` && r.request().method() === "DELETE"),
-    row.getByTitle("Удалить").click(),
+    row.getByTitle("В архив").click(),
   ]);
   expect(archived.status(), await archived.text()).toBe(200);
   expect(await visible()).toBe(false);
+  await expect(row).toContainText("В архиве");
+
+  page.once("dialog", dialog => dialog.accept());
+  const [restored] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/teachers/${created.id}/restore` && r.request().method() === "POST"),
+    row.getByTitle("Восстановить").click(),
+  ]);
+  expect(restored.status(), await restored.text()).toBe(200);
+  expect((await restored.json()).is_active).toBe(true);
+  expect(await visible()).toBe(true);
 });

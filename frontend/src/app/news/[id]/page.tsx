@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Container, Title, Text, Group, Box, Grid } from '@mantine/core';
+import { Container, Title, Text, Group, Box, Grid, Button } from '@mantine/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, notFound } from 'next/navigation';
@@ -14,6 +14,8 @@ export default function NewsDetailsPage() {
   const [newsItem, setNewsItem] = useState<any>(null);
   const [relatedNews, setRelatedNews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [notFoundError, setNotFoundError] = useState(false);
 
   useEffect(() => {
     if (currentId) {
@@ -22,19 +24,28 @@ export default function NewsDetailsPage() {
   }, [currentId]);
 
   async function loadNewsData() {
+    setLoading(true);
+    setLoadError(false);
+    setNotFoundError(false);
+    setRelatedNews([]);
     try {
-      setLoading(true);
-      // Load current news by ID
-      const news = await newsAPI.getByIdPublic(Number(currentId));
-      setNewsItem(news);
-
-      // Load related news
-      const allNews = await newsAPI.getPublicList({ limit: 3 });
-      const related = allNews.filter((n: any) => n.id !== Number(currentId)).slice(0, 2);
-      setRelatedNews(related);
+      const record = await newsAPI.getByIdPublic(Number(currentId));
+      setNewsItem(record);
+      // Related cards are optional: their failure must never hide a valid article.
+      try {
+        const all = await newsAPI.getPublicList({ limit: 3 });
+        setRelatedNews(all.filter((item: any) => item.id !== Number(currentId)).slice(0, 2));
+      } catch (relatedError) {
+        console.warn("Related news is temporarily unavailable:", relatedError);
+      }
     } catch (error) {
-      console.error('Failed to load news:', error);
+      console.error("Failed to load news:", error);
       setNewsItem(null);
+      if (error instanceof Error && error.message.includes("HTTP 404")) {
+        setNotFoundError(true);
+      } else {
+        setLoadError(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -50,8 +61,17 @@ export default function NewsDetailsPage() {
     );
   }
 
+  if (loadError) {
+    return (
+      <Container size="lg" py={80} ta="center">
+        <Text role="alert" c="red" mb="md">Не удалось загрузить новость. Проверьте подключение и попробуйте снова.</Text>
+        <Button onClick={() => void loadNewsData()}>Повторить загрузку</Button>
+      </Container>
+    );
+  }
+
   // Если новость не найдена, показываем 404
-  if (!newsItem) {
+  if (notFoundError || !newsItem) {
     return notFound();
   }
 

@@ -4,15 +4,17 @@ import { Card, Text, Button, Stack } from "@mantine/core";
 import { IconClock, IconCheck, IconX } from "@tabler/icons-react";
 
 type ResumeStatus = "none" | "pending" | "approved" | "rejected";
-type ClubStatus = "none" | "pending" | "member";
+type ClubMembership = { club_id: number; club_name: string; status: "pending" | "active" };
 
 interface Props {
     resumeStatus?: ResumeStatus;
-    clubStatus?: ClubStatus;
+    resumeUnavailable?: boolean;
+    clubUnavailable?: boolean;
+    clubMemberships?: ClubMembership[];
     onAddResume: () => void;
     onJoinClub: () => void;
-    onLeaveClub: () => void;
-    onCancelApplication: () => void;
+    onLeaveClub: (clubId: number) => void;
+    onCancelApplication: (clubId: number) => void;
     onEditResume: () => void;
     onRevokeResume: () => void;
     onLogout: () => void;
@@ -26,7 +28,9 @@ const resumeStatusConfig = {
 
 export const ProfileActions = ({
                                    resumeStatus = "none",
-                                   clubStatus = "none",
+                                   resumeUnavailable = false,
+                                   clubUnavailable = false,
+                                   clubMemberships = [],
                                    onAddResume,
                                    onJoinClub,
                                    onLeaveClub,
@@ -43,6 +47,7 @@ export const ProfileActions = ({
                 return (
                     <Button radius="xl" fullWidth
                             style={{ backgroundColor: "#141A51", color: "#fff", height: 48 }}
+                            disabled={resumeUnavailable}
                             onClick={onAddResume}
                     >
                         Добавить резюме
@@ -54,12 +59,14 @@ export const ProfileActions = ({
                     <>
                         <Button radius="xl" fullWidth
                                 style={{ backgroundColor: "#224983", color: "#fff", height: 48 }}
+                                disabled={resumeUnavailable}
                                 onClick={onEditResume}
                         >
                             Изменить резюме
                         </Button>
                         <Button radius="xl" fullWidth
                                 style={{ backgroundColor: "#A42B2B", color: "#fff", height: 48 }}
+                                disabled={resumeUnavailable}
                                 onClick={onRevokeResume}
                         >
                             Отозвать резюме
@@ -84,25 +91,30 @@ export const ProfileActions = ({
                 Активности
             </Text>
             <Stack gap="sm">
-                {clubStatus === "none" ? (
-                    <Button radius="xl" fullWidth
-                            style={{ backgroundColor: "#F5C842", color: "#141A51", fontWeight: 600, height: 48 }}
-                            onClick={onJoinClub}
-                    >
-                        Подать заявку на вступление в клуб
-                    </Button>
-                ) : clubStatus === "pending" ? (
-                    <Button radius="xl" fullWidth color="orange" onClick={onCancelApplication}>
-                        Отменить заявку в клуб
-                    </Button>
-                ) : (
-                    <Button radius="xl" fullWidth
-                            style={{ backgroundColor: "#F5C842", color: "#141A51", fontWeight: 600, height: 48 }}
-                            onClick={onLeaveClub}
-                    >
-                        Покинуть клуб
-                    </Button>
-                )}
+                <Button radius="xl" fullWidth
+                    style={{ backgroundColor: "#F5C842", color: "#141A51", fontWeight: 600, minHeight: 48 }}
+                    disabled={clubUnavailable} onClick={onJoinClub}>
+                    Подать заявку на вступление в клуб
+                </Button>
+                {clubMemberships.map(membership => (
+                    <div key={membership.club_id} className="rounded-lg border border-gray-200 p-3">
+                        <Text size="sm" fw={700} c="#141A51">{membership.club_name}</Text>
+                        <Text size="xs" c="dimmed" mb="xs">
+                            {membership.status === "pending" ? "Заявка на рассмотрении" : "Вы состоите в клубе"}
+                        </Text>
+                        <Button size="xs" fullWidth variant="outline"
+                            color={membership.status === "pending" ? "orange" : "red"}
+                            disabled={clubUnavailable}
+                            aria-label={membership.status === "pending"
+                                ? "Отменить заявку в клуб " + membership.club_name
+                                : "Покинуть клуб " + membership.club_name}
+                            onClick={() => membership.status === "pending"
+                                ? onCancelApplication(membership.club_id)
+                                : onLeaveClub(membership.club_id)}>
+                            {membership.status === "pending" ? "Отменить заявку" : "Покинуть клуб"}
+                        </Button>
+                    </div>
+                ))}
 
                 {statusInfo && (
                     <div style={{

@@ -1,4 +1,6 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Container, Title, Text, Breadcrumbs, Anchor, Button } from '@mantine/core';
 import { coursesData } from '@/data/catalogData';
@@ -10,22 +12,9 @@ const GraduationCapIcon = () => (
     </svg>
 );
 
-const DownloadIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="7 10 12 15 17 10" />
-        <line x1="12" x2="12" y1="15" y2="3" />
-    </svg>
-);
-
-interface PageProps {
-    params: {
-        courseId: string;
-    };
-}
-
-export default function CourseSyllabusPage({ params }: PageProps) {
-    const course = coursesData[params.courseId];
+export default function CourseSyllabusPage() {
+    const { courseId } = useParams<{ courseId: string }>();
+    const course = coursesData[courseId];
 
     if (!course) {
         notFound();
@@ -59,7 +48,7 @@ export default function CourseSyllabusPage({ params }: PageProps) {
                     className="text-[32px] md:text-[42px] uppercase leading-tight tracking-wide"
                 >
                     <span className="text-[#1A235E]">{course.title}</span>{' '}
-                    <span className="text-gray-500 text-[24px] md:text-[32px]">СИЛЛАБУС</span>
+                    <span className="text-gray-500 text-[24px] md:text-[32px]">ИНФОРМАЦИЯ О ДИСЦИПЛИНЕ</span>
                 </Title>
 
                 {/* Описание с акцентной линией (как на AboutPage) */}
@@ -70,33 +59,31 @@ export default function CourseSyllabusPage({ params }: PageProps) {
                     </Text>
                 </div>
 
-                <Button
-                    component="a"
-                    href={`/syllabuses/${course.id}.pdf`}
-                    download={`${course.id}-syllabus.pdf`}
-                    target="_blank"
-                    size="md"
-                    radius="md"
-                    leftSection={<DownloadIcon />}
-                    className="!bg-[#facc15] hover:!bg-[#eab308] !text-black font-semibold mb-12 shadow-sm transition-colors border-none"
-                >
-                    Скачать силлабус (PDF)
-                </Button>
+                <div role="status" className="mb-12 rounded-lg border border-amber-200 bg-amber-50 p-5">
+                    <Text fw={600} c="#6A4D00">PDF-силлабус пока не опубликован институтом.</Text>
+                    <Text size="sm" mt="xs" c="dimmed">
+                        Основная информация о дисциплине доступна ниже. Уточнить наличие
+                        официального документа можно в институте.
+                    </Text>
+                    <Button component={Link} href="/contacts" mt="md" variant="outline" color="#1A235E">
+                        Контакты института
+                    </Button>
+                </div>
 
                 <div className="max-w-xl mb-16 rounded-lg overflow-hidden border border-gray-200">
                     <table className="w-full text-left border-collapse bg-white">
                         <tbody>
                             <tr className="border-b border-gray-200">
                                 <td className="p-4 font-bold text-[#1A235E] border-r border-gray-200 w-1/2 text-[15px]">Кредиты</td>
-                                <td className="p-4 text-gray-600 text-[15px]">{course.credits}</td>
+                                <td className="p-4 text-gray-600 text-[15px]">{course.credits ?? 'Не опубликовано'}</td>
                             </tr>
                             <tr className="border-b border-gray-200">
                                 <td className="p-4 font-bold text-[#1A235E] border-r border-gray-200 text-[15px]">Аудиторных часов</td>
-                                <td className="p-4 text-gray-600 text-[15px]">{course.contactHours}</td>
+                                <td className="p-4 text-gray-600 text-[15px]">{course.contactHours ?? 'Не опубликовано'}</td>
                             </tr>
                             <tr className="border-b border-gray-200">
                                 <td className="p-4 font-bold text-[#1A235E] border-r border-gray-200 text-[15px]">Самостоятельно</td>
-                                <td className="p-4 text-gray-600 text-[15px]">{course.independentHours} ч.</td>
+                                <td className="p-4 text-gray-600 text-[15px]">{course.independentHours === null ? 'Не опубликовано' : `${course.independentHours} ч.`}</td>
                             </tr>
                             <tr className="border-b border-gray-200">
                                 <td className="p-4 font-bold text-[#1A235E] border-r border-gray-200 text-[15px]">Семестры</td>
@@ -131,6 +118,11 @@ export default function CourseSyllabusPage({ params }: PageProps) {
                     </div>
                 </div>
 
+                {course.isPlaceholder ? (
+                    <Text size="sm" c="dimmed" mb="lg">
+                        Информация о преподавателе пока не опубликована.
+                    </Text>
+                ) : (
                 <div>
                     <Title order={3} className="text-xl font-bold text-[#1A235E] mb-6 uppercase tracking-wider">
                         Преподаватели
@@ -160,6 +152,7 @@ export default function CourseSyllabusPage({ params }: PageProps) {
                         </div>
                     </div>
                 </div>
+                )}
 
             </Container>
         </main>

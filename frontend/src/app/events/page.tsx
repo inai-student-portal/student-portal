@@ -9,76 +9,81 @@ import { newsAPI, eventsAPI, getImageUrl } from '@/lib/api';
 
 export default function EventsPage() {
   const [activeMainTab, setActiveMainTab] = useState<'Мероприятия' | 'Новости'>('Мероприятия');
-  const [activeCategory, setActiveCategory] = useState<string>('Все');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activePage, setPage] = useState<number>(1);
+  const [activeCategory, setActiveCategory] = useState('Все');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [activePage, setPage] = useState(1);
   const [data, setData] = useState<any[]>([]);
+  const [categories, setCategories] = useState<string[]>(['Все']);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const pageSize = 10;
 
-  // ПРОВЕРКА ПАРАМЕТРА ИЗ URL ПРИ ЗАГРУЗКЕ
   useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('tab') === 'news') {
-      setActiveMainTab('Новости');
-    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'news') setActiveMainTab('Новости');
   }, []);
 
-  // Загрузка данных при изменении вкладки
   useEffect(() => {
-    loadData();
-  }, [activeMainTab]);
+    const timeout = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timeout);
+  }, [searchQuery]);
 
-  // Changing the visible result set must not leave the visitor on an empty
-  // page from the previous filter.
   useEffect(() => {
-    setPage(1);
-  }, [activeMainTab, activeCategory, searchQuery]);
-
-  async function loadData() {
-    try {
-      setLoading(true);
-      setLoadError(false);
-      if (activeMainTab === 'Мероприятия') {
-        const events = await eventsAPI.getPublicList({ limit: 50 });
-        setData(Array.isArray(events) ? events : []);
-      } else {
-        const news = await newsAPI.getPublicList({ limit: 50 });
-        setData(Array.isArray(news) ? news : []);
-      }
-    } catch (error) {
-      console.error('Failed to load data:', error);
+    // Every query gets its own result. Discard stale responses after tab/filter changes.
+    let active = true;
+    setLoading(true);
+    setLoadError(false);
+    const params = {
+      skip: (activePage - 1) * pageSize,
+      limit: pageSize,
+      category: activeCategory,
+      search: debouncedSearch,
+    };
+    const request = activeMainTab === 'Мероприятия'
+      ? eventsAPI.getPublicCatalog(params)
+      : newsAPI.getPublicCatalog(params);
+    request.then((result: { items: any[]; total: number; categories: string[] }) => {
+      if (!active) return;
+      setData(Array.isArray(result.items) ? result.items : []);
+      setTotal(result.total);
+      setCategories(['Все', ...(Array.isArray(result.categories) ? result.categories.filter(Boolean) : [])]);
+    }).catch((error: unknown) => {
+      if (!active) return;
+      console.error('Failed to load public archive:', error);
       setData([]);
+      setTotal(0);
       setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [activeMainTab, activeCategory, debouncedSearch, activePage, retryKey]);
 
-  // Обработчик переключения главных вкладок
+  const loadData = () => setRetryKey(previous => previous + 1);
+
   const handleMainTabChange = (tab: 'Мероприятия' | 'Новости') => {
     setActiveMainTab(tab);
     setActiveCategory('Все');
     setSearchQuery('');
+    setDebouncedSearch('');
+    setPage(1);
   };
 
-  // Получаем уникальные категории из данных
-  const categories = ['Все', ...Array.from(new Set(data.map((item: any) => item.category).filter(Boolean)))];
+  const handleCategoryChange = (next: string) => {
+    setActiveCategory(next);
+    setPage(1);
+  };
 
-  // Фильтруем по категории
-  const categoryFilteredData = activeCategory === 'Все'
-    ? data
-    : data.filter((item: any) => item.category === activeCategory);
+  const handleSearchChange = (next: string) => {
+    setSearchQuery(next);
+    setPage(1);
+  };
 
-  // Фильтруем по поиску
-  const finalFilteredData = categoryFilteredData.filter((item: any) =>
-    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (item.excerpt && item.excerpt.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
-
-  const totalPages = Math.ceil(finalFilteredData.length / pageSize);
-  const visibleItems = finalFilteredData.slice((activePage - 1) * pageSize, activePage * pageSize);
+  const totalPages = Math.ceil(total / pageSize);
+  const visibleItems = data;
 
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
@@ -123,7 +128,8 @@ export default function EventsPage() {
           placeholder="Поиск"
           leftSection={<IconSearch size={18} color="#adb5bd" />}
           value={searchQuery}
-          onChange={(event) => setSearchQuery(event.currentTarget.value)}
+          onChange={(event) => handleSearchChange(event.currentTarget.value)}
+          maxLength={120}
           size="md"
           radius="md"
           mb={32}
@@ -134,7 +140,7 @@ export default function EventsPage() {
           {categories.map((category: string) => (
             <UnstyledButton
               key={category}
-              onClick={() => setActiveCategory(category)}
+              onClick={() => handleCategoryChange(category)}
               style={{
                 padding: '10px 24px',
                 borderRadius: '8px',
@@ -157,7 +163,7 @@ export default function EventsPage() {
           <div role="alert" className="py-10 text-center">
             <Text c="red" mb="md">Не удалось загрузить публикации. Проверьте подключение и попробуйте снова.</Text>
             <UnstyledButton
-              onClick={() => void loadData()}
+              onClick={() => loadData()}
               className="rounded-lg border border-[#1A235E] px-5 py-2 text-[#1A235E]"
             >
               Повторить загрузку
@@ -229,7 +235,7 @@ export default function EventsPage() {
                 );
               })}
 
-              {finalFilteredData.length === 0 && (
+              {total === 0 && (
                 <Text c="dimmed" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px 0' }}>
                   По вашему запросу ничего не найдено.
                 </Text>

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
@@ -88,18 +89,29 @@ def list_users(
     skip: int = 0,
     limit: int = 100,
     role: str = None,
+    search: str = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
     """
-    List all users with optional filtering (admin only)
+    List users with server-side role and name/email filtering (admin only)
     """
     query = db.query(User)
 
     if role:
         query = query.filter(User.role == role)
 
-    users = query.offset(skip).limit(limit).all()
+    if search and search.strip():
+        # Escape SQL wildcard characters so a search is interpreted literally.
+        term = search.strip()[:200].replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        pattern = f'%{term}%'
+        query = query.filter(or_(
+            User.full_name.ilike(pattern, escape='\\'),
+            User.email.ilike(pattern, escape='\\'),
+        ))
+
+    # Stable ordering is required for reliable offset pagination.
+    users = query.order_by(User.id).offset(skip).limit(limit).all()
     return users
 
 

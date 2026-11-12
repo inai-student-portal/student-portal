@@ -30,12 +30,23 @@ test("news and events pagination shows different 10-record pages and resets on f
     cover_image: null,
   }));
 
-  await page.route("**/api/admin/events/public/list?*", async route => {
+  await page.route("**/api/admin/events/public/catalog?*", async route => {
+    const params = new URL(route.request().url()).searchParams;
+    const category = params.get("category");
+    const search = (params.get("search") || "").toLowerCase();
+    const matching = fakeEvents.filter(item =>
+      (!category || item.category === category) &&
+      (!search || (item.title + " " + item.excerpt).toLowerCase().includes(search))
+    );
+    const skip = Number(params.get("skip") || 0);
+    const limit = Number(params.get("limit") || 10);
     await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: { "access-control-allow-origin": "http://localhost:3000" },
-      body: JSON.stringify(fakeEvents),
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({
+        items: matching.slice(skip, skip + limit),
+        total: matching.length,
+        categories: ["Лекции", "Встречи"],
+      }),
     });
   });
 
@@ -58,7 +69,7 @@ test("news and events pagination shows different 10-record pages and resets on f
 });
 
 test("public API errors are displayed as errors, not mistaken for empty publications", async ({ page }) => {
-  await page.route("**/api/admin/events/public/list?*", async route => {
+  await page.route("**/api/admin/events/public/catalog?*", async route => {
     await route.fulfill({
       status: 503,
       contentType: "application/json",

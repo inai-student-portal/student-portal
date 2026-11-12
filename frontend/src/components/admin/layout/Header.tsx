@@ -1,146 +1,101 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Menu, Avatar } from '@mantine/core';
+import { IconChevronRight, IconLogout, IconMenu2, IconSettings } from '@tabler/icons-react';
 import { authAPI } from '@/lib/api';
-import {
-  IconBell, IconSearch, IconChevronRight,
-  IconLogout, IconUser, IconSettings,
-} from '@tabler/icons-react';
-import { Menu, Avatar, ActionIcon, TextInput } from '@mantine/core';
 
-const breadcrumbMap: Record<string, string[]> = {
-  '/dashboard':              ['Dashboard'],
-  '/pages/home':             ['Страницы', 'Главная страница'],
-  '/pages/about':            ['Страницы', 'О нас'],
-  '/pages/applicants':       ['Страницы', 'Абитуриентам'],
-  '/news':                   ['Новости', 'Список новостей'],
-  '/news/create':            ['Новости', 'Добавить новость'],
-  '/events':                 ['Мероприятия', 'Список мероприятий'],
-  '/events/create':          ['Мероприятия', 'Добавить мероприятие'],
-  '/feedback/messages':      ['Обратная связь', 'Сообщения'],
-  '/feedback/requests':      ['Обратная связь', 'Заявки'],
-  '/settings/contacts':      ['Настройки сайта', 'Контактные данные'],
-  '/settings/social':        ['Настройки сайта', 'Социальные сети'],
-  '/settings/header-footer': ['Настройки сайта', 'Шапка и подвал'],
-  '/users':                  ['Пользователи', 'Администраторы'],
-  '/users/roles':            ['Пользователи', 'Роли и права'],
-  '/users/logs':             ['Пользователи', 'Журнал действий'],
-  '/account/profile':        ['Аккаунт', 'Профиль'],
-  '/account/password':       ['Аккаунт', 'Смена пароля'],
+const sections: Record<string, string> = {
+  dashboard: 'Обзор',
+  teachers: 'Сотрудники',
+  programs: 'Программы',
+  documents: 'Документы',
+  partners: 'Партнёры',
+  pages: 'Страницы',
+  news: 'Новости',
+  events: 'Мероприятия',
+  users: 'Пользователи',
+  clubs: 'Клубы',
+  applications: 'Заявки в клубы',
+  resumes: 'Модерация резюме',
+  settings: 'Настройки',
+  security: 'Безопасность аккаунта',
 };
 
-export default function Header() {
+const roleLabels: Record<string, string> = {
+  admin: 'Администратор',
+  superadmin: 'Суперадминистратор',
+  news_editor: 'Редактор новостей',
+  events_editor: 'Редактор мероприятий',
+  resume_moderator: 'Модератор резюме',
+};
+
+export default function Header({
+  role, fullName, onOpenNavigation,
+}: {
+  role: string;
+  fullName: string;
+  onOpenNavigation: () => void;
+}) {
   const pathname = usePathname();
-  const crumbs = breadcrumbMap[pathname] ?? ['Панель управления'];
+  const parts = pathname.split('/').filter(Boolean);
+  const section = sections[parts[1]] || 'Панель управления';
+  const action = parts.includes('create') ? 'Создать'
+    : parts.includes('edit') ? 'Редактировать' : '';
+
   const handleLogout = async () => {
     try {
       await authAPI.logout();
       window.location.assign('/login');
-    } catch (error) {
-      // Do not imply the server session was revoked if the request failed.
+    } catch {
+      // Do not imply the session was revoked when the request failed.
       window.alert('Не удалось завершить сеанс. Повторите попытку.');
     }
   };
 
   return (
-    <header style={{
-      height: '64px',
-      background: '#ffffff',
-      borderBottom: '1px solid #e4e8f0',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 28px',
-      position: 'sticky' as const,
-      top: 0,
-      zIndex: 50,
-      boxShadow: '0 1px 4px rgba(15,28,58,0.06)',
-      boxSizing: 'border-box',
-    }}>
-      {/* Breadcrumb */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13.5px' }}>
-        <span style={{ color: '#6b7a99', fontWeight: 500 }}>КГИИПИ</span>
-        {crumbs.map((crumb, i) => (
-          <span key={crumb} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <IconChevronRight size={14} style={{ color: '#c5cfe0' }} />
-            <span style={{
-              color: i === crumbs.length - 1 ? '#1a2744' : '#6b7a99',
-              fontWeight: i === crumbs.length - 1 ? 600 : 400,
-            }}>
-              {crumb}
+    <header className="sticky top-0 z-50 flex min-h-16 items-center justify-between gap-3 border-b border-[#e4e8f0] bg-white px-3 shadow-sm sm:px-7">
+      <div className="flex min-w-0 items-center gap-2">
+        <button type="button" aria-label="Открыть меню" onClick={onOpenNavigation}
+          className="rounded-lg p-2 text-[#1a2744] hover:bg-slate-100 lg:hidden">
+          <IconMenu2 size={23} />
+        </button>
+        <nav aria-label="Раздел панели управления" className="flex min-w-0 items-center gap-1 text-xs sm:text-sm">
+          <span className="hidden shrink-0 font-medium text-slate-500 sm:inline">Админка</span>
+          <IconChevronRight size={15} className="hidden shrink-0 text-slate-300 sm:inline" />
+          <span className="truncate font-semibold text-[#1a2744]">{section}</span>
+          {action && (
+            <>
+              <IconChevronRight size={15} className="shrink-0 text-slate-300" />
+              <span className="shrink-0 text-slate-600">{action}</span>
+            </>
+          )}
+        </nav>
+      </div>
+
+      <Menu shadow="md" width={230} position="bottom-end">
+        <Menu.Target>
+          <button type="button" aria-label="Меню аккаунта"
+            className="flex shrink-0 items-center gap-2 rounded-lg px-1 py-1 hover:bg-slate-50 sm:px-2">
+            <Avatar size={34} radius="xl" color="teal">{fullName.slice(0, 1).toUpperCase()}</Avatar>
+            <span className="hidden max-w-[180px] flex-col items-start text-left sm:flex">
+              <span className="max-w-full truncate text-sm font-semibold text-[#1a2744]">{fullName}</span>
+              <span className="text-xs text-slate-500">{roleLabels[role] || 'Сотрудник'}</span>
             </span>
-          </span>
-        ))}
-      </div>
-
-      {/* Right side */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <TextInput
-          placeholder="Поиск..."
-          leftSection={<IconSearch size={15} />}
-          size="sm"
-          radius="xl"
-          styles={{
-            input: {
-              background: '#f4f6fb',
-              border: '1px solid #e4e8f0',
-              fontSize: '13px',
-              width: '200px',
-            },
-          }}
-        />
-
-        {/* Bell */}
-        <div style={{ position: 'relative' }}>
-          <ActionIcon variant="subtle" size="lg" color="gray" radius="xl">
-            <IconBell size={19} />
-          </ActionIcon>
-          <span style={{
-            position: 'absolute',
-            top: '2px',
-            right: '2px',
-            background: '#00c5b5',
-            color: '#fff',
-            fontSize: '10px',
-            fontWeight: 700,
-            width: '16px',
-            height: '16px',
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-          }}>3</span>
-        </div>
-
-        {/* User menu */}
-        <Menu shadow="md" width={200} position="bottom-end">
-          <Menu.Target>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              cursor: 'pointer',
-              padding: '6px 10px',
-              borderRadius: '10px',
-            }}>
-              <Avatar size={34} radius="xl" color="teal">АД</Avatar>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: '#1a2744', lineHeight: '1.2' }}>
-                  Администратор
-                </span>
-                <span style={{ fontSize: '11px', color: '#6b7a99' }}>Суперадмин</span>
-              </div>
-            </div>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item leftSection={<IconUser size={15} />}>Профиль</Menu.Item>
-            <Menu.Item leftSection={<IconSettings size={15} />}>Настройки</Menu.Item>
-            <Menu.Divider />
-            <Menu.Item leftSection={<IconLogout size={15} />} color="red" onClick={() => { void handleLogout(); }}>Выйти</Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      </div>
+          </button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Label>{roleLabels[role] || 'Сотрудник'}</Menu.Label>
+          <Menu.Item component={Link} href="/admin/security" leftSection={<IconSettings size={16} />}>
+            Безопасность аккаунта
+          </Menu.Item>
+          <Menu.Divider />
+          <Menu.Item leftSection={<IconLogout size={16} />} color="red" onClick={() => void handleLogout()}>
+            Выйти
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
     </header>
   );
 }

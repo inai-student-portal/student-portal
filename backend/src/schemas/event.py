@@ -87,3 +87,10 @@ class EventListItem(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class PublicEventCatalog(BaseModel):
+    """Paginated public archive response; only published list fields are exposed."""
+    items: List[EventListItem]
+    total: int
+    categories: List[str]

@@ -293,11 +293,12 @@ export const adminAPI = {
     });
   },
 
-  async listUsers(params?: { skip?: number; limit?: number; role?: string }) {
+  async listUsers(params?: { skip?: number; limit?: number; role?: string; search?: string }) {
     const query = new URLSearchParams();
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.role) query.append('role', params.role);
+    if (params?.search) query.append('search', params.search);
 
     return fetchWithAuth(`/api/admin/users?${query.toString()}`);
   },
@@ -441,6 +442,15 @@ export const newsAPI = {
   async getByIdPublic(id: number) {
     return fetchPublicJson(`/api/admin/news/public/${id}`);
   },
+
+  async getPublicCatalog(params?: { skip?: number; limit?: number; category?: string; search?: string }) {
+    const query = new URLSearchParams();
+    query.set('skip', String(params?.skip ?? 0));
+    query.set('limit', String(params?.limit ?? 10));
+    if (params?.category && params.category !== 'Все') query.set('category', params.category);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    return fetchPublicJson('/api/admin/news/public/catalog?' + query.toString());
+  },
 };
 
 // ==================== EVENTS API ====================
@@ -498,6 +508,15 @@ export const eventsAPI = {
 
   async getByIdPublic(id: number) {
     return fetchPublicJson(`/api/admin/events/public/${id}`);
+  },
+
+  async getPublicCatalog(params?: { skip?: number; limit?: number; category?: string; search?: string }) {
+    const query = new URLSearchParams();
+    query.set('skip', String(params?.skip ?? 0));
+    query.set('limit', String(params?.limit ?? 10));
+    if (params?.category && params.category !== 'Все') query.set('category', params.category);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    return fetchPublicJson('/api/admin/events/public/catalog?' + query.toString());
   },
 };
 
@@ -679,12 +698,14 @@ export const pagesAPI = {
   async getAll(params?: {
     is_published?: boolean;
     template_type?: string;
+    search?: string;
     skip?: number;
     limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params?.is_published !== undefined) query.append('is_published', params.is_published.toString());
     if (params?.template_type) query.append('template_type', params.template_type);
+    if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -716,10 +737,11 @@ export const pagesAPI = {
   },
 
   async getBySlug(slug: string) {
-    return fetch(`${API_BASE_URL}/api/admin/pages/slug/${slug}`).then(r => {
-      if (!r.ok) throw new Error('Page not found');
-      return r.json();
-    });
+    // Next's router can expose an already-percent-encoded Unicode segment.
+    // Normalize exactly once before constructing the API URL.
+    let decoded = slug;
+    try { decoded = decodeURIComponent(slug); } catch { /* reject server-side if malformed */ }
+    return fetchPublicJson('/api/admin/pages/slug/' + encodeURIComponent(decoded));
   },
 
   async getMenuPages() {
@@ -781,11 +803,13 @@ export const settingsAPI = {
 export const teachersAPI = {
   async getAll(params?: {
     category?: string;
+    search?: string;
     skip?: number;
     limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params?.category) query.append('category', params.category);
+    if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -827,11 +851,13 @@ export const teachersAPI = {
 export const programsAPI = {
   async getAll(params?: {
     category?: string;
+    search?: string;
     skip?: number;
     limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params?.category) query.append('category', params.category);
+    if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -877,11 +903,13 @@ export const programsAPI = {
 export const documentsAPI = {
   async getAll(params?: {
     category?: string;
+    search?: string;
     skip?: number;
     limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params?.category) query.append('category', params.category);
+    if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -927,8 +955,12 @@ export const documentsAPI = {
 // ==================== PARTNERS API ====================
 
 export const partnersAPI = {
-  async getAll() {
-    return fetchWithAuth('/api/admin/partners');
+  async getAll(params?: { search?: string; skip?: number; limit?: number }) {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.skip) query.append('skip', String(params.skip));
+    if (params?.limit) query.append('limit', String(params.limit));
+    return fetchWithAuth('/api/admin/partners?' + query.toString());
   },
 
   async getPublic() {

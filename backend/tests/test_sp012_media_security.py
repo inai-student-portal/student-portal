@@ -56,6 +56,10 @@ class SecureMediaTests(unittest.TestCase):
                      hashed_password="test-only", role="student", is_active=True, auth_version=0),
                 User(id=3, email="superadmin.media@example.org", full_name="Super Admin",
                      hashed_password="test-only", role="superadmin", is_active=True, auth_version=0),
+                User(id=4, email="news-editor.media@example.org", full_name="News Editor",
+                     hashed_password="test-only", role="news_editor", is_active=True, auth_version=0),
+                User(id=5, email="events-editor.media@example.org", full_name="Events Editor",
+                     hashed_password="test-only", role="events_editor", is_active=True, auth_version=0),
             ])
 
         def override_db():
@@ -72,6 +76,8 @@ class SecureMediaTests(unittest.TestCase):
             "admin": "admin.media@example.org",
             "student": "student.media@example.org",
             "superadmin": "superadmin.media@example.org",
+            "news_editor": "news-editor.media@example.org",
+            "events_editor": "events-editor.media@example.org",
         }[who]
         token = create_access_token({"sub": email, "ver": 0})
         return {"Authorization": "Bearer " + token}
@@ -182,6 +188,107 @@ class SecureMediaTests(unittest.TestCase):
             "DELETE", "/api/admin/upload/file", headers=self._header("admin"),
             json={"file_path": image.json()["url"]},
         ).status_code, 200)
+
+
+    def test_referenced_public_media_cannot_be_deleted_until_unlinked(self):
+        """An admin must not break published pages, events or archived content."""
+        from src.models.news import News
+        from src.models.page import Page
+        from src.models.program import Program
+
+        fixtures = [
+            ("news", News(title="Media news", slug="media-news", content="Body",
+                          cover_image=None, status="published"), "cover_image"),
+            ("pages", Page(title="Media page", slug="media-page",
+                           content_blocks=[]), "content_blocks"),
+            ("programs", Program(title="Media program", slug="media-program",
+                                 category="bachelor", description="Body"), "hero_image"),
+        ]
+
+        for category, record, field in fixtures:
+            with self.subTest(category=category):
+                uploaded = self._upload(category, "picture.png", PNG)
+                self.assertEqual(uploaded.status_code, 200, uploaded.text)
+                url = uploaded.json()["url"]
+                if field == "content_blocks":
+                    setattr(record, field, [{"type": "image", "nested": {"image_url": url}}])
+                else:
+                    setattr(record, field, url)
+
+                with self.Session.begin() as db:
+                    db.add(record)
+                    db.flush()
+                    record_id = record.id
+
+                blocked = self.client.request(
+                    "DELETE", "/api/admin/upload/file",
+                    headers=self._header("admin"), json={"file_path": url},
+                )
+                self.assertEqual(blocked.status_code, 409, blocked.text)
+                self.assertTrue((self.store / category / uploaded.json()["filename"]).is_file())
+
+                with self.Session.begin() as db:
+                    db_record = db.get(type(record), record_id)
+                    setattr(db_record, field, [] if field == "content_blocks" else None)
+
+                allowed = self.client.request(
+                    "DELETE", "/api/admin/upload/file",
+                    headers=self._header("admin"), json={"file_path": url},
+                )
+                self.assertEqual(allowed.status_code, 200, allowed.text)
+                self.assertFalse((self.store / category / uploaded.json()["filename"]).exists())
+
+    def test_cross_category_page_reference_blocks_deletion(self):
+        """An image may be reused on a page even if uploaded under 'news'."""
+        from src.models.page import Page
+
+        uploaded = self._upload("news", "reused.png", PNG)
+        self.assertEqual(uploaded.status_code, 200, uploaded.text)
+        url = uploaded.json()["url"]
+
+        with self.Session.begin() as db:
+            page = Page(
+                title="Uses uploaded news image", slug="media-cross-reference",
+                content_blocks=[{"type": "image", "image_url": url}],
+            )
+            db.add(page)
+            db.flush()
+            page_id = page.id
+
+        blocked = self.client.request(
+            "DELETE", "/api/admin/upload/file", headers=self._header("admin"),
+            json={"file_path": url},
+        )
+        self.assertEqual(blocked.status_code, 409, blocked.text)
+
+        with self.Session.begin() as db:
+            db.get(Page, page_id).content_blocks = []
+        self.assertEqual(self.client.request(
+            "DELETE", "/api/admin/upload/file", headers=self._header("admin"),
+            json={"file_path": url},
+        ).status_code, 200)
+
+
+    def test_editors_only_upload_media_for_their_assigned_content_type(self):
+        news = self._upload("news", "ok.png", PNG, who="news_editor")
+        self.assertEqual(news.status_code, 200, news.text)
+        self.assertEqual(
+            self._upload("events", "no.png", PNG, who="news_editor").status_code, 403)
+        self.assertEqual(
+            self._upload("documents", "no.pdf", PDF, who="news_editor",
+                         media_type="application/pdf").status_code, 403)
+        self.assertEqual(
+            self.client.get("/api/admin/settings",
+                            headers=self._header("news_editor")).status_code, 403)
+        self.assertEqual(
+            self._upload("events", "ok.png", PNG, who="events_editor").status_code, 200)
+        self.assertEqual(
+            self._upload("news", "no.png", PNG, who="events_editor").status_code, 403)
+        self.assertEqual(
+            self.client.request("DELETE", "/api/admin/upload/file",
+                                headers=self._header("events_editor"),
+                                json={"file_path": news.json()["url"]}).status_code, 403)
+
 
 
 if __name__ == "__main__":

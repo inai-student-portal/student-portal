@@ -1,70 +1,53 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { TextInput, Select, Badge, Pagination } from '@mantine/core';
+import { TextInput, Select, Badge } from '@mantine/core';
 import {
   IconSearch, IconPlus, IconCalendar, IconEye,
   IconEdit, IconTrash, IconFilter, IconTag
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { newsAPI } from '@/lib/api';
+import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 const categories = ['Все категории', 'События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 
 export default function NewsListPage() {
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState<string | null>('Все категории');
   const [activeStatus, setActiveStatus] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
-  const [news, setNews] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState<number | null>(null);
 
   useEffect(() => {
-    loadNews();
-  }, [activeStatus, category, search]);
+    const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timeout);
+  }, [search]);
 
-  async function loadNews() {
-    try {
-      setLoading(true);
-      const params: any = {};
-
-      if (activeStatus !== 'all') {
-        params.status = activeStatus;
-      }
-
-      if (category && category !== 'Все категории') {
-        params.category = category;
-      }
-
-      if (search) {
-        params.search = search;
-      }
-
-      const data = await newsAPI.getAll(params);
-      setNews(data);
-    } catch (error) {
-      console.error('Failed to load news:', error);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const queryKey = JSON.stringify([activeStatus, category, debouncedSearch]);
+  const {
+    records: news, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
+  } = useAdminPagedList<any>(queryKey, (skip, limit) => newsAPI.getAll({
+    skip, limit,
+    status: activeStatus === 'all' ? undefined : activeStatus,
+    category: category && category !== 'Все категории' ? category : undefined,
+    search: debouncedSearch || undefined,
+  }));
 
   async function handleDelete(id: number) {
-    if (!confirm('Удалить новость?')) return;
-
+    if (deleting !== null || !confirm('Удалить новость?')) return;
+    setDeleting(id);
     try {
       await newsAPI.delete(id);
-      loadNews();
-    } catch (error) {
-      console.error('Failed to delete news:', error);
-      alert('Ошибка при удалении новости');
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении новости');
+    } finally {
+      setDeleting(null);
     }
   }
 
   const filteredNews = news;
-  const allNews = news;
-  const publishedCount = news.filter(n => n.status === 'published').length;
-  const draftCount = news.filter(n => n.status === 'draft').length;
-  const archivedCount = news.filter(n => n.status === 'archived').length;
 
   return (
       <div className="max-w-[1400px] mx-auto space-y-6">
@@ -97,7 +80,7 @@ export default function NewsListPage() {
                     activeStatus === 'all' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
             >
-              Все ({allNews.length})
+              Все
             </button>
             <button
                 type="button"
@@ -106,7 +89,7 @@ export default function NewsListPage() {
                     activeStatus === 'published' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
             >
-              Опубликованные ({publishedCount})
+              Опубликованные
             </button>
             <button
                 type="button"
@@ -115,7 +98,7 @@ export default function NewsListPage() {
                     activeStatus === 'draft' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
             >
-              Черновики ({draftCount})
+              Черновики
             </button>
             <button
                 type="button"
@@ -124,7 +107,7 @@ export default function NewsListPage() {
                     activeStatus === 'archived' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
             >
-              В архиве ({archivedCount})
+              В архиве
             </button>
           </div>
 
@@ -136,6 +119,7 @@ export default function NewsListPage() {
                   leftSection={<IconSearch size={16} className="text-gray-400" />}
                   value={search}
                   onChange={(e) => setSearch(e.currentTarget.value)}
+                  maxLength={120}
                   radius="md"
                   size="sm"
               />
@@ -174,6 +158,8 @@ export default function NewsListPage() {
                     Загрузка...
                   </td>
                 </tr>
+              ) : error ? (
+                  <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
               ) : filteredNews.length > 0 ? (
                   filteredNews.map((item) => (
                       <tr key={item.id} className="hover:bg-gray-50/60 transition-colors">
@@ -232,7 +218,9 @@ export default function NewsListPage() {
                               <IconEdit size={16} />
                             </Link>
                             <button
-                                onClick={() => handleDelete(item.id)}
+                                type="button"
+                                disabled={deleting !== null}
+                                onClick={() => void handleDelete(item.id)}
                                 className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                 title="Удалить"
                             >
@@ -253,14 +241,19 @@ export default function NewsListPage() {
             </table>
           </div>
 
-          {/* Пагинация */}
-          {filteredNews.length > 0 && (
-              <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex items-center justify-between">
-            <span className="text-xs text-gray-400 font-medium">
-              Показано {filteredNews.length} из {filteredNews.length} записей
-            </span>
-                <Pagination total={1} size="sm" color="teal" radius="md" />
-              </div>
+          {!loading && !error && (
+            <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
+              <span role="status" className="text-xs text-gray-500">
+                Загружено {news.length} записей{hasMore ? ' — есть ещё' : ''}.
+              </span>
+              {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
+                onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] text-white px-4 py-2 text-xs disabled:opacity-50">
+                {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+              </button>}
+              {moreError && <p role="alert" className="text-xs text-red-700">
+                {moreError} <button type="button" className="underline" onClick={() => void loadMore()}>Повторить</button>
+              </p>}
+            </div>
           )}
         </div>
 

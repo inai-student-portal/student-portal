@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { documentsAPI } from '@/lib/api';
+import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 const categories = [
   { value: 'all', label: 'Все категории' },
@@ -23,47 +24,37 @@ const categories = [
 
 export default function DocumentsListPage() {
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<string>('all');
-  const [documents, setDocuments] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [category, setCategory] = useState('all');
+  const [deleting, setDeleting] = useState<number | null>(null);
 
   useEffect(() => {
-    loadDocuments();
-  }, [category]);
+    const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timeout);
+  }, [search]);
 
-  async function loadDocuments() {
-    try {
-      setLoading(true);
-      const params: any = {};
-
-      if (category !== 'all') {
-        params.category = category;
-      }
-
-      const data = await documentsAPI.getAll(params);
-      setDocuments(data);
-    } catch (error) {
-      console.error('Failed to load documents:', error);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const key = JSON.stringify([category, debouncedSearch]);
+  const {
+    records: documents, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
+  } = useAdminPagedList<any>(key, (skip, limit) => documentsAPI.getAll({
+    skip, limit, category: category === 'all' ? undefined : category,
+    search: debouncedSearch || undefined,
+  }));
 
   async function handleDelete(id: number) {
-    if (!confirm('Удалить документ?')) return;
-
+    if (deleting !== null || !confirm('Удалить документ?')) return;
+    setDeleting(id);
     try {
       await documentsAPI.delete(id);
-      loadDocuments();
-    } catch (error) {
-      console.error('Failed to delete document:', error);
-      alert('Ошибка при удалении');
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении');
+    } finally {
+      setDeleting(null);
     }
   }
 
-  const filteredDocuments = documents.filter((doc) =>
-    doc.title.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredDocuments = documents;
 
   const getCategoryLabel = (cat: string) => {
     const found = categories.find(c => c.value === cat);
@@ -115,10 +106,6 @@ export default function DocumentsListPage() {
         {/* Category tabs */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-[#e4e8f0] pb-3.5">
           {categories.map((cat) => {
-            const count = cat.value === 'all'
-              ? documents.length
-              : documents.filter(d => d.category === cat.value).length;
-
             return (
               <button
                 key={cat.value}
@@ -128,7 +115,7 @@ export default function DocumentsListPage() {
                   category === cat.value ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                {cat.label} ({count})
+                {cat.label}
               </button>
             );
           })}
@@ -140,6 +127,7 @@ export default function DocumentsListPage() {
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
+          maxLength={120}
           radius="md"
           size="sm"
         />
@@ -167,6 +155,8 @@ export default function DocumentsListPage() {
                     Загрузка...
                   </td>
                 </tr>
+              ) : error ? (
+                <tr><td colSpan={7} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
               ) : filteredDocuments.length > 0 ? (
                 filteredDocuments.map((doc) => (
                   <tr key={doc.id} className="hover:bg-gray-50/60 transition-colors">
@@ -237,7 +227,8 @@ export default function DocumentsListPage() {
                           <IconEdit size={16} />
                         </Link>
                         <button
-                          onClick={() => handleDelete(doc.id)}
+                          disabled={deleting !== null}
+                          onClick={() => void handleDelete(doc.id)}
                           className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                           title="Удалить"
                         >
@@ -257,6 +248,20 @@ export default function DocumentsListPage() {
             </tbody>
           </table>
         </div>
+        {!loading && !error && (
+          <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
+            <span role="status" className="text-xs text-gray-500">
+              Загружено {documents.length} документов{hasMore ? ' — есть ещё' : ''}.
+            </span>
+            {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
+              onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] px-4 py-2 text-xs text-white disabled:opacity-50">
+              {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+            </button>}
+            {moreError && <p role="alert" className="text-xs text-red-700">{moreError}
+              <button type="button" className="underline ml-2" onClick={() => void loadMore()}>Повторить</button>
+            </p>}
+          </div>
+        )}
       </div>
     </div>
   );

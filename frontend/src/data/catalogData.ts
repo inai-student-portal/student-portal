@@ -11,9 +11,10 @@ export interface CourseDetails {
     id: string;
     title: string;
     shortDescription: string;
-    credits: number;
-    contactHours: number;
-    independentHours: number;
+    credits: number | null;
+    isPlaceholder?: boolean;
+    contactHours: number | null;
+    independentHours: number | null;
     semesters: string;
     language: string;
     finalLevel?: string;
@@ -33,18 +34,19 @@ export const directions = [
 const createCourseStub = (id: string, title: string): CourseDetails => ({
     id,
     title,
-    shortDescription: `Силлабус для дисциплины «${title}» находится в процессе разработки.`,
-    credits: 5,
-    contactHours: 60,
-    independentHours: 60,
-    semesters: 'Уточняется',
-    language: 'Русский',
-    controlForm: 'Экзамен/Зачет',
-    aboutCourse: ['Программа курса формируется.'],
+    shortDescription: 'Официальные сведения о дисциплине пока не опубликованы.',
+    isPlaceholder: true,
+    credits: null,
+    contactHours: null,
+    independentHours: null,
+    semesters: 'Не опубликовано',
+    language: 'Не опубликовано',
+    controlForm: 'Не опубликовано',
+    aboutCourse: ['Программа дисциплины и данные о преподавателе требуют подтверждения института.'],
     instructor: {
-        name: 'Преподаватель назначается',
-        position: 'Кафедра информатики',
-        email: 'info@inai.kg'
+        name: 'Не опубликовано',
+        position: '',
+        email: ''
     }
 });
 

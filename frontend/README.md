@@ -1,141 +1,36 @@
-# INAI Student Portal - Frontend
+# INAI Student Portal — frontend
 
-Frontend приложение для студенческого портала ИНАИ / КГИПИ, построенное на Next.js.
+Current working source is in the repository's `develop` branch.
 
-## 🚀 Технологии
+Stack: **Next.js 16**, **React 19**, TypeScript, Mantine, Tailwind CSS. The application uses the App Router and talks to FastAPI via `src/lib/api.ts`.
 
-- **Next.js 14** - React фреймворк
-- **TypeScript** - типизация
-- **Mantine UI** - компонентная библиотека
-- **Tailwind CSS** - стилизация
-- **React Icons** - иконки
-
-## 📋 Требования
-
-- Node.js 18+ или Bun
-- npm, yarn, pnpm или bun
-
-## 🛠️ Установка и запуск
-
-1. **Установите зависимости:**
-   ```bash
-   npm install
-   # или
-   yarn install
-   # или
-   pnpm install
-   # или
-   bun install
-   ```
-
-2. **Запустите dev сервер:**
-   ```bash
-   npm run dev
-   # или
-   yarn dev
-   # или
-   pnpm dev
-   # или
-   bun dev
-   ```
-
-3. **Откройте в браузере:**
-   ```
-   http://localhost:3000
-   ```
-
-## 🏗️ Сборка для продакшена
+## Develop
 
 ```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000`. For standalone local development set `NEXT_PUBLIC_API_URL=http://localhost:8000` in an ignored `frontend/.env.local`, and start the backend separately. A browser login requires an account provisioned by an authorized administrator.
+
+## Quality checks
+
+```bash
+npx tsc --noEmit
 npm run build
-npm start
+npm run test:e2e
 ```
 
-## 🗂️ Структура проекта
+The Playwright suite starts an isolated backend with disposable test users/SQLite. Do not run these fixtures against institutional data. Avoid building while `next dev` uses the same `.next` output directory; see `../scripts/build-frontend-isolated.sh` for Docker.
 
-```
-frontend/
-├── src/
-│   ├── app/              # Next.js App Router страницы
-│   │   ├── about/        # О институте
-│   │   ├── alumni/       # Выпускники
-│   │   ├── applicants/   # Абитуриентам
-│   │   ├── contacts/     # Контакты
-│   │   ├── events/       # События
-│   │   ├── login/        # Авторизация
-│   │   ├── news/         # Новости
-│   │   ├── search/       # Поиск
-│   │   └── students/     # Студенческий портал
-│   │       ├── clubs/    # Клубы
-│   │       ├── daad/     # DAAD программа
-│   │       ├── enactus/  # Enactus
-│   │       ├── exams/    # Расписание экзаменов
-│   │       ├── profile/  # Профиль студента
-│   │       ├── projects/ # Проекты
-│   │       ├── rating/   # Рейтинг студентов
-│   │       ├── schedule/ # Расписание занятий
-│   │       └── senate/   # Студенческий сенат
-│   ├── components/       # React компоненты
-│   ├── data/            # Статические данные (временно)
-│   └── middleware.ts    # Next.js middleware (auth)
-├── public/              # Статические файлы
-└── lib/                 # Утилиты
-```
+## Security and functionality
 
-## 🔐 Авторизация
+- Browser auth uses an **HttpOnly** JWT cookie, never browser-readable token storage.
+- `src/proxy.ts` checks the authenticated backend identity before rendering student profile and admin routes; FastAPI enforces permissions on every protected API.
+- New or recovered users must change operator-issued passwords before accessing private APIs.
+- Club applications and resumes are stored server-side with moderation; private resumes are **not** publicly available to employers or visitors.
+- Administrative CMS publication controls distinguish draft/archived content from public records.
+- Public content and translations still require institutional review. CI green does not prove a real production deployment.
 
-Текущая реализация использует cookie-based авторизацию:
-- Middleware проверяет наличие `auth_token` cookie
-- Защищенные роуты: `/students/profile/*`
-
-**⚠️ ВАЖНО:** Текущая авторизация - заглушка для разработки. Требуется интеграция с backend API.
-
-## 🔗 Интеграция с Backend
-
-### Требуется реализовать:
-
-1. **API клиент** - создать `/lib/api.ts` для работы с backend
-2. **Environment переменные** - добавить `.env.local`:
-   ```env
-   NEXT_PUBLIC_API_URL=http://localhost:8000
-   ```
-3. **Заменить статические данные** из `/src/data/` на API вызовы
-4. **Обновить авторизацию** - использовать JWT токены вместо простых cookies
-
-### Endpoints которые нужны от backend:
-
-- `POST /api/auth/login` - авторизация
-- `GET /api/auth/me` - текущий пользователь
-- `GET /api/students/profile` - профиль студента
-- `GET /api/students/clubs` - клубы студента
-- `POST /api/students/resume` - отправка резюме
-- `GET /api/students/rating` - рейтинг
-- `GET /api/students/schedule` - расписание
-- `GET /api/students/exams` - экзамены
-
-## 📝 Текущее состояние
-
-### ✅ Готово:
-- Все основные страницы и компоненты
-- UI/UX дизайн
-- Роутинг и навигация
-- Базовая авторизация (middleware)
-- Формы (профиль, клубы, резюме)
-
-### ⚠️ Требует доработки:
-- Интеграция с backend API
-- Реальная авторизация (JWT)
-- Загрузка динамических данных
-- Обработка ошибок API
-- Загрузочные состояния (loading states)
-
-## 🤝 Разработка
-
-1. Создайте ветку для вашей функции
-2. Внесите изменения
-3. Протестируйте локально
-4. Создайте Pull Request
-
-## 📄 Лицензия
-
-ИНАИ / КГИПИ - Student Portal Team
+For deployment and operations start with [the root README](../README.md) and [staging runbook](../docs/production-deployment.md).

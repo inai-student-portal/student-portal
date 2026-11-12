@@ -14,7 +14,7 @@ services:
       COOKIE_SECURE: "false"
       CORS_ORIGINS: http://localhost:13000
       SECRET_KEY: e2e-private-run-key-only-not-production-2026-abcdefghijklmnopqrstuvwxyz
-      MFA_ENCRYPTION_KEY: KiowaCqqKiowKioqKioqKioqKioqKioqKioqKioqKio=
+      MFA_ENCRYPTION_KEY: KioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKio=
     tmpfs:
       - /app/.e2e-runs:mode=0700,size=128m
     command: sh -c "python scripts/seed_e2e.py && python -m uvicorn src.main:app --host 0.0.0.0 --port 8000"

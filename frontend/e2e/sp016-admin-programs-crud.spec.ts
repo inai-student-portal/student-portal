@@ -23,4 +23,18 @@ test("admin program create form validates required fields", async ({ page }) => 
   await expect(page).toHaveURL(/\/admin\/programs$/);
   const publicUrl = `${process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000"}/api/admin/programs/public/qa-program-lifecycle`;
   expect((await page.request.get(publicUrl)).status()).toBe(404);
+
+  await page.goto(`/admin/programs/${created.id}/edit`);
+  await expect(page.getByLabel("Название программы")).toHaveValue("QA Program Lifecycle");
+  await page.getByLabel("Описание", { exact: true }).first().fill("Published updated program");
+  await page.getByText("Опубликовать программу", { exact: true }).click();
+  const [updateResponse] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/programs/${created.id}` && r.request().method() === "PUT"),
+    page.getByRole("button", { name: "Сохранить изменения" }).click(),
+  ]);
+  expect(updateResponse.status(), await updateResponse.text()).toBe(200);
+  expect((await updateResponse.json()).is_published).toBe(true);
+  const publicResponse = await page.request.get(publicUrl);
+  expect(publicResponse.status()).toBe(200);
+  expect((await publicResponse.json()).description).toBe("Published updated program");
 });

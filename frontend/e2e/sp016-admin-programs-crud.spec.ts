@@ -1,6 +1,6 @@
 import { test, expect, type Response } from "@playwright/test";
 
-test("admin program form creates, edits, publishes, and deletes real data", async ({ page }) => {
+test("admin program form creates, edits, publishes, archives and restores real data", async ({ page }) => {
   await page.goto("/login");
   await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
   await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
@@ -10,7 +10,9 @@ test("admin program form creates, edits, publishes, and deletes real data", asyn
   await expect(page.getByRole("heading", { name: "Добавить программу" })).toBeVisible();
   await page.getByLabel("Название программы").fill("QA Program Lifecycle");
   await page.getByLabel("Slug (URL)").fill("qa-program-lifecycle");
-  await page.getByLabel("Описание", { exact: true }).first().fill("An actual browser-created program");
+  await page.getByPlaceholder("Краткое описание программы").fill("An actual browser-created program");
+  await expect(page.getByPlaceholder("Краткое описание программы"))
+    .toHaveValue("An actual browser-created program");
   await page.getByPlaceholder("Название навыка").fill("Algorithms");
   // Select has an initial UI value; explicitly choose one to assert the
   // Mantine field is committed before submitting the browser form.
@@ -49,7 +51,9 @@ test("admin program form creates, edits, publishes, and deletes real data", asyn
 
   await page.goto(`/admin/programs/${created.id}/edit`);
   await expect(page.getByLabel("Название программы")).toHaveValue("QA Program Lifecycle");
-  await page.getByLabel("Описание", { exact: true }).first().fill("Published updated program");
+  await page.getByPlaceholder("Краткое описание программы").fill("Published updated program");
+  await expect(page.getByPlaceholder("Краткое описание программы"))
+    .toHaveValue("Published updated program");
   await page.getByText("Опубликовать программу", { exact: true }).click();
   const [updateResponse] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/programs/${created.id}` && r.request().method() === "PUT"),

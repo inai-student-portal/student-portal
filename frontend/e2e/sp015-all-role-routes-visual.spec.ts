@@ -65,10 +65,32 @@ async function checkRoute(page: Page, route: string, screenshot: boolean) {
   await expect(main).toBeVisible();
   await expect(page.locator('body')).not.toContainText('[object Object]');
   await expect(page.locator('body')).not.toContainText('Application error: a client-side exception');
-  // The global page must fit the viewport. Scrollable tables may scroll internally.
-  await expect.poll(async () => page.evaluate(() =>
-    Math.round(document.documentElement.scrollWidth - document.documentElement.clientWidth),
-  ), { message: `Document overflow on ${route}` }).toBeLessThanOrEqual(1);
+  // Global overflow indicates broken layout. Report actual culprit elements
+  // so subsequent failures give actionable CSS evidence, not only pixel counts.
+  try {
+    await expect.poll(async () => page.evaluate(() =>
+      Math.round(document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    ), { message: `Document overflow on ${route}` }).toBeLessThanOrEqual(1);
+  } catch (error) {
+    const culprits = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      return Array.from(document.querySelectorAll<HTMLElement>('body *'))
+        .filter(node => {
+          const rect = node.getBoundingClientRect();
+          const style = window.getComputedStyle(node);
+          return style.display !== 'none' && style.visibility !== 'hidden'
+            && rect.width > 0 && rect.right > width + 2
+            && style.position !== 'fixed';
+        })
+        .slice(0, 10)
+        .map(node => {
+          const rect = node.getBoundingClientRect();
+          return { tag: node.tagName, className: String(node.className).slice(0, 140),
+            width: Math.round(rect.width), right: Math.round(rect.right) };
+        });
+    });
+    throw new Error(`Overflow on ${route}: ${JSON.stringify(culprits)}; ${String(error)}`);
+  }
   if (screenshot) {
     await test.info().attach(`screen-${slug(route)}`, {
       body: await page.screenshot({ fullPage: true, animations: 'disabled' }),

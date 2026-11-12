@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { LocaleProvider } from "@/components/layout/LocaleProvider";
 
 export function ConditionalLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -16,12 +17,14 @@ export function ConditionalLayout({ children }: { children: React.ReactNode }) {
 
     // Public pages: show header and footer
     return (
-        <div className="flex flex-col min-h-screen">
-            <Header />
-            <main className="flex-grow">
-                {children}
-            </main>
-            <Footer />
-        </div>
+        <LocaleProvider>
+            <div className="flex flex-col min-h-screen min-w-0">
+                <Header />
+                <main className="flex-grow min-w-0">
+                    {children}
+                </main>
+                <Footer />
+            </div>
+        </LocaleProvider>
     );
 }

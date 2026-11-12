@@ -95,8 +95,13 @@ def send_webhook(webhook_url: str, event: str, failed: list[str]) -> None:
     url = urlparse(webhook_url)
     if url.scheme != "https" or not url.hostname or url.username or url.password:
         raise ValueError("MONITOR_ALERT_WEBHOOK_URL must be HTTPS")
+    message = "Student Portal " + ("ALERT" if event == "alert" else "RECOVERED")
+    message += ": " + (", ".join(failed) if failed else "all checks healthy")
+    # text/content make this usable with common Slack/Discord incoming webhooks.
+    # No URL, credentials, IP, user data, request IDs or error bodies are sent.
     data = json.dumps({
-        "source": "student-portal", "state": event, "components": failed
+        "source": "student-portal", "state": event, "components": failed,
+        "text": message, "content": message,
     }).encode("utf-8")
     request = Request(webhook_url, data=data, method="POST",
                       headers={"Content-Type": "application/json"})
@@ -166,7 +171,10 @@ def run() -> int:
         previous = read_alert_state(state_path)
         if previous != (state, failures):
             try:
-                send_webhook(webhook, "alert" if failures else "recovered", failures)
+                # First clean run establishes a baseline; recovery notifications
+                # only make sense after a previously recorded outage.
+                if previous is not None or failures:
+                    send_webhook(webhook, "alert" if failures else "recovered", failures)
                 save_alert_state(state_path, state, failures)
             except (HTTPError, URLError, OSError, ValueError):
                 print("alert delivery failed", file=sys.stderr)

@@ -18,4 +18,12 @@ test("admin settings are persisted but private keys are never made public", asyn
   const created = await createdResponse.json();
   expect(created.key).toBe("qa_private_note");
   await expect(page.getByRole("textbox", { name: "qa_private_note" })).toHaveValue("draft");
+  await page.getByRole("textbox", { name: "qa_private_note" }).fill("approved");
+  const [bulk] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === "/api/admin/settings/bulk-update" && r.request().method() === "POST"),
+    page.getByRole("button", { name: "Сохранить изменения" }).click(),
+  ]);
+  expect(bulk.status(), await bulk.text()).toBe(200);
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "qa_private_note" })).toHaveValue("approved");
 });

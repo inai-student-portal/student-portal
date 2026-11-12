@@ -120,6 +120,37 @@ class ReleasePolicyTests(TestCase):
             self.assertEqual(release.load_manifest(state / "current.json"), old)
             self.assertEqual(release.load_manifest(state / "previous.json"), current)
 
+    def test_recover_last_good_release_after_failed_rollout_without_migration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, state = Path(tmp), Path(tmp) / "state"
+            state.mkdir()
+            stamp = root / "backup"
+            stamp.write_text("ok")
+            current = manifest("portal-v1.1.0")
+            older = manifest("portal-v1.0.0", suffix="e")
+            release.write_manifest(state / "current.json", current)
+            release.write_manifest(state / "previous.json", older)
+            calls = []
+
+            def fake_command(args, *, env, capture=False):
+                calls.append(args)
+                if args[-3:] == ["config", "--format", "json"]:
+                    return json.dumps({"services": {
+                        name: {"image": current["backend_image"] if name == "migrate"
+                                     else current[name + "_image"]}
+                        for name in release.SERVICES
+                    }})
+                return ""
+
+            with patch.object(release, "run_checked", side_effect=fake_command), \\
+                 patch.object(release, "db_revision", return_value=current["alembic_head"]), \\
+                 patch.object(release, "check_https"):
+                release.deploy(root, root / ".env.production", state, current, stamp,
+                               "https://portal.example.edu", rollback=False, recover=True)
+            self.assertFalse(any("migrate" in call and "run" in call for call in calls))
+            self.assertEqual(release.load_manifest(state / "current.json"), current)
+            self.assertEqual(release.load_manifest(state / "previous.json"), older)
+
     def test_failed_post_deploy_health_cannot_mark_target_successful(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, state = Path(tmp), Path(tmp) / "state"

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconUser
+  IconSearch, IconPlus, IconEdit, IconArchive, IconRefresh, IconUser
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { teachersAPI, getImageUrl } from '@/lib/api';
@@ -34,16 +34,30 @@ export default function TeachersListPage() {
   } = useAdminPagedList<any>(key, (skip, limit) => teachersAPI.getAll({
     skip, limit, category: category === 'all' ? undefined : category,
     search: debouncedSearch || undefined,
+    includeInactive: true,
   }));
 
-  async function handleDelete(id: number) {
-    if (deleting !== null || !confirm('Удалить преподавателя/сотрудника?')) return;
+  async function handleArchive(id: number) {
+    if (deleting !== null || !confirm('Архивировать сотрудника? Его публичный профиль исчезнет.')) return;
     setDeleting(id);
     try {
       await teachersAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении');
+      alert(cause instanceof Error ? cause.message : 'Не удалось архивировать сотрудника');
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleRestore(id: number) {
+    if (deleting !== null || !confirm('Восстановить сотрудника и его публичный профиль?')) return;
+    setDeleting(id);
+    try {
+      await teachersAPI.restore(id);
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : 'Не удалось восстановить сотрудника');
     } finally {
       setDeleting(null);
     }

@@ -38,14 +38,8 @@ export const ChangePassword = () => {
         } else if (newPassword.length < 12) {
             newErrors.new = "Минимум 12 символов";
             isValid = false;
-        } else if (newPassword.length > 128) {
-            newErrors.new = "Максимум 128 символов";
-            isValid = false;
-        } else if (!/[A-Z]/.test(newPassword)) {
-            newErrors.new = "Нужна хотя бы одна заглавная буква";
-            isValid = false;
-        } else if (!/[0-9]/.test(newPassword)) {
-            newErrors.new = "Нужна хотя бы одна цифра";
+        } else if (newPassword.length > 72 || new TextEncoder().encode(newPassword).length > 72) {
+            newErrors.new = "Максимум 72 байта UTF-8";
             isValid = false;
         } else if (newPassword === currentPassword) {
             newErrors.new = "Новый пароль должен отличаться от текущего";
@@ -85,17 +79,6 @@ export const ChangePassword = () => {
         }
     };
 
-    const getPasswordStrength = () => {
-        if (!newPassword) return null;
-        if (newPassword.length < 12) return { label: "Слабый", color: "#A42B2B" };
-        if (newPassword.length < 16 || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
-            return { label: "Средний", color: "#E08C00" };
-        }
-        return { label: "Надёжный", color: "#1DB4AD" };
-    };
-
-    const strength = getPasswordStrength();
-
     return (
         <Stack gap={25}>
             <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
@@ -120,13 +103,9 @@ export const ChangePassword = () => {
                         onChange={(e) => setNewPassword(e.currentTarget.value)}
                         error={errors.new}
                         styles={inputStyles}
-                        maxLength={128}
+                        maxLength={72}
                     />
-                    {strength && (
-                        <Text size="xs" style={{ color: strength.color, fontWeight: 600 }}>
-                            {strength.label} · {newPassword.length}/128
-                        </Text>
-                    )}
+                    <Text size="xs" c="dimmed">Минимум 12 символов, максимум 72 байта.</Text>
                 </Stack>
 
                 <PasswordInput

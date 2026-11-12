@@ -46,6 +46,8 @@ jobs:
               "".join(f"{key}={value}\n" for key, value in backup_values.items())
           )
           PY
+      - name: Run isolated monitoring and alert state-change unit tests
+        run: python3 -m unittest discover -s deploy/monitor/tests -p 'test_*.py' -v
       - name: Validate Compose and prevent exposing application/database ports
         run: |
           set -eu
@@ -126,6 +128,21 @@ jobs:
                 -c "SELECT value FROM ci_restore_marker WHERE id = 1")"
               test "$value" = backup-restored
             '
+      - name: Probe the real HTTPS stack with its ephemeral trusted CA and fresh backup marker
+        run: |
+          set -eu
+          docker compose --env-file .env.production -f docker-compose.prod.yml \
+            cp gateway:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-local-root.crt"
+          touch "$RUNNER_TEMP/ci-backup-success"
+          export MONITOR_PORTAL_URL=https://localhost
+          export MONITOR_CA_FILE="$RUNNER_TEMP/caddy-local-root.crt"
+          export MONITOR_BACKUP_STAMP="$RUNNER_TEMP/ci-backup-success"
+          python3 deploy/monitor/portal_monitor.py --check --skip-systemd
+          touch -d '30 hours ago' "$MONITOR_BACKUP_STAMP"
+          if python3 deploy/monitor/portal_monitor.py --check --skip-systemd; then
+            echo 'Expected a stale-backup alarm, but monitoring exited successfully'
+            exit 1
+          fi
       - name: Show diagnostic logs on failure (never print secrets)
         if: failure()
         run: docker compose --env-file .env.production -f docker-compose.prod.yml ps

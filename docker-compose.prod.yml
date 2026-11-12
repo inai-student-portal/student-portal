@@ -62,6 +62,7 @@ services:
       - >-
         exec uvicorn src.main:app --host 0.0.0.0 --port 8000
         --proxy-headers --forwarded-allow-ips 172.30.52.10
+        --no-access-log
     volumes:
       - media_data:/app/uploads
     healthcheck:

@@ -77,6 +77,12 @@ services:
       CI: "1"
     volumes:
       - ./.e2e-results:/work/test-results
+      # The browser runner image holds npm dependencies, while test sources
+      # are mounted fresh. This permits offline reuse of a compatible image.
+      - ./frontend/e2e:/work/e2e:ro
+      - ./frontend/src:/work/src:ro
+      - ./frontend/public:/work/public:ro
+      - ./frontend/playwright.config.ts:/work/playwright.config.ts:ro
     command:
       - bash
       - -lc

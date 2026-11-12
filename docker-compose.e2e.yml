@@ -2,6 +2,24 @@
 # Run via: sh scripts/run-local-e2e.sh
 # This is NOT a production deployment and never mounts the user's SQLite DB.
 services:
+  backend-tests:
+    profiles: ["backend-tests"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.test
+    environment:
+      DATABASE_URL: sqlite:///./.e2e-runs/pytest-${E2E_RUN_ID:?Run via scripts/run-local-e2e.sh}.db
+      UPLOAD_DIR: .e2e-runs/pytest-uploads-${E2E_RUN_ID:?Missing test run ID}
+      DEBUG: "true"
+      COOKIE_SECURE: "false"
+      CORS_ORIGINS: http://localhost:13000
+      SECRET_KEY: e2e-private-run-key-only-not-production-2026-abcdefghijklmnopqrstuvwxyz
+      MFA_ENCRYPTION_KEY: KioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKio=
+      E2E_TEST_MODE: "1"
+    tmpfs:
+      - /app/.e2e-runs:mode=0700,size=128m
+    restart: "no"
+
   backend:
     build:
       context: ./backend

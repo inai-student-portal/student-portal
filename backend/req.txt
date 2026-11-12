@@ -29,3 +29,5 @@ psycopg[binary]==3.2.10
 
 # Decode and verify uploaded images (do not trust Content-Type)
 Pillow==11.3.0
+# Sanitizes legacy and newly authored CMS HTML before rendering in the browser.
+nh3==0.3.7

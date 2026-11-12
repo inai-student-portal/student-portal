@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from src.utils.html_sanitizer import sanitize_cms_html
 from typing import Optional, List
 from datetime import datetime
 
@@ -8,6 +9,11 @@ class NewsBase(BaseModel):
     slug: str = Field(..., min_length=1, max_length=200)
     excerpt: Optional[str] = None
     content: str = Field(..., min_length=1)
+    @field_validator("content")
+    @classmethod
+    def clean_content(cls, value: str) -> str:
+        return sanitize_cms_html(value) or ""
+
     category: Optional[str] = None
     tags: Optional[List[str]] = None
     status: str = Field(default="draft", pattern="^(draft|published|archived)$")
@@ -30,6 +36,11 @@ class NewsUpdate(BaseModel):
     slug: Optional[str] = Field(None, min_length=1, max_length=200)
     excerpt: Optional[str] = None
     content: Optional[str] = Field(None, min_length=1)
+    @field_validator("content")
+    @classmethod
+    def clean_content(cls, value: Optional[str]) -> Optional[str]:
+        return sanitize_cms_html(value)
+
     category: Optional[str] = None
     tags: Optional[List[str]] = None
     status: Optional[str] = Field(None, pattern="^(draft|published|archived)$")

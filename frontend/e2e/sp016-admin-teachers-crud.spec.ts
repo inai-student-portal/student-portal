@@ -7,7 +7,10 @@ test("admin creates staff member, edits and archives public profile", async ({ p
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page).toHaveURL(/\/admin\/dashboard/);
   await page.goto("/admin/teachers/create");
-  await page.getByLabel("ФИО", { exact: true }).fill("QA Example Lecturer");
+  await expect(page.getByRole("heading", { name: "Добавить преподавателя/сотрудника" })).toBeVisible();
+  // Mantine appends a visible required-marker to the label, so exact "ФИО"
+  // is not a stable accessible name. The placeholder is specific to this form.
+  await page.getByPlaceholder("Иванов Иван Иванович").fill("QA Example Lecturer");
   await page.getByLabel("Должность").fill("Lecturer");
   await page.getByLabel("Email").fill("lecturer-qa@example.org");
   const [createdResponse] = await Promise.all([

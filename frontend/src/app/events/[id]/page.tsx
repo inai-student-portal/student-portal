@@ -6,7 +6,7 @@ import { IconArrowRight } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, notFound } from 'next/navigation';
-import { eventsAPI } from '@/lib/api';
+import { eventsAPI, getImageUrl } from '@/lib/api';
 
 export default function EventDetailsPage() {
   const params = useParams();
@@ -112,7 +112,7 @@ export default function EventDetailsPage() {
         {event.cover_image && (
           <Box className="relative w-full h-[300px] md:h-[500px] rounded-lg overflow-hidden mb-16 shadow-md">
             <Image
-              src={`http://localhost:8000${event.cover_image}`}
+              src={getImageUrl(event.cover_image)}
               alt={event.title}
               fill
               className="object-cover"
@@ -176,7 +176,7 @@ export default function EventDetailsPage() {
                     {related.cover_image && (
                       <Box style={{ position: 'relative', width: '100%', height: '260px', overflow: 'hidden' }}>
                         <Image
-                          src={`http://localhost:8000${related.cover_image}`}
+                          src={getImageUrl(related.cover_image)}
                           alt={related.title}
                           fill
                           style={{ objectFit: 'cover' }}

@@ -6,7 +6,6 @@ import { IconSchool, IconSchool as IconCap, IconSettings, IconCertificate, IconF
 import Image from 'next/image';
 import { notFound, useParams } from 'next/navigation';
 import { programsAPI, getImageUrl } from '@/lib/api';
-import { bachelorData, masterData } from '@/data/programsData';
 
 const getFeatureIcon = (iconName: string) => {
   switch (iconName) {
@@ -25,6 +24,7 @@ export default function ProgramDetailsPage() {
   const [program, setProgram] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFoundError, setNotFoundError] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     loadProgram();
@@ -33,18 +33,18 @@ export default function ProgramDetailsPage() {
   async function loadProgram() {
     try {
       setLoading(true);
+      setNotFoundError(false);
+      setLoadError(false);
       const data = await programsAPI.getBySlugPublic(slug);
       setProgram(data);
     } catch (error) {
       console.error('Failed to load program:', error);
-      const fallbackProgram =
-        bachelorData.programs.find(p => p.id === slug) ||
-        masterData.programs.find(p => p.id === slug);
-
-      if (fallbackProgram && (fallbackProgram as any).pageDetails) {
-        setProgram(fallbackProgram);
-      } else {
+      // The public CMS 404 is authoritative; never resurrect an unpublished record.
+      setProgram(null);
+      if (error instanceof Error && error.message.includes('HTTP 404')) {
         setNotFoundError(true);
+      } else {
+        setLoadError(true);
       }
     } finally {
       setLoading(false);
@@ -61,11 +61,20 @@ export default function ProgramDetailsPage() {
     );
   }
 
-  if (notFoundError || !program) {
+  if (notFoundError) {
     return notFound();
   }
+  if (loadError) {
+    return (
+      <Container size="md" py={80} ta="center">
+        <Text role="alert" c="red" mb="md">Не удалось загрузить программу. Проверьте подключение и повторите запрос.</Text>
+        <Button onClick={() => void loadProgram()} color="#1A235E">Повторить загрузку</Button>
+      </Container>
+    );
+  }
+  if (!program) return notFound();
 
-  // Для API-данных берём поля напрямую, для fallback — из pageDetails
+  // Support optional CMS pageDetails while preserving publication checks on the API.
   const hasPageDetails = !!(program as any).pageDetails;
   const pd = hasPageDetails ? (program as any).pageDetails : null;
 
@@ -77,7 +86,7 @@ export default function ProgramDetailsPage() {
   const skills        = pd ? pd.skills         : program.skills      || [];
   const curriculum    = pd ? pd.curriculum     : program.curriculum  || [];
 
-  // Блоки из файла 1 — берём из pageDetails (fallback) или напрямую из API
+  // Content comes exclusively from the published CMS API response.
   const professions    = pd ? pd.professions    : program.professions    || [];
   const workplacesText = pd ? pd.workplacesText : program.workplaces_text || '';
   const workplaces     = pd ? pd.workplaces     : program.workplaces     || [];

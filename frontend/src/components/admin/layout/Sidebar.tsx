@@ -88,6 +88,11 @@ const navItems: NavItem[] = [
     ],
   },
   {
+    label: 'Студенческие клубы',
+    href: '/admin/clubs',
+    icon: <IconUsers size={20} />,
+  },
+  {
     label: 'Заявки в клубы',
     href: '/admin/applications',
     icon: <IconUsers size={20} />,

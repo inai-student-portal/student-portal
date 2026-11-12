@@ -180,6 +180,28 @@ export const resumeAPI = {
   },
 };
 
+export interface ClubPayload {
+  name: string;
+  slug?: string | null;
+  description?: string | null;
+  category?: string | null;
+  activities?: string[] | null;
+  quote?: string | null;
+  image_url?: string | null;
+  benefits?: string[] | null;
+  leader_name?: string | null;
+  leader_role?: string | null;
+  leader_email?: string | null;
+  leader_image?: string | null;
+  is_active: boolean;
+}
+
+export interface ClubRecord extends ClubPayload {
+  id: number;
+  slug: string | null;
+  created_at: string;
+}
+
 // ==================== CLUBS API ====================
 
 export const clubsAPI = {
@@ -308,19 +330,14 @@ export const adminAPI = {
   },
 
   // Clubs
-  async createClub(data: {
-    name: string;
-    description?: string;
-    category?: string;
-    is_active?: boolean;
-  }) {
+  async createClub(data: ClubPayload): Promise<ClubRecord> {
     return fetchWithAuth('/api/admin/clubs', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   },
 
-  async listClubs(params?: { skip?: number; limit?: number; include_inactive?: boolean }) {
+  async listClubs(params?: { skip?: number; limit?: number; include_inactive?: boolean }): Promise<ClubRecord[]> {
     const query = new URLSearchParams();
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
@@ -329,14 +346,14 @@ export const adminAPI = {
     return fetchWithAuth(`/api/admin/clubs?${query.toString()}`);
   },
 
-  async updateClub(clubId: number, data: any) {
+  async updateClub(clubId: number, data: Partial<ClubPayload>): Promise<ClubRecord> {
     return fetchWithAuth(`/api/admin/clubs/${clubId}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   },
 
-  async deactivateClub(clubId: number) {
+  async deactivateClub(clubId: number): Promise<{ message: string }> {
     return fetchWithAuth(`/api/admin/clubs/${clubId}`, {
       method: 'DELETE',
     });

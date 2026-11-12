@@ -163,10 +163,15 @@ export default function ProfilePage() {
                 <Tabs.Panel value="personal_data">
                     <ProfileInfo
                         fullName={profileData.full_name}
+                        shortName={profileData.short_name || ""}
                         course={profileData.course || ""}
                         group={profileData.group || ""}
                         direction={profileData.direction || ""}
                         organizations={organizationsText}
+                        onSaved={(updated) => setProfileData((previous: any) => ({
+                            ...previous, full_name: updated.full_name,
+                            short_name: updated.short_name,
+                        }))}
                     />
                 </Tabs.Panel>
                 <Tabs.Panel value="change_password">

@@ -58,7 +58,7 @@ export function EventsSection() {
 
         {/* ФИЛЬТРЫ (Вкладки) */}
         <div className="flex flex-wrap gap-2 sm:gap-3 mb-8 sm:mb-12">
-          {eventCategories.map((category: string) => (
+          {eventCategories.map((category) => (
             <button
               key={category.value}
               type="button"

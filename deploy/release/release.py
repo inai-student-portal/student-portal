@@ -208,7 +208,10 @@ def deploy(root: Path, envfile: Path, state: Path, target: dict,
             if db_revision(root, envfile) != target["alembic_head"]:
                 raise ReleaseError("Unsafe rollback revision mismatch")
 
-        run_checked(compose + ["up", "-d", "--no-build", "--pull", "never",
+        # Dependencies (notably migrate) are handled explicitly above.
+        # On rollback --no-deps is CRITICAL: prevent Compose from rerunning
+        # an older migration job through backend.depends_on.
+        run_checked(compose + ["up", "-d", "--no-deps", "--no-build", "--pull", "never",
                                "--wait", "--wait-timeout", "240",
                                "backend", "frontend", "gateway"], env=env)
         check_https(public_origin)

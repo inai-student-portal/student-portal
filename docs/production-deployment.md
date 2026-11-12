@@ -103,11 +103,15 @@ snapshots in a disposable local encrypted repository.
 
 ### Release and rollback
 
-The container stack currently **builds local images** and demonstrates
-staging startup. Before a real public release, add a release pipeline using
-immutable image tags/digests, artifact provenance and a documented rollback
-to a compatible schema version. Alembic downgrades or restoring old data are
-**not** an automatic rollback mechanism.
+For synthetic CI and initial staging bootstrap, the base Compose stack
+still builds local images. For controlled reviewed versions, use the
+**digest-only GHCR image overlay** and operator-side guarded deployment
+described in **`docs/releases.md`**. `publish-release.yml` generates an
+immutable-digest manifest from a protected annotated release tag, and
+`release.py` validates backup age, schema compatibility and HTTPS health
+before marking a release successful. It does **not** deploy from GitHub
+automatically. No Alembic downgrade or automatic DB/media restoration is
+performed during rollback.
 
 Releases should be done from a reviewed commit after staging/UAT, with
 verified encrypted PostgreSQL **and media** backups and a clearly owned

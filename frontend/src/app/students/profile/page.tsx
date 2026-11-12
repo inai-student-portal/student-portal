@@ -113,7 +113,7 @@ export default function ProfilePage() {
         if (activeView === "club") {
             return (
                 <ClubApplicationForm
-                    onClose={() => setActiveView("profile")}
+                    onClose={() => { void loadProfileData(); setActiveView("profile"); }}
                     onSubmit={handleClubSubmit}
                 />
             );

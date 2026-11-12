@@ -39,7 +39,7 @@ export default function PublishedClubsPage() {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <main className="min-h-screen bg-gray-50 py-16">
+    <section className="min-h-screen bg-gray-50 py-8 sm:py-16">
       <Container size="lg">
         <Group mb="xl" justify="space-between">
           <div>
@@ -75,6 +75,6 @@ export default function PublishedClubsPage() {
           </SimpleGrid>
         )}
       </Container>
-    </main>
+    </section>
   );
 }

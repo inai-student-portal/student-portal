@@ -38,7 +38,7 @@ test("club directory gives retryable error instead of invented records", async (
     body: JSON.stringify({ detail: "Service temporarily unavailable" }),
   }));
   await page.goto("/students/clubs");
-  await expect(page.getByRole("alert")).toContainText("Не удалось загрузить опубликованные клубы");
+  await expect(page.getByRole("alert").filter({ hasText: "Не удалось загрузить опубликованные клубы" })).toBeVisible();
   await expect(page.getByText("E2E Culture Club")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Повторить загрузку" })).toBeVisible();
 });

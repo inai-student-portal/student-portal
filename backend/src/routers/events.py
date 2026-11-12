@@ -8,7 +8,7 @@ from datetime import datetime
 from src.config.database import get_db
 from src.models.user import User
 from src.models.event import Event
-from src.schemas.event import EventCreate, EventUpdate, EventResponse, EventListItem
+from src.schemas.event import EventCreate, EventUpdate, EventResponse, EventListItem, PublicEventCatalog
 from src.utils.permissions import require_permission
 from src.utils.audit import record_audit
 
@@ -251,6 +251,38 @@ def list_public_events(
     events_list = query.offset(skip).limit(limit).all()
 
     return events_list
+
+
+@router.get("/public/catalog", response_model=PublicEventCatalog)
+def catalog_public_events(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=50),
+    category: Optional[str] = Query(None, max_length=120),
+    search: Optional[str] = Query(None, max_length=120),
+    db: Session = Depends(get_db),
+):
+    """Paginated archive over the entire public dataset, never draft/archived rows."""
+    visible = db.query(Event).filter(Event.is_active.is_(True), Event.status == 'published')
+    categories = sorted({
+        name for (name,) in db.query(Event.category)
+            .filter(Event.is_active.is_(True), Event.status == 'published', Event.category.isnot(None))
+            .distinct().all() if name and name.strip()
+    })
+    base = visible
+    if category and category != "Все":
+        base = base.filter(Event.category == category)
+    # Escape wildcard syntax: searching for '%' or '_' must match them literally.
+    if search and search.strip():
+        term = search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{term}%"
+        base = base.filter(or_(
+            Event.title.ilike(pattern, escape="\\"),
+            Event.excerpt.ilike(pattern, escape="\\"),
+        ))
+
+    total = base.count()
+    items = base.order_by(Event.is_featured.desc(), Event.event_date.desc(), Event.created_at.desc(), Event.id.desc()).offset(skip).limit(limit).all()
+    return {"items": items, "total": total, "categories": categories}
 
 
 @router.get("/public/{event_id}", response_model=EventResponse)

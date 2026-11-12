@@ -80,3 +80,10 @@ class NewsListItem(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class PublicNewsCatalog(BaseModel):
+    """Paginated public archive response; only published list fields are exposed."""
+    items: List[NewsListItem]
+    total: int
+    categories: List[str]

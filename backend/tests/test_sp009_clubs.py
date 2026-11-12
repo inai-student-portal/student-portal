@@ -106,6 +106,66 @@ class ClubApplicationTests(unittest.TestCase):
         self.assertEqual(private_list.status_code, 200, private_list.text)
         self.assertEqual({club["id"] for club in private_list.json()}, {9, 10})
 
+    def test_admin_created_club_preserves_public_slug_and_editor_fields(self):
+        self.identity = 2
+        created = self.client.post("/api/admin/clubs", json={
+            "name": "Программирование и робототехника",
+            "description": "Разработка учебных проектов",
+            "activities": ["Робототехника", "Python"],
+            "benefits": ["Практика"],
+            "quote": "Создаём вместе",
+            "category": "academic",
+            "image_url": "/uploads/clubs/robotics.png",
+            "leader_name": "Куратор клуба",
+            "leader_role": "Преподаватель",
+            "leader_email": "mentor@example.invalid",
+        })
+        self.assertEqual(created.status_code, 200, created.text)
+        record = created.json()
+        self.assertEqual(record["slug"], "программирование-и-робототехника")
+        self.assertEqual(record["activities"], ["Робототехника", "Python"])
+        self.assertEqual(record["benefits"], ["Практика"])
+        self.assertEqual(record["leader_email"], "mentor@example.invalid")
+        self.assertEqual(record["image_url"], "/uploads/clubs/robotics.png")
+        club_id = record["id"]
+
+        self.identity = 1
+        public = self.client.get("/api/clubs/slug/" + record["slug"])
+        self.assertEqual(public.status_code, 200, public.text)
+        self.assertEqual(public.json()["description"], "Разработка учебных проектов")
+        self.assertEqual(public.json()["quote"], "Создаём вместе")
+        self.assertEqual(self.client.post("/api/admin/clubs", json={
+            "name": "Not authorized", "slug": "not-authorized"
+        }).status_code, 403)
+
+        self.identity = 2
+        duplicate = self.client.post("/api/admin/clubs", json={
+            "name": "Different name", "slug": record["slug"]
+        })
+        self.assertEqual(duplicate.status_code, 409)
+        invalid = self.client.post("/api/admin/clubs", json={
+            "name": "Bad URL", "slug": "bad / slug"
+        })
+        self.assertEqual(invalid.status_code, 422)
+        edited = self.client.put(f"/api/admin/clubs/{club_id}", json={
+            "slug": "robotics-new", "activities": ["C++"],
+            "leader_name": "Новый куратор",
+        })
+        self.assertEqual(edited.status_code, 200, edited.text)
+        self.assertEqual(edited.json()["activities"], ["C++"])
+        self.assertEqual(edited.json()["leader_name"], "Новый куратор")
+        self.assertEqual(self.client.get("/api/clubs/slug/" + record["slug"]).status_code, 404)
+        self.assertEqual(self.client.get("/api/clubs/slug/robotics-new").status_code, 200)
+        self.assertEqual(self.client.put(f"/api/admin/clubs/{club_id}", json={
+            "slug": "science"
+        }).status_code, 409)
+        self.assertEqual(self.client.delete(f"/api/admin/clubs/{club_id}").status_code, 200)
+        self.assertEqual(self.client.get("/api/clubs/slug/robotics-new").status_code, 404)
+        # An archived slug is still reserved for historical links.
+        self.assertEqual(self.client.post("/api/admin/clubs", json={
+            "name": "Another club", "slug": "robotics-new"
+        }).status_code, 409)
+
     def test_inactive_unknown_invalid_contact_and_guest_denied(self):
         self.assertEqual(self.client.post("/api/clubs/join", json={"club_id": 10}).status_code, 400)
         self.assertEqual(self.client.post("/api/clubs/join", json={"club_id": 999}).status_code, 404)

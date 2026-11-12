@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { teachersAPI, getImageUrl } from '@/lib/api';
+import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 const categories = [
   { value: 'all', label: 'Все категории' },
@@ -18,47 +19,37 @@ const categories = [
 
 export default function TeachersListPage() {
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<string>('all');
-  const [teachers, setTeachers] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [category, setCategory] = useState('all');
+  const [deleting, setDeleting] = useState<number | null>(null);
 
   useEffect(() => {
-    loadTeachers();
-  }, [category]);
+    const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timeout);
+  }, [search]);
 
-  async function loadTeachers() {
-    try {
-      setLoading(true);
-      const params: any = {};
-
-      if (category !== 'all') {
-        params.category = category;
-      }
-
-      const data = await teachersAPI.getAll(params);
-      setTeachers(data);
-    } catch (error) {
-      console.error('Failed to load teachers:', error);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const key = JSON.stringify([category, debouncedSearch]);
+  const {
+    records: teachers, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
+  } = useAdminPagedList<any>(key, (skip, limit) => teachersAPI.getAll({
+    skip, limit, category: category === 'all' ? undefined : category,
+    search: debouncedSearch || undefined,
+  }));
 
   async function handleDelete(id: number) {
-    if (!confirm('Удалить преподавателя/сотрудника?')) return;
-
+    if (deleting !== null || !confirm('Удалить преподавателя/сотрудника?')) return;
+    setDeleting(id);
     try {
       await teachersAPI.delete(id);
-      loadTeachers();
-    } catch (error) {
-      console.error('Failed to delete teacher:', error);
-      alert('Ошибка при удалении');
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении');
+    } finally {
+      setDeleting(null);
     }
   }
 
-  const filteredTeachers = teachers.filter((teacher) =>
-    teacher.full_name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredTeachers = teachers;
 
   const getCategoryLabel = (cat: string) => {
     const found = categories.find(c => c.value === cat);
@@ -100,10 +91,6 @@ export default function TeachersListPage() {
         {/* Category tabs */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-[#e4e8f0] pb-3.5">
           {categories.map((cat) => {
-            const count = cat.value === 'all'
-              ? teachers.length
-              : teachers.filter(t => t.category === cat.value).length;
-
             return (
               <button
                 key={cat.value}
@@ -113,7 +100,7 @@ export default function TeachersListPage() {
                   category === cat.value ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                {cat.label} ({count})
+                {cat.label}
               </button>
             );
           })}
@@ -125,6 +112,7 @@ export default function TeachersListPage() {
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
+          maxLength={120}
           radius="md"
           size="sm"
         />
@@ -151,6 +139,8 @@ export default function TeachersListPage() {
                     Загрузка...
                   </td>
                 </tr>
+              ) : error ? (
+                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
               ) : filteredTeachers.length > 0 ? (
                 filteredTeachers.map((teacher) => (
                   <tr key={teacher.id} className="hover:bg-gray-50/60 transition-colors">
@@ -204,7 +194,8 @@ export default function TeachersListPage() {
                           <IconEdit size={16} />
                         </Link>
                         <button
-                          onClick={() => handleDelete(teacher.id)}
+                          disabled={deleting !== null}
+                          onClick={() => void handleDelete(teacher.id)}
                           className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                           title="Удалить"
                         >
@@ -224,6 +215,20 @@ export default function TeachersListPage() {
             </tbody>
           </table>
         </div>
+        {!loading && !error && (
+          <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
+            <span role="status" className="text-xs text-gray-500">
+              Загружено {teachers.length} записей{hasMore ? ' — есть ещё' : ''}.
+            </span>
+            {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
+              onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] text-white px-4 py-2 text-xs disabled:opacity-50">
+              {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+            </button>}
+            {moreError && <p role="alert" className="text-xs text-red-700">{moreError}
+              <button type="button" className="underline ml-2" onClick={() => void loadMore()}>Повторить</button>
+            </p>}
+          </div>
+        )}
       </div>
     </div>
   );

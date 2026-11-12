@@ -574,8 +574,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -592,8 +592,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -610,8 +610,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -628,8 +628,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     const result = await response.json();
@@ -647,8 +647,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -665,8 +665,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -683,8 +683,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -701,8 +701,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();

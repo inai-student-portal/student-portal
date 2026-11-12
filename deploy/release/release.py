@@ -168,23 +168,25 @@ def exclusive_lock(state_dir: Path):
 
 def deploy(root: Path, envfile: Path, state: Path, target: dict,
            backup_stamp: Path, public_origin: str, *, rollback: bool,
-           approve_schema_change: bool = False) -> None:
+           approve_schema_change: bool = False, recover: bool = False) -> None:
     with exclusive_lock(state):
         assert_fresh_backup(backup_stamp)
         old_path, previous_path = state / "current.json", state / "previous.json"
         live_revision = db_revision(root, envfile)
-        ensure_compatible(live_revision, target, rollback=rollback)
+        ensure_compatible(live_revision, target, rollback=rollback or recover)
         if not rollback and live_revision != target["alembic_head"] and not approve_schema_change:
             raise ReleaseError("Schema change requires explicit --approve-schema-change and migration review")
         previous = load_manifest(old_path) if old_path.exists() else None
-        if rollback:
+        if recover:
+            if previous is None or previous != target:
+                raise ReleaseError("Recovery must use the saved last successful release")
+        elif rollback:
             if previous is None:
                 raise ReleaseError("No previous successful release to roll back")
             if target == previous:
                 raise ReleaseError("Target is already active")
-        else:
-            if previous is not None and target == previous:
-                raise ReleaseError("Already running this release")
+        elif previous is not None and target == previous:
+            raise ReleaseError("Already running this release")
         env = dict(os.environ)
         env.update(image_environment(target))
         compose = compose_base(root, envfile)
@@ -205,7 +207,7 @@ def deploy(root: Path, envfile: Path, state: Path, target: dict,
         for kind in ("backend", "frontend", "backup"):
             run_checked(["docker", "pull", target[f"{kind}_image"]], env=env)
 
-        if not rollback:
+        if not rollback and not recover:
             # Operator explicitly approves schema migrations through this
             # guarded deploy. A DB+media backup must already have succeeded.
             run_checked(compose + ["run", "--rm", "migrate"], env=env)
@@ -225,15 +227,18 @@ def deploy(root: Path, envfile: Path, state: Path, target: dict,
                                "backend", "frontend", "gateway"], env=env)
         check_https(public_origin)
         # Only record a successful transition after all healthchecks.
-        if previous is not None:
-            write_manifest(previous_path, previous)
-        write_manifest(old_path, target)
+        # Recovering the last-known-good app after a failed deploy must NOT
+        # overwrite current/previous release history.
+        if not recover:
+            if previous is not None:
+                write_manifest(previous_path, previous)
+            write_manifest(old_path, target)
         print("Release healthy:", target["release_tag"])
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Pinned release deployment guard")
-    parser.add_argument("command", choices=("inspect", "apply", "rollback"))
+    parser.add_argument("command", choices=("inspect", "apply", "rollback", "recover"))
     parser.add_argument("--manifest", type=Path, help="Reviewed digest manifest for apply/inspect")
     parser.add_argument("--approve-schema-change", action="store_true",
                         help="Explicit approval after reviewing all forward migrations")
@@ -262,8 +267,10 @@ def main() -> int:
             target = load_manifest(args.manifest)
         else:
             if args.manifest is not None:
-                raise ReleaseError("Rollback always uses saved previous manifest")
-            target = load_manifest(args.state_dir / "previous.json")
+                raise ReleaseError("Rollback/recovery always uses a saved verified manifest")
+            target = load_manifest(args.state_dir / (
+                "previous.json" if args.command == "rollback" else "current.json"
+            ))
         # The validated domain comes from the operator's environment file,
         # not from user-supplied command line URLs or HTTP request headers.
         values = {}
@@ -276,7 +283,8 @@ def main() -> int:
         deploy(root, envfile, args.state_dir, target,
                args.backup_stamp, "https://" + domain,
                rollback=args.command == "rollback",
-               approve_schema_change=args.approve_schema_change)
+               approve_schema_change=args.approve_schema_change,
+               recover=args.command == "recover")
         return 0
     except ReleaseError as exc:
         print("Release refused: " + str(exc), file=sys.stderr)

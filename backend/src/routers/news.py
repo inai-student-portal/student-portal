@@ -8,7 +8,7 @@ from datetime import datetime
 from src.config.database import get_db
 from src.models.user import User
 from src.models.news import News
-from src.schemas.news import NewsCreate, NewsUpdate, NewsResponse, NewsListItem
+from src.schemas.news import NewsCreate, NewsUpdate, NewsResponse, NewsListItem, PublicNewsCatalog
 from src.utils.permissions import require_permission
 from src.utils.audit import record_audit
 
@@ -259,6 +259,38 @@ def list_public_news(
     news_list = query.offset(skip).limit(limit).all()
 
     return news_list
+
+
+@router.get("/public/catalog", response_model=PublicNewsCatalog)
+def catalog_public_news(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=50),
+    category: Optional[str] = Query(None, max_length=120),
+    search: Optional[str] = Query(None, max_length=120),
+    db: Session = Depends(get_db),
+):
+    """Paginated archive over the entire public dataset, never draft/archived rows."""
+    visible = db.query(News).filter(visible_news())
+    categories = sorted({
+        name for (name,) in db.query(News.category)
+            .filter(visible_news(), News.category.isnot(None))
+            .distinct().all() if name and name.strip()
+    })
+    base = visible
+    if category and category != "Все":
+        base = base.filter(News.category == category)
+    # Escape wildcard syntax: searching for '%' or '_' must match them literally.
+    if search and search.strip():
+        term = search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{term}%"
+        base = base.filter(or_(
+            News.title.ilike(pattern, escape="\\"),
+            News.excerpt.ilike(pattern, escape="\\"),
+        ))
+
+    total = base.count()
+    items = base.order_by(News.is_pinned.desc(), News.publish_date.desc(), News.created_at.desc(), News.id.desc()).offset(skip).limit(limit).all()
+    return {"items": items, "total": total, "categories": categories}
 
 
 @router.get("/public/{news_id}", response_model=NewsResponse)

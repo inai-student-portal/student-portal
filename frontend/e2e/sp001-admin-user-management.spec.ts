@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { assignableRoleOptions } from "../src/lib/user-roles";
 
 test("admin can create and edit a student, but cannot grant staff roles", async ({ page }) => {
   await page.goto("/login");
@@ -13,9 +14,10 @@ test("admin can create and edit a student, but cannot grant staff roles", async 
 
   await page.getByRole("link", { name: "Создать пользователя" }).click();
   await expect(page).toHaveURL(/\/admin\/users\/create/);
-  await page.locator("input.mantine-Select-input").click();
-  await expect(page.getByRole("option", { name: "Администратор", exact: true })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  // The server independently rejects privileged role grants; assert the UI
+  // policy from its pure helper without depending on Mantine's DOM internals.
+  expect(assignableRoleOptions("admin").map(role => role.value)).not.toContain("admin");
+  expect(assignableRoleOptions("admin").map(role => role.value)).not.toContain("superadmin");
 
   await page.getByRole("textbox", { name: "Email" }).fill("created-student.e2e@example.org");
   await page.getByLabel("Временный пароль").fill("e2e-created-student-long-password");

@@ -8,6 +8,13 @@ from sqlalchemy.orm import Session
 
 from src.config.database import get_db
 from src.models.document import Document
+from src.models.news import News
+from src.models.event import Event
+from src.models.club import Club
+from src.models.teacher import Teacher
+from src.models.program import Program
+from src.models.partner import Partner
+from src.models.page import Page
 from src.models.user import User
 from src.schemas.upload import UploadResponse, DeleteFileRequest
 from src.utils.dependencies import require_admin
@@ -153,14 +160,40 @@ async def delete_file(
     current_user: User = Depends(require_admin),
 ):
     destination = _resolve_upload_path(request.file_path)
-    # Never break an existing content record silently, even unpublished items.
+    # Do not destroy media referenced by live OR archived content. Archiving
+    # must never cause irreversible data loss when records are restored.
     filename = destination.name
-    if destination.parent.name == "documents":
-        for variant in (
-            f"/uploads/documents/{filename}",
-            f"uploads/documents/{filename}",
-        ):
-            if db.query(Document).filter(Document.file_path == variant).first():
-                raise HTTPException(status_code=409, detail="File is referenced by a document")
+    category = destination.parent.name
+    variants = (f"/uploads/{category}/{filename}", f"uploads/{category}/{filename}")
+
+    references = {
+        "documents": [(Document, Document.file_path)],
+        "news": [(News, News.cover_image)],
+        "events": [(Event, Event.cover_image)],
+        "clubs": [(Club, Club.image_url), (Club, Club.leader_image)],
+        "teachers": [(Teacher, Teacher.photo)],
+        "programs": [(Program, Program.image), (Program, Program.hero_image)],
+        "partners": [(Partner, Partner.logo)],
+    }
+    for model, column in references.get(category, []):
+        if db.query(model.id).filter(column.in_(variants)).first():
+            raise HTTPException(status_code=409, detail="Media file is referenced by content")
+
+    # CMS page content stores images inside structured JSON blocks rather
+    # than a separate image column. Check all nested arrays/objects too.
+    if category == "pages":
+        def contains_reference(value):
+            if isinstance(value, str):
+                return value in variants
+            if isinstance(value, list):
+                return any(contains_reference(item) for item in value)
+            if isinstance(value, dict):
+                return any(contains_reference(item) for item in value.values())
+            return False
+
+        for (blocks,) in db.query(Page.content_blocks).all():
+            if contains_reference(blocks):
+                raise HTTPException(status_code=409, detail="Media file is referenced by page content")
+
     destination.unlink()
     return {"message": "File deleted successfully"}

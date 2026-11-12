@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   IconLayoutDashboard, IconFileText, IconSpeakerphone,
@@ -144,20 +143,20 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
 
   return (
       <aside style={S.sidebar}>
-        {/* Логотип вместо текстового блока INAI.kg */}
+        {/* Temporary neutral wordmark until INAI approves the official brand assets. */}
         <div style={S.logoContainer}>
-          <Image
-              src="/logo/inai-logo.svg"
-              alt="INAI.kg Logo"
-              width={160}
-              height={45}
-              style={{ objectFit: 'contain' }}
-              priority
-          />
+          <Link href="/admin/dashboard" onClick={onNavigate}
+            className="inline-flex items-center gap-2 no-underline"
+            aria-label="INAI — панель управления">
+            <span className="text-[27px] font-black leading-none tracking-[-0.08em] text-white">
+              INAI<span className="text-[#00c5b5]">.</span>
+            </span>
+            <span className="text-[11px] font-semibold leading-tight text-slate-400">Панель управления</span>
+          </Link>
         </div>
 
         {/* Навигация */}
-        <nav style={S.nav}>
+        <nav style={S.nav} aria-label="Управление порталом">
           {visibleItems.map((item) => {
             const open = openSections.includes(item.label);
             const sectionActive = isSectionActive(item);
@@ -199,7 +198,7 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
 
         {/* Футер */}
         <div style={S.footer}>
-          <span style={S.version}>v1.0.0 — Панель управления</span>
+          <span style={S.version}>INAI · предварительная версия</span>
         </div>
       </aside>
   );
@@ -213,7 +212,8 @@ const S = {
     color: '#94a3b8',
     display: 'flex',
     flexDirection: 'column' as const,
-    height: '100vh',
+    height: '100dvh',
+    maxWidth: '100vw',
     position: 'fixed' as const,
     left: 0,
     top: 0,

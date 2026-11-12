@@ -57,7 +57,7 @@ jobs:
           export FRONTEND_IMAGE="ghcr.io/inai-student-portal/student-portal-frontend@sha256:$(printf 'b%.0s' {1..64})"
           export BACKUP_IMAGE="ghcr.io/inai-student-portal/student-portal-backup@sha256:$(printf 'c%.0s' {1..64})"
           docker compose --env-file .env.production -f docker-compose.prod.yml \
-            -f deploy/release/images.override.yml config --format json > "$RUNNER_TEMP/release-compose.json"
+            -f deploy/release/images.override.yml --profile backup config --format json > "$RUNNER_TEMP/release-compose.json"
           python3 - <<'PY'
           import json
           import os

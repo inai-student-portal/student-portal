@@ -4,50 +4,52 @@ import { Container, Title, Text, SimpleGrid, Stack, Box, ActionIcon } from '@man
 import Image from 'next/image';
 import Link from 'next/link';
 import { IconArrowRight } from '@tabler/icons-react';
+import { useLocale } from '@/components/layout/LocaleProvider';
 
 const reasons = [
   {
-    title: 'Стипендия DAAD',
-    description: 'Стипендия DAAD открывает путь к обучению и стажировке в лучших вузах Германии.',
+    titleKey: 'reasonDaad',
+    descriptionKey: 'reasonDaadText',
     icon: '/icons/daad.svg',
     href: '/applicants/daad',
   },
   {
-    title: 'Современное образование',
-    description: 'Практическое обучение, современные лаборатории и активная студенческая жизнь помогают строить успешную карьеру.',
+    titleKey: 'reasonEducation',
+    descriptionKey: 'reasonEducationText',
     icon: '/icons/education.svg',
     href: '/applicants/programs',
   },
   {
-    title: 'Учёба в Германии',
-    description: 'После 3 курса студенты могут продолжить обучение в Германии и получить международный диплом.',
+    titleKey: 'reasonGermany',
+    descriptionKey: 'reasonGermanyText',
     icon: '/icons/germany.svg',
     href: '/students/daad',
   },
-];
+ ] as const;
 
 export function ReasonsSection() {
+  const { t } = useLocale();
   return (
-    <section className="py-20 bg-white">
+    <section className="py-12 sm:py-16 lg:py-20 bg-white">
       <Container size="lg">
         {/* ВЕРХНЯЯ ЧАСТЬ: Заголовок и миссия */}
-        <div className="flex flex-col md:flex-row justify-between items-start mb-12 gap-8">
+        <div className="flex flex-col lg:flex-row justify-between items-start mb-8 sm:mb-12 gap-5 lg:gap-8">
           <Title 
               order={2} 
               style={{ fontFamily: "'Times New Roman', Times, serif" }}
-              className="text-[32px] md:text-[42px] text-[#1A235E] uppercase tracking-wider mb-16">
-            Причины выбрать <br /> INAI.kg
+              className="text-[28px] sm:text-[36px] lg:text-[42px] text-[#1A235E] uppercase tracking-wide mb-4">
+            {t('reasonsTitle')}
           </Title>
           <Text className="text-gray-400 text-sm max-w-md leading-relaxed md:pt-4">
-            Миссией Института является расширение границ IT-образования в Кыргызской Республике за счет внедрения инновационных образовательных программ германских вузов.
+            {t('reasonsDescription')}
           </Text>
         </div>
 
         {/* ОСНОВНАЯ КАРТОЧКА */}
-        <Box className="bg-[#F8F9FA] rounded-[40px] p-10 md:p-16 shadow-sm">
-          <SimpleGrid cols={{ base: 1, md: 3 }} spacing={0}>
+        <Box className="bg-[#F8F9FA] rounded-2xl sm:rounded-[40px] p-5 sm:p-10 lg:p-14 shadow-sm">
+          <SimpleGrid cols={{ base: 1, md: 3 }} spacing={{ base: 'xl', md: 0 }}>
             {reasons.map((item, index) => (
-              <div key={item.title} className="relative flex flex-col items-center text-center px-8">
+              <div key={item.titleKey} className="relative flex flex-col items-center text-center px-2 sm:px-6">
                 
                 {/* Вертикальный разделитель (кроме последнего элемента) */}
                 {index < reasons.length - 1 && (
@@ -59,7 +61,7 @@ export function ReasonsSection() {
                   <Box className="w-20 h-20 relative">
                     <Image 
                       src={item.icon} 
-                      alt={item.title} 
+                      alt={t(item.titleKey)} 
                       fill 
                       className="object-contain"
                     />
@@ -67,10 +69,10 @@ export function ReasonsSection() {
 
                       <Stack gap="md" className="flex-grow">
                         <Text className="text-[#1A235E] font-bold text-2xl leading-tight">
-                          {item.title}
+                          {t(item.titleKey)}
                         </Text>
                         <Text className="text-gray-500 text-sm leading-relaxed px-2">
-                          {item.description}
+                          {t(item.descriptionKey)}
                         </Text>
                       </Stack>
 

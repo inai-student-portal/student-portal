@@ -28,5 +28,15 @@ test("admin uploads an actual document before publishing", async ({ page }) => {
   expect(created.file_path).toMatch(/^\/uploads\/documents\//);
   const publicUrl = `${process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000"}/api/admin/documents/public/${created.id}`;
   expect((await page.request.get(publicUrl)).status()).toBe(404);
+  await page.goto(`/admin/documents/${created.id}/edit`);
+  await expect(page.getByLabel("Название документа")).toHaveValue("QA Test Documentation");
+  await page.getByText("Опубликовать документ", { exact: true }).click();
+  const [updated] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/documents/${created.id}` && r.request().method() === "PUT"),
+    page.getByRole("button", { name: "Сохранить изменения" }).click(),
+  ]);
+  expect(updated.status(), await updated.text()).toBe(200);
+  expect((await updated.json()).is_published).toBe(true);
+  expect((await page.request.get(publicUrl)).status()).toBe(200);
 
 });

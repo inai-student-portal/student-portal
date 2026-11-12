@@ -50,7 +50,8 @@ export const ClubApplicationForm = ({ onClose, onSubmit }: Props) => {
                 return;
             }
             const saved: string[] = [];
-            for (const [index, club] of selectedClubs.entries()) {
+            for (let index = 0; index < selectedClubs.length; index++) {
+                const club = selectedClubs[index];
                 try {
                     await clubsAPI.joinClub(club.id, contact);
                     saved.push(club.name);

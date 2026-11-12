@@ -3,6 +3,7 @@
 Never run against a real local or production database. Refuses to overwrite.
 """
 import os
+import re
 from pathlib import Path
 
 from src.config.database import Base, SessionLocal, engine
@@ -12,10 +13,28 @@ from src.models.club import Club
 from src.utils.auth import get_password_hash
 
 DATABASE_URL = os.getenv("DATABASE_URL", "")
-if DATABASE_URL != "sqlite:///./e2e_test.db" or os.getenv("E2E_TEST_MODE") != "1":
-    raise RuntimeError("Refusing to seed a database outside isolated E2E_TEST_MODE")
-if Path("e2e_test.db").exists():
-    raise RuntimeError("Refusing to overwrite existing e2e_test.db")
+# Only a UUID-named, test-only database inside the dedicated .e2e-runs
+# folder can be seeded. Never accept the user's SQLite, any production
+# database, an absolute path, symlink or an arbitrary caller-provided file.
+match = re.fullmatch(
+    r"sqlite:///\\./\\.e2e-runs/e2e-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.db",
+    DATABASE_URL,
+)
+if os.getenv("E2E_TEST_MODE") != "1" or match is None:
+    raise RuntimeError("Refusing to seed outside UUID-isolated E2E_TEST_MODE")
+
+root = Path(".e2e-runs")
+if root.is_symlink():
+    raise RuntimeError("Refusing symlinked E2E storage")
+root.mkdir(mode=0o700, exist_ok=True)
+if not root.is_dir():
+    raise RuntimeError("E2E storage must be a real directory")
+db_file = root / f"e2e-{match.group(1)}.db"
+if db_file.is_symlink() or db_file.exists():
+    raise RuntimeError("Refusing to overwrite existing E2E test database")
+uploads = os.getenv("UPLOAD_DIR", "")
+if uploads != f".e2e-runs/uploads-{match.group(1)}":
+    raise RuntimeError("E2E upload storage must be isolated within the same run")
 
 Base.metadata.create_all(bind=engine)
 with SessionLocal() as db:

@@ -235,6 +235,7 @@ def reset_user_password(
         raise HTTPException(status_code=400, detail="New password must differ from old password")
 
     target.hashed_password = get_password_hash(data.new_password)
+    target.must_change_password = True  # Force recipient to replace temporary secret.
     target.auth_version += 1  # Immediately invalidate all previous JWTs and cookies.
     # Deliberately preserve TOTP enrollment, encrypted seed and recovery codes.
     record_audit(db, current_user, "password_reset_by_operator", "user", target.id)

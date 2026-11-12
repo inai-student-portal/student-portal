@@ -62,6 +62,14 @@ def get_current_user(
             detail="Inactive user"
         )
 
+    # Helpdesk-issued temporary credentials may authenticate only to rotate
+    # the password, inspect their own session status, or log out. Every other
+    # protected operation remains blocked at the API layer.
+    if user.must_change_password and request.url.path not in {
+        "/api/auth/me", "/api/auth/change-password", "/api/auth/logout",
+    }:
+        raise HTTPException(status_code=403, detail="Password update required")
+
     return user
 
 

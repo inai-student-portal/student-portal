@@ -830,8 +830,10 @@ export const teachersAPI = {
     search?: string;
     skip?: number;
     limit?: number;
+    includeInactive?: boolean;
   }) {
     const query = new URLSearchParams();
+    if (params?.includeInactive) query.append('include_inactive', 'true');
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
@@ -866,6 +868,11 @@ export const teachersAPI = {
   async delete(id: number) {
     return fetchWithAuth(`/api/admin/teachers/${id}`, {
       method: 'DELETE',
+    });
+  },
+  async restore(id: number) {
+    return fetchWithAuth(`/api/admin/teachers/${id}/restore`, {
+      method: 'POST',
     });
   },
 };

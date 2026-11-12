@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 test('all four public language choices persist after reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const picker = page.getByLabel('Язык', { exact: true });
+  // Locale changes the accessible label; use stable semantic DOM selector across languages.
+  const picker = page.locator('header select').first();
   await expect(picker).toBeVisible();
 
   for (const item of [

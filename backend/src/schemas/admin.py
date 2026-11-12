@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional, Literal
 from datetime import datetime
 
@@ -26,6 +26,20 @@ class UserUpdateAdmin(BaseModel):
     group: Optional[str] = None
     direction: Optional[str] = None
     is_active: Optional[bool] = None
+
+
+class UserPasswordResetAdmin(BaseModel):
+    """Explicit operator-assisted recovery; no unauthenticated reset endpoint."""
+    operator_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=12, max_length=72)
+
+    @field_validator("new_password")
+    @classmethod
+    def ensure_bcrypt_capacity(cls, password: str) -> str:
+        # bcrypt silently truncates after 72 *bytes*, not Unicode characters.
+        if len(password.encode("utf-8")) > 72:
+            raise ValueError("Password exceeds 72 UTF-8 bytes")
+        return password
 
 
 class UserListResponse(BaseModel):

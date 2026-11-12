@@ -4,6 +4,7 @@ import { TextInput, PasswordInput, Button, Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authAPI } from "@/lib/api";
+import Link from "next/link";
 
 
 export default function LoginPage() {
@@ -156,6 +157,9 @@ export default function LoginPage() {
                             </Button>
                         </>
                     )}
+                    <Text component={Link} href="/account-recovery" ta="right" size="sm" c="#141A51" fw={600}>
+                        Забыли пароль?
+                    </Text>
                     <Button
                         fullWidth
                         radius="xl"

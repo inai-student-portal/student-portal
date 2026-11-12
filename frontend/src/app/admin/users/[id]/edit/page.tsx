@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Button, Group, Loader, Paper, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, Group, Loader, Paper, PasswordInput, Select, Stack, Text, TextInput, Title } from '@mantine/core';
 import { adminAPI, authAPI } from '@/lib/api';
 import { assignableRoleOptions, displayUserRole, USER_ROLE_OPTIONS } from '@/lib/user-roles';
 
@@ -21,6 +21,13 @@ export default function EditUserPage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [resetOperatorPassword, setResetOperatorPassword] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirm, setResetConfirm] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const [resetSuccess, setResetSuccess] = useState(false);
+
 
   useEffect(() => {
     let active = true;
@@ -83,6 +90,35 @@ export default function EditUserPage() {
     }
   }
 
+  async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!form || !mayEdit || resetBusy) return;
+    setResetError('');
+    setResetSuccess(false);
+    const bytes = new TextEncoder().encode(resetPassword).length;
+    if (resetPassword.length < 12 || resetPassword.length > 72 || bytes > 72) {
+      setResetError('Новый пароль должен содержать от 12 до 72 символов и не превышать 72 байта.');
+      return;
+    }
+    if (!resetOperatorPassword || resetConfirm !== resetPassword) {
+      setResetError('Подтвердите свой пароль и убедитесь, что новые пароли совпадают.');
+      return;
+    }
+    if (!window.confirm('Сбросить пароль пользователя? Все его текущие сессии будут завершены.')) return;
+    setResetBusy(true);
+    try {
+      await adminAPI.resetUserPassword(id, resetOperatorPassword, resetPassword);
+      setResetOperatorPassword('');
+      setResetPassword('');
+      setResetConfirm('');
+      setResetSuccess(true);
+    } catch (cause) {
+      setResetError(cause instanceof Error ? cause.message : 'Не удалось восстановить доступ.');
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
   if (loading) return <div role="status" className="p-8"><Loader size="sm" /> Загрузка пользователя…</div>;
   if (!form) return <Alert color="red" role="alert">{error || 'Пользователь не найден.'}</Alert>;
 
@@ -120,6 +156,40 @@ export default function EditUserPage() {
           </Stack>
         </form>
       </Paper>
+      {mayEdit && (
+        <Paper withBorder p="xl" radius="md">
+          <Stack gap="sm">
+            <Title order={2} size="h3">Восстановить доступ к аккаунту</Title>
+            <Text size="sm" c="dimmed">
+              Только после проверки личности по правилам INAI. Восстановление завершит
+              все существующие сеансы пользователя; подключённая MFA останется активной.
+            </Text>
+            {resetError && <Alert role="alert" color="red">{resetError}</Alert>}
+            {resetSuccess && <Alert role="status" color="teal">
+              Пароль изменён и старые сессии отозваны. Передайте новый пароль
+              пользователю по безопасному каналу и попросите сменить после входа.
+            </Alert>}
+            <form onSubmit={handleResetPassword}>
+              <Stack gap="md">
+                <PasswordInput label="Ваш текущий пароль администратора" required
+                  value={resetOperatorPassword} onChange={event => setResetOperatorPassword(event.currentTarget.value)}
+                  autoComplete="current-password" />
+                <PasswordInput label="Новый пароль пользователя" required minLength={12} maxLength={72}
+                  value={resetPassword} onChange={event => setResetPassword(event.currentTarget.value)}
+                  autoComplete="new-password" />
+                <PasswordInput label="Подтвердите новый пароль пользователя" required
+                  value={resetConfirm} onChange={event => setResetConfirm(event.currentTarget.value)}
+                  autoComplete="new-password" />
+                <Group justify="flex-end">
+                  <Button type="submit" loading={resetBusy} color="red">
+                    Сбросить пароль пользователя
+                  </Button>
+                </Group>
+              </Stack>
+            </form>
+          </Stack>
+        </Paper>
+      )}
     </div>
   );
 }

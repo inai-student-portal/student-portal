@@ -4,8 +4,12 @@ import path from "node:path";
 
 const backendDir = path.resolve(__dirname, "../backend");
 const runId = randomUUID();
-const browserOrigin = "http://localhost:13000";
-const backendOrigin = "http://localhost:18000";
+const externalServers = process.env.E2E_EXTERNAL_SERVERS === "1";
+const browserOrigin = process.env.E2E_FRONTEND_ORIGIN || "http://localhost:13000";
+const backendOrigin = process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000";
+if (externalServers && (browserOrigin !== "http://gateway" || backendOrigin !== "http://gateway")) {
+  throw new Error("Docker E2E tests must use their dedicated same-origin gateway");
+}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -22,7 +26,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  webServer: [
+  webServer: externalServers ? [] : [
     {
       // A new isolated SQLite file and upload directory per Playwright run.
       // We never touch backend/student_portal.db or the local preview containers.

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconBook
+  IconSearch, IconPlus, IconEdit, IconArchive, IconRefresh, IconBook
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { programsAPI, getImageUrl } from '@/lib/api';
@@ -36,14 +36,27 @@ export default function ProgramsListPage() {
       search: debouncedSearch || undefined,
     }));
 
-  async function handleDelete(id: number) {
-    if (deleting !== null || !confirm('Удалить программу?')) return;
+  async function handleArchive(id: number) {
+    if (deleting !== null || !confirm('Перенести программу в архив? Она исчезнет с публичного сайта.')) return;
     setDeleting(id);
     try {
       await programsAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении программы');
+      alert(cause instanceof Error ? cause.message : 'Не удалось архивировать программу');
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleRestore(id: number) {
+    if (deleting !== null || !confirm('Восстановить программу как черновик? Для публикации её нужно будет включить отдельно.')) return;
+    setDeleting(id);
+    try {
+      await programsAPI.update(id, { is_active: true, is_published: false });
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : 'Не удалось восстановить программу');
     } finally {
       setDeleting(null);
     }
@@ -206,12 +219,14 @@ export default function ProgramsListPage() {
                           <IconEdit size={16} />
                         </Link>
                         <button
+                          type="button"
                           disabled={deleting !== null}
-                          onClick={() => void handleDelete(program.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Удалить"
+                          onClick={() => void (program.is_active ? handleArchive(program.id) : handleRestore(program.id))}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                          title={program.is_active ? "В архив" : "Восстановить"}
+                          aria-label={program.is_active ? "В архив" : "Восстановить"}
                         >
-                          <IconTrash size={16} />
+                          {program.is_active ? <IconArchive size={16} /> : <IconRefresh size={16} />}
                         </button>
                       </div>
                     </td>

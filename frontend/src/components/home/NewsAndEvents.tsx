@@ -48,7 +48,7 @@ export function NewsAndEvents() {
         {loading ? (
           <p role="status" className="py-12 text-center text-white/80">{t('loadingNews')}</p>
         ) : error ? (
-          <p role="alert" className="py-12 text-center text-white/80">{t('errorPrograms')}</p>
+          <p role="alert" className="py-12 text-center text-white/80">{t('errorNews')}</p>
         ) : news.length === 0 ? (
           <p role="status" className="rounded-xl border border-white/20 bg-white/10 px-5 py-12 text-center text-white/90">
             {t('emptyNews')}

@@ -169,3 +169,18 @@ Infrastructure mitigation added afterward:
 - The app preview at localhost:3000 and its database remain untouched; QA remains entirely disposable.
 
 **Status:** mitigation committed, unverified on the user's Mac. Re-run the QA command and evaluate actual browser output before accepting the new CRUD changes.
+
+
+## Sixth real Mac run — November 12, 2026: cached runner works, 90/91 browser
+
+User ran the full QA command at `c8f7630`:
+
+- **Backend:** 102 passed, 3 skipped, 21 warnings; exit 0.
+- **Browser:** **90 passed, 1 failed of 91**; exit 1.
+- **Offline-capable runner mitigation verified:** `Using cached Playwright runner with matching package-lock.json.` Chromium started and ran all 91 tests without a fresh Microsoft Container Registry manifest request.
+- **Teacher CRUD now passes**, including creation, editing, archiving and restoring. Document/partner/settings CRUD tests also pass.
+- **Only failure:** `sp016-admin-programs-crud.spec.ts` found a browser-native invalid required textarea, placeholder `Краткое описание программы`: `Please fill out this field.`
+- **Root cause in test:** the create and edit forms each contain two `label="Описание"` textareas: required program description and optional feature description. Playwright's `getByLabel("Описание", { exact: true }).first()` matched the optional one because the required one has an extra required marker in the accessible label. The real required field remained blank, and the browser correctly prevented POST. The test now targets `getByPlaceholder("Краткое описание программы")` in both flows and asserts its value before submission.
+- **The latest locator change has not been run yet**. Expected 91/91 is a target, not a verified result.
+
+This does not complete all full-product UAT or visual/institutional acceptance.

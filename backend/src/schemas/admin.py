@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, Literal
 from datetime import datetime
 
@@ -7,7 +7,7 @@ Role = Literal["student", "teacher", "news_editor", "events_editor", "resume_mod
 
 class UserCreateAdmin(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=12, max_length=72)
     full_name: str
     short_name: Optional[str] = None
     role: Role = "student"

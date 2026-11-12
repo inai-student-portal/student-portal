@@ -8,6 +8,19 @@ test("admin program create form validates required fields", async ({ page }) => 
   await expect(page).toHaveURL(/\/admin\/dashboard/);
   await page.goto("/admin/programs/create");
   await expect(page.getByRole("heading", { name: "Добавить программу" })).toBeVisible();
-  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/programs\/create/);
+  await page.getByLabel("Название программы").fill("QA Program Lifecycle");
+  await page.getByLabel("Slug (URL)").fill("qa-program-lifecycle");
+  await page.getByLabel("Описание", { exact: true }).first().fill("An actual browser-created program");
+  await page.getByPlaceholder("Название навыка").fill("Algorithms");
+  const [createdResponse] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === "/api/admin/programs" && r.request().method() === "POST"),
+    page.getByRole("button", { name: "Сохранить", exact: true }).click(),
+  ]);
+  expect(createdResponse.status(), await createdResponse.text()).toBe(201);
+  const created = await createdResponse.json();
+  expect(created.skills).toContain("Algorithms");
+  expect(created.is_published).toBe(false);
+  await expect(page).toHaveURL(/\/admin\/programs$/);
+  const publicUrl = `${process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000"}/api/admin/programs/public/qa-program-lifecycle`;
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
 });

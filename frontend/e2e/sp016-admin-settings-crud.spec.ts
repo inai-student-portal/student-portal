@@ -26,4 +26,8 @@ test("admin settings are persisted but private keys are never made public", asyn
   expect(bulk.status(), await bulk.text()).toBe(200);
   await page.reload();
   await expect(page.getByRole("textbox", { name: "qa_private_note" })).toHaveValue("approved");
+  const publicUrl = `${process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000"}/api/admin/settings/public`;
+  const publicResponse = await page.request.get(publicUrl);
+  expect(publicResponse.status()).toBe(200);
+  expect(JSON.stringify(await publicResponse.json())).not.toContain("qa_private_note");
 });

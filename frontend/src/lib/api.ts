@@ -717,10 +717,7 @@ export const pagesAPI = {
   },
 
   async getBySlug(slug: string) {
-    return fetch(`${API_BASE_URL}/api/admin/pages/slug/${slug}`).then(r => {
-      if (!r.ok) throw new Error('Page not found');
-      return r.json();
-    });
+    return fetchPublicJson('/api/admin/pages/slug/' + encodeURIComponent(slug));
   },
 
   async getMenuPages() {

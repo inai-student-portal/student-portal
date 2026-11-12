@@ -25,7 +25,7 @@ def list_events(
     limit: int = Query(100, ge=1, le=100),
     status: Optional[str] = Query(None, pattern="^(draft|published|archived)$"),
     category: Optional[str] = None,
-    search: Optional[str] = None,
+    search: Optional[str] = Query(None, max_length=120),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
@@ -43,11 +43,12 @@ def list_events(
         query = query.filter(Event.category == category)
 
     # Search by title
-    if search:
-        query = query.filter(Event.title.ilike(f"%{search}%"))
+    if search and search.strip():
+        term = search.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        query = query.filter(Event.title.ilike(f'%{term}%', escape='\\'))
 
     # Order by featured first, then by event date
-    query = query.order_by(Event.is_featured.desc(), Event.event_date.desc())
+    query = query.order_by(Event.is_featured.desc(), Event.event_date.desc(), Event.id.desc())
 
     # Pagination
     events_list = query.offset(skip).limit(limit).all()

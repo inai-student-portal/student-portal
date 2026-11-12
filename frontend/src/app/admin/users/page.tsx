@@ -7,12 +7,14 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { adminAPI } from '@/lib/api';
+import { USER_ROLE_OPTIONS, displayUserRole } from '@/lib/user-roles';
 
 export default function UsersListPage() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<string | null>('all');
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     loadUsers();
@@ -21,6 +23,7 @@ export default function UsersListPage() {
   async function loadUsers() {
     try {
       setLoading(true);
+      setLoadError(false);
       const params: any = {};
       if (role && role !== 'all') {
         params.role = role;
@@ -29,6 +32,8 @@ export default function UsersListPage() {
       setUsers(data);
     } catch (error) {
       console.error('Failed to load users:', error);
+      setUsers([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -58,6 +63,9 @@ export default function UsersListPage() {
           <h1 className="text-2xl font-bold text-[#1a2744]">Пользователи</h1>
           <p className="text-xs text-gray-400">Управление пользователями системы</p>
         </div>
+        <Link href="/admin/users/create" className="inline-flex items-center gap-2 rounded-lg bg-[#141A51] px-4 py-2 text-sm font-semibold text-white hover:bg-[#224983]">
+          <IconPlus size={16} /> Создать пользователя
+        </Link>
       </div>
 
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
@@ -74,12 +82,7 @@ export default function UsersListPage() {
           </div>
           <div>
             <Select
-              data={[
-                { value: 'all', label: 'Все роли' },
-                { value: 'admin', label: 'Администраторы' },
-                { value: 'student', label: 'Студенты' },
-                { value: 'teacher', label: 'Преподаватели' },
-              ]}
+              data={[{ value: 'all', label: 'Все роли' }, ...USER_ROLE_OPTIONS.map(({ value, label }) => ({ value, label }))]}
               value={role}
               onChange={setRole}
               leftSection={<IconFilter size={15} className="text-gray-400" />}
@@ -110,6 +113,13 @@ export default function UsersListPage() {
                     Загрузка...
                   </td>
                 </tr>
+              ) : loadError ? (
+                <tr><td colSpan={6} className="text-center p-10 text-red-700" role="alert">
+                  Не удалось загрузить пользователей.
+                  <button type="button" className="ml-3 underline" onClick={() => void loadUsers()}>
+                    Повторить загрузку
+                  </button>
+                </td></tr>
               ) : filteredUsers.length > 0 ? (
                 filteredUsers.map((user) => (
                   <tr key={user.id} className="hover:bg-gray-50/60 transition-colors">
@@ -128,11 +138,11 @@ export default function UsersListPage() {
                       <Badge
                         size="sm"
                         variant="light"
-                        color={user.role === 'admin' ? 'red' : user.role === 'teacher' ? 'blue' : 'teal'}
+                        color={displayUserRole(user.role).color}
                         radius="sm"
                         className="font-bold"
                       >
-                        {user.role === 'admin' ? 'Админ' : user.role === 'teacher' ? 'Преподаватель' : 'Студент'}
+                        {displayUserRole(user.role).label}
                       </Badge>
                     </td>
                     <td className="p-4 text-xs text-gray-600">
@@ -151,6 +161,12 @@ export default function UsersListPage() {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        <Link
+                          href={`/admin/users/${user.id}/edit`}
+                          className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"
+                          aria-label={`Редактировать ${user.full_name}`}
+                          title="Редактировать"
+                        ><IconEdit size={16} /></Link>
                         <button
                           onClick={() => handleDeactivate(user.id)}
                           className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"

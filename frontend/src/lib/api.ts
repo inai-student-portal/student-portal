@@ -698,12 +698,14 @@ export const pagesAPI = {
   async getAll(params?: {
     is_published?: boolean;
     template_type?: string;
+    search?: string;
     skip?: number;
     limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params?.is_published !== undefined) query.append('is_published', params.is_published.toString());
     if (params?.template_type) query.append('template_type', params.template_type);
+    if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -847,11 +849,13 @@ export const teachersAPI = {
 export const programsAPI = {
   async getAll(params?: {
     category?: string;
+    search?: string;
     skip?: number;
     limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params?.category) query.append('category', params.category);
+    if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 

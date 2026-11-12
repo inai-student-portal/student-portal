@@ -803,11 +803,13 @@ export const settingsAPI = {
 export const teachersAPI = {
   async getAll(params?: {
     category?: string;
+    search?: string;
     skip?: number;
     limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params?.category) query.append('category', params.category);
+    if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -901,11 +903,13 @@ export const programsAPI = {
 export const documentsAPI = {
   async getAll(params?: {
     category?: string;
+    search?: string;
     skip?: number;
     limit?: number;
   }) {
     const query = new URLSearchParams();
     if (params?.category) query.append('category', params.category);
+    if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -951,8 +955,12 @@ export const documentsAPI = {
 // ==================== PARTNERS API ====================
 
 export const partnersAPI = {
-  async getAll() {
-    return fetchWithAuth('/api/admin/partners');
+  async getAll(params?: { search?: string; skip?: number; limit?: number }) {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.skip) query.append('skip', String(params.skip));
+    if (params?.limit) query.append('limit', String(params.limit));
+    return fetchWithAuth('/api/admin/partners?' + query.toString());
   },
 
   async getPublic() {

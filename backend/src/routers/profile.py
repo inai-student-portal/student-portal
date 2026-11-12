@@ -32,15 +32,6 @@ def update_student_profile(
     if profile_data.short_name is not None:
         current_user.short_name = profile_data.short_name
 
-    if profile_data.course is not None:
-        current_user.course = profile_data.course
-
-    if profile_data.group is not None:
-        current_user.group = profile_data.group
-
-    if profile_data.direction is not None:
-        current_user.direction = profile_data.direction
-
     db.commit()
     db.refresh(current_user)
 

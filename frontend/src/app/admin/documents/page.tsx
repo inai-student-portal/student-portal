@@ -156,7 +156,7 @@ export default function DocumentsListPage() {
                   </td>
                 </tr>
               ) : error ? (
-                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
+                <tr><td colSpan={7} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
               ) : filteredDocuments.length > 0 ? (
                 filteredDocuments.map((doc) => (
                   <tr key={doc.id} className="hover:bg-gray-50/60 transition-colors">

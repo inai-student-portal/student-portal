@@ -87,9 +87,22 @@ security-sensitive operator instructions.
 `apply` checks the backup freshness before touching services, requires
 the running database to have exactly one Alembic revision, and explicitly
 runs the candidate image's `alembic upgrade head` before restarting the
-application. It refuses an unexpected post-migration revision. After the
+application. **If the target's Alembic head differs from the live DB, it
+refuses deployment unless the operator explicitly passes
+`--approve-schema-change` after reviewing the migration scripts,
+backups and compatibility**. For example, only after the separate
+schema-change review:
+
+```sh
+sudo python3 deploy/release/release.py apply \
+  --manifest /opt/student-portal/releases/student-portal-release.json \
+  --approve-schema-change
+```
+
+It refuses an unexpected post-migration revision. After the
 update, it checks the **real** TLS-valid portal `/`, `/login`, `/health`
-and `/ready`. Only after all four are healthy does it atomically store
+and `/ready`, without following redirects (all must return 200).
+Only after all four are healthy does it atomically store
 `current.json` and `previous.json` under
 `/var/lib/student-portal-release`. No passwords or certificate secrets
 are included in these JSON manifests.

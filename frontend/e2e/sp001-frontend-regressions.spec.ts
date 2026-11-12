@@ -40,21 +40,21 @@ test("news and events pagination shows different 10-record pages and resets on f
   });
 
   await page.goto("/events");
-  await expect(page.getByRole("link", { name: /Проверочное событие №1$/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Проверочное событие №11$/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Проверочное событие №1", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Проверочное событие №11", exact: true })).toHaveCount(0);
   const eventCards = page.locator('a[href^="/events/"]');
   await expect(eventCards).toHaveCount(10);
   await page.getByRole("button", { name: "2", exact: true }).click();
-  await expect(page.getByRole("link", { name: /Проверочное событие №11$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Проверочное событие №11", exact: true })).toBeVisible();
   await expect(eventCards).toHaveCount(5);
-  await expect(page.getByRole("link", { name: /Проверочное событие №1$/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Проверочное событие №1", exact: true })).toHaveCount(0);
 
   // Filtering must return to page 1; the selected category only has five items.
   await page.getByRole("button", { name: "Встречи" }).click();
   await expect(eventCards).toHaveCount(5);
   await page.getByPlaceholder("Поиск", { exact: true }).fill("№14");
   await expect(eventCards).toHaveCount(1);
-  await expect(page.getByRole("link", { name: /Проверочное событие №14$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Проверочное событие №14", exact: true })).toBeVisible();
 });
 
 test("frontend no longer exposes dead student resume link or public debug route", async ({ page }) => {

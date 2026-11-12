@@ -1,0 +1,86 @@
+# INAI Student Portal — full-product QA and design acceptance
+
+**Status:** Working test plan, **not** signed off.  
+**Target:** Draft UI branch `fix/public-ux-responsive-i18n-20261112`; PR #82.  
+**Environments:** local production-mode preview on localhost:3000 (human performance/design), disposable E2E stack (automated functional checks).  
+**Important:** Test fixtures, screenshots and the QA runner must never access the local user's `student_portal.db` or institutional data.
+
+## Run the entire browser suite without modifying the preview
+
+From the project root on a Mac with OrbStack/Docker:
+
+```sh
+git fetch origin
+git switch fix/public-ux-responsive-i18n-20261112
+git pull --ff-only
+sh scripts/run-local-e2e.sh
+```
+
+The script creates a separate Docker Compose project with an isolated container network, Chromium test runner, a test backend, a test frontend and a **new, temporary SQLite database and upload storage**. There are no host-published ports and the user's preview at `localhost:3000` stays untouched. The process exit status reflects Playwright failure/success and it shuts down the test project on exit. Screenshots and the HTML report are stored under `.e2e-results/` (ignored by Git). The test runner image and dependencies must be downloaded from free public registries; initial setup needs internet.
+
+To run **backend** tests separately in disposable Docker, an alternate documented command should be prepared and verified. Do not point pytest at the user's live development DB. GitHub Actions cannot supply an independent green status while issue #80 blocks compute.
+
+## Evidence rules
+
+Use four states per check: `PASS` only after actually observing its result; `FAIL` with screenshot, route, browser, expected/actual and relevant log; `BLOCKED` with reason; `NOT RUN`. **No percentages based only on source code or compile success.**
+
+A successfully running Docker container does not prove that backend APIs are ready, user flows work or the interface is production quality. Security, accessibility and mobile layout need both automated checks and human review.
+
+## Administration acceptance matrix
+
+| Area | Required user interactions | Existing automated coverage (not executed here) |
+|---|---|---|
+| Login and access | Correct login, invalid email/password, forced password rotation, logout, revoked cookie, staff MFA and recovery | sp005-guard, sp005-staff-mfa, sp010-account-recovery, sp010-login-validation-errors, sp010-required-password-rotation |
+| Dashboard | Verified role, actual counts and recent activity, outage and retry | sp001-dashboard-failure, sp001-admin-shell |
+| Users | Server-wide search, role filter, pagination, create student, edit, deactivate, temporary password reset, prevent admin privilege escalation | sp001-admin-user-management, sp001-admin-directory-search, backend tests |
+| Teachers / organigram | Create, edit, validate photo, archive/public visibility, no broken links | sp001-admin-directory-search, backend CMS tests |
+| Programs | Create/edit, publication, hero image, link to real published content, no invented syllabi | sp001-admin-cms-pagination, sp014-programs-publication, sp014-home-program-publication |
+| Documents | Create/update, public visibility, private document access, download and permissions | sp001-documents-download, backend media tests |
+| Partners | Create/edit, image/link validation, publication and directory search | sp001-admin-directory-search, backend CMS tests |
+| Pages | Blocks, Unicode slugs, menu location/order, publish/archive, real public result | cms-publication, backend CMS lifecycle tests |
+| News | Draft/edit/publish/archive, search, pagination and public date | cms-publication, sp001-admin-cms-pagination |
+| Events | Date/category, create/edit/publish/archive, public result and pagination | cms-publication, sp001-frontend-regressions |
+| Clubs | Create/edit/archive, public details, app approval/rejection | sp009-admin-club-cms, sp009-multi-club-actions, student-portal |
+| Resumes | Moderator views pending queue, approves/rejects, student sees status, revoked consent | student-portal, sp001-moderation-outages, backend resume tests |
+| Settings | Edit contact, site title, social HTTPS links, create/delete custom settings, public reflection | sp001-public-contact-settings, backend public-settings tests |
+| Uploads | Accepted images/PDF, invalid MIME/content, file-size limit, referenced-image deletion refusal, staff role denial | backend tests/test_sp012_media_security.py and test_sp012_media_backup.py |
+
+## Student acceptance matrix
+
+| Area | Required interactions | Existing automated coverage (not executed here) |
+|---|---|---|
+| Authentication | Student login, cannot access admin URLs/APIs, logout truly revokes session | student-portal, sp005-guard |
+| Profile | Current full name/short name, edit and reload, course/group/direction read-only, validation | sp001-profile-edit, backend auth tests |
+| Clubs | Available directory, club detail, one/multiple applications, pending state, cancel, admin approval, leave, persistence | student-portal, sp009-club-*, sp009-multi-club-actions |
+| Resume | Create, edit, save, required fields, consent, submit, moderation, rejection, withdraw; never expose private profile accidentally | student-portal, backend resume tests; **final product policy still pending INAI** |
+| Documents & academic info | Correct links, download access, honest absence of information, no fake student records or unsupported features | sp001-documents-download, sp001-honest-profile-alumni, sp001-ui-placeholders |
+| Mobile profile | Edit forms, tabs, action buttons, error text and logout visible within phone viewport | sp015-all-role-routes-visual (new), targeted manual review |
+| Password / MFA | Student password change, expired session, staff-only MFA rejection | sp010-required-password-rotation, sp005-staff-mfa, backend tests |
+
+## Public-site design acceptance
+
+- **320, 375, 390, 768, 1024, 1280 and 1440 px**, portrait/landscape where applicable. No horizontal scrolling, overlapping images/headings, clipped cards, offscreen forms, tiny hit targets or inaccessible navigation.
+- Verify all six homepage sections: hero, about, reasons, programs, news, events. Unpublished CMS material must not be displayed as public truth.
+- Verify all link/button actions with **one click/tap**. Check browser console, network failures and page transitions; compare a compiled production preview against Next development mode before making performance claims.
+- Test Russian, English, Kyrgyz, German switching, persistence and page `lang`. **The current branch translates only the public shell and homepage, not every page or CMS content. This is a known release blocker.**
+- Review hierarchy/typography, whitespace, color contrast, focus states, keyboard tab order, popups, errors/empty/success states and screenreader names.
+- Review admin and student UX at all widths; after automated screenshots, visually inspect `.e2e-results/html/index.html`.
+- Existing branding is a **provisional INAI wordmark**. Official INAI logo and design approval are required before institutional presentation.
+
+## Automation newly added in this branch
+
+- `sp015-all-role-routes-visual.spec.ts`: all primary admin/student routes, document overflow guard, body error text and screenshot collection at 320, 390, 768, 1440.
+- `sp015-public-design-languages.spec.ts`: all four languages, persistence after reload, homepage block count, viewport clipping and responsive navigation.
+- Per-run Docker QA runner via `sh scripts/run-local-e2e.sh`: isolated services and data, no reuse of the live preview.
+- Existing E2E and backend tests remain in the repository; their *results* are unknown until executed.
+
+## Conditions for INAI design demonstration
+
+1. All critical/security failures fixed; no broken primary user interaction or missing homepage section.
+2. The team reviews the actual screenshots on mobile/tablet/desktop and records accepted design changes.
+3. Each administrator/student acceptance scenario has an evidence-backed result.
+4. Demo uses fictional, clearly labeled student and CMS records; no real private data.
+5. Team and INAI decide which complete translations are required for the demonstration vs eventual release.
+6. Institutional owner approves the official logo and overall visual identity.
+
+Production deployment, official content and resume privacy-policy choices follow institute design approval; they are not prerequisites for *first* safe demo but remain mandatory for launch.

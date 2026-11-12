@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Response } from "@playwright/test";
 
 test("admin program form creates, edits, publishes, and deletes real data", async ({ page }) => {
   await page.goto("/login");
@@ -18,7 +18,7 @@ test("admin program form creates, edits, publishes, and deletes real data", asyn
   await page.getByRole("option", { name: "Бакалавриат" }).click();
 
   const invalidFields = await page.locator("form").evaluate(form =>
-    Array.from(form.querySelectorAll("input, textarea, select"))
+    Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select"))
       .filter(input => !input.checkValidity())
       .map(input => ({ label: input.getAttribute("aria-label") || input.getAttribute("name") || input.getAttribute("placeholder"),
         validation: input.validationMessage }))
@@ -30,7 +30,7 @@ test("admin program form creates, edits, publishes, and deletes real data", asyn
     dialogs.push(dialog.message());
     void dialog.accept();
   });
-  let createdResponse;
+  let createdResponse: Response;
   try {
     [createdResponse] = await Promise.all([
       page.waitForResponse(r => new URL(r.url()).pathname === "/api/admin/programs" && r.request().method() === "POST", { timeout: 8000 }),
@@ -61,7 +61,6 @@ test("admin program form creates, edits, publishes, and deletes real data", asyn
   expect(publicResponse.status()).toBe(200);
   expect((await publicResponse.json()).description).toBe("Published updated program");
 
-  page.once("dialog", dialog => dialog.accept());
   await page.goto("/admin/programs");
   const row = page.getByRole("row").filter({ hasText: "QA Program Lifecycle" });
   await expect(row).toBeVisible();
@@ -73,7 +72,6 @@ test("admin program form creates, edits, publishes, and deletes real data", asyn
   await expect(row).toContainText("Неактивно");
   expect((await page.request.get(publicUrl)).status()).toBe(404);
 
-  page.once("dialog", dialog => dialog.accept());
   const [restored] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/programs/${created.id}` && r.request().method() === "PUT"),
     row.getByTitle("Восстановить").click(),

@@ -1,9 +1,7 @@
 name: Publish immutable Student Portal release images
 
 on:
-  push:
-    tags:
-      - 'portal-v*'
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -36,6 +36,7 @@ Current resume implementation **does not include a separate draft state**, despi
 - Added server-side user search and stable pagination (first-page-only search is not sufficient).
 - Kept student profile usable if optional clubs/resume APIs fail.
 - Made multiple simultaneous club memberships independently actionable with exact IDs.
+- Made admin club and resume moderation lists fail closed during API outages; duplicate decisions are disabled.
 - Blocked club-detail actions while the membership state is unknown.
 - Connected contacts/footer/social links to allowlisted public settings with safe HTTPS handling.
 - Preserved main published news/event details if optional related feed fails.
@@ -50,11 +51,13 @@ Current resume implementation **does not include a separate draft state**, despi
 1. **Implemented in this PR:** public news/event archive now uses server-side search, category filters, full-table counts and stable pagination. Regression coverage includes 60+ published entries. Confirm on real data before release.
 2. Resume policy: approve lifecycle (create draft? submission? edit while under review?), whether moderators can approve without publication consent, data retention, deletion/anonymization and access rules. Then implement both backend enforcement and frontend UX.
 3. Approve the institutional content: verified syllabus data/documents, programs, admissions fees, official contacts and URLs; replace remaining static informational sections as per the accepted CMS scope.
-4. Audit per-module moderator states and failure/retry/empty states after the policy decisions; confirm staff role UX matches backend permission matrix.
+4. Moderator error/empty states have been hardened in this PR. **Still required:** INAI sign-off on role and moderation UX, plus full end-to-end permission tests.
+5. Admin CMS list views (news, events, pages, programs): audit search/count accuracy beyond the default 100 rows; implement complete pagination and retry states.
 
 **P2 — release quality**
 
 - End-to-end role matrix, multiple concurrent memberships, Cyrillic slugs, 401/403/404/409/422/503, loading and retry, mobile layouts, keyboard accessibility and cross-browser tests.
+- GitHub Actions currently fails before running any steps on the latest PR head. Restore runner execution and require all latest-head checks to pass; do not interpret these infrastructure failures as an application test result.
 - Verify real media file URLs, document downloads and publish/archive propagation on deployed same-origin proxy (not just local fixture data).
 - Confirm production monitoring, backups, rollback and institutional acceptance; these are not frontend-only.
 

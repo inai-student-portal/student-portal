@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Container, Title, Text, Button, Stack, Paper, Group } from "@mantine/core";
 

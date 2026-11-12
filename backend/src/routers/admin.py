@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from datetime import datetime
 from typing import List
 from src.config.database import get_db
@@ -19,6 +20,7 @@ from src.utils.dependencies import get_current_user
 from src.utils.permissions import PRIVILEGED_ROLES
 from src.utils.login_throttle import keys_for, enforce_login_limit, remember_failure
 from src.utils.audit import record_audit
+from src.utils.cms_slugs import canonical_slug
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 
@@ -258,30 +260,29 @@ def create_club(
     """
     Create a new club (admin only)
     """
-    # Check if club already exists
-    existing_club = db.query(Club).filter(Club.name == club_data.name).first()
-    if existing_club:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Club with this name already exists"
-        )
+    # Student-facing details resolve clubs by slug. Persist the complete CMS
+    # record and make the public URL stable, including for Cyrillic titles.
+    data = club_data.model_dump()
+    data["name"] = data["name"].strip()
+    if not data["name"]:
+        raise HTTPException(status_code=422, detail="Club name is required")
+    data["slug"] = canonical_slug(data["name"], data["slug"])
+    if db.query(Club).filter(Club.name == data["name"]).first():
+        raise HTTPException(status_code=400, detail="Club with this name already exists")
+    if db.query(Club).filter(Club.slug == data["slug"]).first():
+        raise HTTPException(status_code=409, detail="Club with this slug already exists")
 
-    # Create new club
-    new_club = Club(
-        name=club_data.name,
-        description=club_data.description,
-        category=club_data.category,
-        is_active=club_data.is_active
-    )
-
-    db.add(new_club)
-    db.flush()
-    record_audit(db, current_user, "club_created", "club", new_club.id)
-    db.commit()
+    try:
+        new_club = Club(**data)
+        db.add(new_club)
+        db.flush()
+        record_audit(db, current_user, "club_created", "club", new_club.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Club name or slug already exists")
     db.refresh(new_club)
-
     return new_club
-
 
 @router.get("/clubs", response_model=List[ClubResponse])
 def list_all_clubs(
@@ -320,28 +321,36 @@ def update_club(
             detail="Club not found"
         )
 
-    # Update only provided fields
     update_data = club_data.model_dump(exclude_unset=True)
+    if "name" in update_data:
+        if not update_data["name"] or not update_data["name"].strip():
+            raise HTTPException(status_code=422, detail="Club name is required")
+        update_data["name"] = update_data["name"].strip()
+    if "slug" in update_data:
+        if update_data["slug"] is None:
+            raise HTTPException(status_code=422, detail="Club slug cannot be null")
+        update_data["slug"] = canonical_slug(club.name, update_data["slug"])
 
-    # Check if name is being changed and if it's already taken
-    if "name" in update_data and update_data["name"] != club.name:
-        existing_club = db.query(Club).filter(Club.name == update_data["name"]).first()
-        if existing_club:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Club with this name already exists"
-            )
+    if "name" in update_data and update_data["name"] != club.name and db.query(Club).filter(
+        Club.name == update_data["name"], Club.id != club_id
+    ).first():
+        raise HTTPException(status_code=409, detail="Club with this name already exists")
+    if "slug" in update_data and update_data["slug"] != club.slug and db.query(Club).filter(
+        Club.slug == update_data["slug"], Club.id != club_id
+    ).first():
+        raise HTTPException(status_code=409, detail="Club with this slug already exists")
 
-    for field, value in update_data.items():
-        setattr(club, field, value)
-
-    if update_data:
-        record_audit(db, current_user, "club_updated", "club", club.id)
-    db.commit()
+    try:
+        for field, value in update_data.items():
+            setattr(club, field, value)
+        if update_data:
+            record_audit(db, current_user, "club_updated", "club", club.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Club name or slug already exists")
     db.refresh(club)
-
     return club
-
 
 @router.delete("/clubs/{club_id}")
 def deactivate_club(

@@ -57,6 +57,21 @@ test("news and events pagination shows different 10-record pages and resets on f
   await expect(page.getByRole("heading", { name: "Проверочное событие №14", exact: true })).toBeVisible();
 });
 
+test("public API errors are displayed as errors, not mistaken for empty publications", async ({ page }) => {
+  await page.route("**/api/admin/events/public/list?*", async route => {
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "http://localhost:3000" },
+      body: JSON.stringify({ detail: "Temporarily unavailable" }),
+    });
+  });
+  await page.goto("/events");
+  await expect(page.getByRole("alert")).toContainText("Не удалось загрузить публикации");
+  await expect(page.getByRole("button", { name: "Повторить загрузку" })).toBeVisible();
+  await expect(page.getByText("По вашему запросу ничего не найдено.")).toHaveCount(0);
+});
+
 test("frontend no longer exposes dead student resume link or public debug route", async ({ page }) => {
   const headerSource = readFileSync(path.resolve(__dirname, "../src/components/layout/Header.tsx"), "utf8");
   expect(headerSource).not.toContain('href="/students/resumes"');

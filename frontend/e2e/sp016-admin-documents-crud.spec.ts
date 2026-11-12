@@ -44,9 +44,21 @@ test("admin uploads an actual document before publishing", async ({ page }) => {
   await expect(row).toBeVisible();
   const [deleted] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/documents/${created.id}` && r.request().method() === "DELETE"),
-    row.getByTitle("Удалить").click(),
+    row.getByTitle("В архив").click(),
   ]);
   expect(deleted.status(), await deleted.text()).toBe(204);
+  await expect(row).toContainText("Неактивно");
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
+
+  page.once("dialog", dialog => dialog.accept());
+  const [restored] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/documents/${created.id}` && r.request().method() === "PUT"),
+    row.getByTitle("Восстановить").click(),
+  ]);
+  expect(restored.status(), await restored.text()).toBe(200);
+  const state = await restored.json();
+  expect(state.is_active).toBe(true);
+  expect(state.is_published).toBe(false);
   expect((await page.request.get(publicUrl)).status()).toBe(404);
 
 });

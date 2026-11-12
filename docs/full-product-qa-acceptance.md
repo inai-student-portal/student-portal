@@ -84,3 +84,26 @@ A successfully running Docker container does not prove that backend APIs are rea
 6. Institutional owner approves the official logo and overall visual identity.
 
 Production deployment, official content and resume privacy-policy choices follow institute design approval; they are not prerequisites for *first* safe demo but remain mandatory for launch.
+
+
+## First real Mac run — November 12, 2026
+
+The user executed `sh scripts/run-local-e2e.sh` on branch commit `5226fb3` and supplied the actual logs. **Not green.**
+
+| Suite | Observed result | Notes |
+|---|---|---|
+| Backend pytest | **100 passed, 1 failed, 3 skipped** | One source-inspection check attempted to read `/docker-compose.yml` inside the test image; fixture was not mounted. |
+| Browser Playwright | **74 passed, 12 failed** (86 total) | Core admin/student login, CMS publication, club moderation, resume/permissions passed. Failures clustered around mobile horizontal overflow, stale post-i18n text/selector assertions, nested `main` landmarks, and locale test using label that changes after switching. |
+| HTML report | **not generated** | HTML reporter raised `ENOENT: mkdir '/work/playwright-report'`. |
+
+**Specific measured mobile failures:** at viewport 320px, document width was 394px (+74); 375px was 394px (+19); 390px was 394px (+4). The same 394px floor affected public homepage, published program listings and student profile. Strong root-cause candidate: the public Header used Mantine `Group` with Tailwind `hidden lg:flex`, letting Mantine's display styles override mobile hiding of the 256px search box and language selector. The search wrapper is now native `div` with `hidden lg:flex`. **Must measure again; not yet confirmed fixed.**
+
+**Fixes committed after the run:**
+- Bind read-only root `docker-compose.yml` solely for the backend source-inspection test; no student data mounted.
+- Store Playwright HTML report under persistent `test-results/html` and remove nested bind mount.
+- Update outdated RU-only test to verify functional four-language selector, fix translated program-error text assertions, and use stable selector independent of locale-specific accessible label.
+- Replace nested `main` in club, DAAD, schedule, exams, projects, and rating pages with `section`.
+- Fix potential responsive header display conflict.
+- Add diagnostic details of overflowing DOM nodes to visual tests if the mobile issue recurs.
+
+**All changes require another actual full run**, comparing outputs rather than assuming they passed. A passing QA suite remains distinct from human visual acceptance and complete institutional content localization.

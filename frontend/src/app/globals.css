@@ -3,6 +3,14 @@
 @tailwind utilities;
 
 
+:root {
+  /* No Google Fonts requests during production build or at runtime.
+     Prefer installed brand fonts, with readable system-font fallbacks for
+     Russian, English, Kyrgyz and German glyphs on any device. */
+  --font-montserrat: "Montserrat", "Avenir Next", "Segoe UI", Arial, sans-serif;
+  --font-poppins: "Poppins", "Avenir Next", "Segoe UI", Arial, sans-serif;
+}
+
 body {
   @apply leading-[normal] m-0;
   font-family: var(--font-montserrat), Arial, sans-serif;

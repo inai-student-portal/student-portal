@@ -77,13 +77,19 @@ export default function ProfilePage() {
         setActiveView("profile");
     };
 
-    const handleClubAction = async (kind: "cancel" | "leave") => {
-        const club = myClubs.find(c => c.status === (kind === "cancel" ? "pending" : "active"));
-        if (!club) return;
-        setClubError("");
+    const handleClubAction = async (kind: "cancel" | "leave", clubId: number) => {
+        // Never mutate the first arbitrary membership: require the exact club.
+        const expected = kind === "cancel" ? "pending" : "active";
+        const club = myClubs.find(c => c.club_id === clubId && c.status === expected);
+        if (!club || clubError) return;
+        if (!window.confirm(
+            kind === "cancel"
+                ? `Отменить заявку в клуб «${club.club_name}»?`
+                : `Покинуть клуб «${club.club_name}»?`
+        )) return;
         try {
-            if (kind === "cancel") await clubsAPI.cancelApplication(club.club_id);
-            else await clubsAPI.leaveClub(club.club_id);
+            if (kind === "cancel") await clubsAPI.cancelApplication(clubId);
+            else await clubsAPI.leaveClub(clubId);
             await loadProfileData();
         } catch (error: any) {
             setClubError(error.message || "Не удалось изменить состояние клуба");
@@ -229,11 +235,12 @@ export default function ProfilePage() {
                                 clubUnavailable={!!clubError}
                                 resumeUnavailable={!!resumeError}
                                 resumeStatus={resumeData && resumeData.status !== "withdrawn" ? resumeData.status : "none"}
-                                clubStatus={myClubs.some(c => c.status === "active") ? "member" : myClubs.some(c => c.status === "pending") ? "pending" : "none"}
+                                clubMemberships={myClubs.filter(c => c.status === "active" || c.status === "pending")
+                                    .map(c => ({ club_id: c.club_id, club_name: c.club_name, status: c.status }))}
                                 onAddResume={() => setActiveView("resume")}
                                 onJoinClub={() => setActiveView("club")}
-                                onLeaveClub={() => { void handleClubAction("leave"); }}
-                                onCancelApplication={() => { void handleClubAction("cancel"); }}
+                                onLeaveClub={(clubId) => { void handleClubAction("leave", clubId); }}
+                                onCancelApplication={(clubId) => { void handleClubAction("cancel", clubId); }}
                                 onEditResume={() => setActiveView("resume")}
                                 onRevokeResume={() => { void handleRevokeResume(); }}
                                 onLogout={() => { void handleLogout(); }}

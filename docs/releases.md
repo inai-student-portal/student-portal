@@ -125,6 +125,20 @@ runs Compose with `--no-deps` and **never invokes old migration images**,
 does not downgrade DB schema, does not clear named DB/media/certificate
 volumes, and only updates the current release marker after HTTPS checks.
 
+If a newly attempted release FAILED health checks before being recorded
+as successful, first restore the **last known good current release**:
+
+```sh
+sudo python3 deploy/release/release.py recover
+```
+
+`recover` keeps the current/previous history unchanged, refuses if its image
+does not match the live Alembic revision, never calls old migrations, and
+checks HTTPS health before reporting success. This is distinct from
+`rollback`, which intentionally switches to the *previous* successful
+release. If the failed rollout changed the database schema, `recover` is
+also refused until a separately approved compatible forward repair.
+
 If a release changed the schema, **do not force rollback**. Use an approved
 forward fix or a separate authorized, tested DB+media restoration process
 against an isolated copy, with outage/change control. Do not attempt an

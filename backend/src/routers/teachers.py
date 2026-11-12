@@ -30,13 +30,16 @@ def list_teachers(
     limit: int = Query(100, ge=1, le=100),
     category: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
+    include_inactive: bool = Query(False, description="Admin-only: include archived employees"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
     """
     List all teachers with filtering (admin only)
     """
-    query = db.query(Teacher).filter(Teacher.is_active == True)
+    query = db.query(Teacher)
+    if not include_inactive:
+        query = query.filter(Teacher.is_active == True)
 
     # Filter by category
     if category:

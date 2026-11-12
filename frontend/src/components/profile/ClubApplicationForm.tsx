@@ -19,6 +19,7 @@ export const ClubApplicationForm = ({ onClose, onSubmit }: Props) => {
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+    const [confirmed, setConfirmed] = useState<string[]>([]);
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -44,21 +45,28 @@ export const ClubApplicationForm = ({ onClose, onSubmit }: Props) => {
         setSubmitting(true);
         try {
             const selectedClubs = selected.map(id => clubs.find(c => c.id === Number(id))).filter((c): c is ClubOption => !!c);
-            // Each request is confirmed by the server. Partial success is never displayed
-            // as a blanket success; the student sees the exact error for the remaining clubs.
+            if (!selectedClubs.length) {
+                setError("Выбранные клубы больше недоступны. Обновите список.");
+                return;
+            }
             const saved: string[] = [];
-            for (const club of selectedClubs) {
+            for (const [index, club] of selectedClubs.entries()) {
                 try {
                     await clubsAPI.joinClub(club.id, contact);
                     saved.push(club.name);
                 } catch (cause: any) {
-                    setError(`Сохранены: ${saved.join(", ") || "нет"}. Ошибка для клуба "${club.name}": ${cause.message || "Запрос отклонён"}`);
-                    onSubmit(saved.join(", "));
+                    const allSaved = [...confirmed, ...saved];
+                    setConfirmed(allSaved);
+                    // A partial failure must not close the form, otherwise the
+                    // error disappears and users cannot retry remaining requests.
+                    setSelected(selectedClubs.slice(index).map(c => String(c.id)));
+                    setError(`Сохранены: ${allSaved.join(", ") || "нет"}. Ошибка для клуба "${club.name}": ${cause.message || "Запрос отклонён"}. Повторите отправку оставшихся заявок.`);
                     return;
                 }
             }
+            setConfirmed([...confirmed, ...saved]);
             setSubmitted(true);
-            onSubmit(saved.join(", "));
+            onSubmit([...confirmed, ...saved].join(", "));
         } catch (cause: any) {
             setError(cause.message || "Не удалось отправить заявку");
         } finally {

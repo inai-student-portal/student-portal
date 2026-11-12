@@ -1,49 +1,43 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { TextInput, Select, Badge, Pagination } from '@mantine/core';
+import { TextInput, Badge } from '@mantine/core';
 import {
   IconSearch, IconPlus, IconEdit, IconTrash, IconFilter, IconEye
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { pagesAPI } from '@/lib/api';
+import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 export default function PagesListPage() {
   const [search, setSearch] = useState('');
-  const [pages, setPages] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [deleting, setDeleting] = useState<number | null>(null);
 
   useEffect(() => {
-    loadPages();
+    const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timeout);
   }, [search]);
 
-  async function loadPages() {
-    try {
-      setLoading(true);
-      const data = await pagesAPI.getAll();
-      setPages(data);
-    } catch (error) {
-      console.error('Failed to load pages:', error);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const {
+    records: pages, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
+  } = useAdminPagedList<any>(debouncedSearch, (skip, limit) =>
+    pagesAPI.getAll({ skip, limit, search: debouncedSearch || undefined }));
 
   async function handleDelete(id: number) {
-    if (!confirm('Удалить страницу?')) return;
-
+    if (deleting !== null || !confirm('Удалить страницу?')) return;
+    setDeleting(id);
     try {
       await pagesAPI.delete(id);
-      loadPages();
-    } catch (error) {
-      console.error('Failed to delete page:', error);
-      alert('Ошибка при удалении страницы');
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении страницы');
+    } finally {
+      setDeleting(null);
     }
   }
 
-  const filteredPages = pages.filter((page) =>
-    page.title.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredPages = pages;
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6">
@@ -68,6 +62,7 @@ export default function PagesListPage() {
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
+          maxLength={120}
           radius="md"
           size="sm"
         />
@@ -92,6 +87,8 @@ export default function PagesListPage() {
                     Загрузка...
                   </td>
                 </tr>
+              ) : error ? (
+                <tr><td colSpan={5} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
               ) : filteredPages.length > 0 ? (
                 filteredPages.map((page) => (
                   <tr key={page.id} className="hover:bg-gray-50/60 transition-colors">
@@ -138,7 +135,8 @@ export default function PagesListPage() {
                           <IconEdit size={16} />
                         </Link>
                         <button
-                          onClick={() => handleDelete(page.id)}
+                          disabled={deleting !== null}
+                          onClick={() => void handleDelete(page.id)}
                           className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                           title="Удалить"
                         >
@@ -158,6 +156,20 @@ export default function PagesListPage() {
             </tbody>
           </table>
         </div>
+        {!loading && !error && (
+          <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
+            <span role="status" className="text-xs text-gray-500">
+              Загружено {pages.length} страниц{hasMore ? ' — есть ещё' : ''}.
+            </span>
+            {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
+              onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] px-4 py-2 text-xs text-white disabled:opacity-50">
+              {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+            </button>}
+            {moreError && <p role="alert" className="text-xs text-red-700">
+              {moreError} <button type="button" className="underline" onClick={() => void loadMore()}>Повторить</button>
+            </p>}
+          </div>
+        )}
       </div>
     </div>
   );

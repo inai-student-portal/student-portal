@@ -211,6 +211,8 @@ class SecureMediaTests(unittest.TestCase):
 
                 with self.Session.begin() as db:
                     db.add(record)
+                    db.flush()
+                    record_id = record.id
 
                 blocked = self.client.request(
                     "DELETE", "/api/admin/upload/file",
@@ -220,7 +222,7 @@ class SecureMediaTests(unittest.TestCase):
                 self.assertTrue((self.store / category / uploaded.json()["filename"]).is_file())
 
                 with self.Session.begin() as db:
-                    db_record = db.get(type(record), record.id)
+                    db_record = db.get(type(record), record_id)
                     setattr(db_record, field, [] if field == "content_blocks" else None)
 
                 allowed = self.client.request(

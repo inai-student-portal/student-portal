@@ -32,6 +32,7 @@ def list_pages(
     limit: int = Query(100, ge=1, le=100),
     is_published: Optional[bool] = None,
     template_type: Optional[str] = None,
+    search: Optional[str] = Query(None, max_length=120),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
@@ -48,8 +49,12 @@ def list_pages(
     if template_type:
         query = query.filter(Page.template_type == template_type)
 
-    # Order by created date
-    query = query.order_by(Page.created_at.desc())
+    if search and search.strip():
+        term = search.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        query = query.filter(Page.title.ilike(f'%{term}%', escape='\\'))
+
+    # Stable order for offset pagination.
+    query = query.order_by(Page.created_at.desc(), Page.id.desc())
 
     # Pagination
     pages = query.offset(skip).limit(limit).all()

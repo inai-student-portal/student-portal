@@ -149,7 +149,7 @@ test("page editor persists blocks and menu settings through publish and archive"
   expect(await isInMenu()).toBe(true);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Студентам", exact: true }).hover();
+  await page.getByRole("link", { name: "Студентам", exact: true }).hover();
   await expect(page.getByRole("menuitem", { name: "Обновлённая страница" })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });

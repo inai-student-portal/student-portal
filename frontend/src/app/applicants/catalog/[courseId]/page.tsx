@@ -48,7 +48,7 @@ export default function CourseSyllabusPage() {
                     className="text-[32px] md:text-[42px] uppercase leading-tight tracking-wide"
                 >
                     <span className="text-[#1A235E]">{course.title}</span>{' '}
-                    <span className="text-gray-500 text-[24px] md:text-[32px]">СИЛЛАБУС</span>
+                    <span className="text-gray-500 text-[24px] md:text-[32px]">ИНФОРМАЦИЯ О ДИСЦИПЛИНЕ</span>
                 </Title>
 
                 {/* Описание с акцентной линией (как на AboutPage) */}

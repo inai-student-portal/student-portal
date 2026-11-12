@@ -139,3 +139,16 @@ Revision: `2ceb896`. The user ran `sh scripts/run-local-e2e.sh` on the Mac and s
 | QA wrapper | `Both suites reported success.` |
 
 Tests covered a set of admin, student, public, CMS publishing, security, responsive and language-switching scenarios. This **does not** satisfy the entire functional/design acceptance matrix automatically. Remaining uncompleted items include comprehensive action-level tests across every admin form and student workflow, browser/device visual acceptance, site-wide multilingual CMS content and approved INAI branding. PR #82 remains draft. Issue #83 remains open.
+
+
+## Fourth real Mac run — 12 November 2026, new CRUD suite
+
+The user provided output of `sh scripts/run-local-e2e.sh` at revision `7f63971`:
+
+- Backend: **102 passed, 3 skipped, 21 warnings, exit 0**.
+- Playwright: **89 passed, 2 failed of 91, exit 1**.
+- All older browser checks and new document, partner and setting CRUD flows passed.
+- `sp016-admin-programs-crud.spec.ts`: first form submit emitted no observed `POST /api/admin/programs` within 12 seconds. This is not proven to be an API failure; the cause may be browser validation or a blocking alert. The test now actively selects a category, inspects HTML-invalid controls, automatically captures alert text and reports diagnostics if the request is still missing.
+- `sp016-admin-teachers-crud.spec.ts`: `getByLabel("ФИО", { exact: true })` timed out. Source shows a required Mantine input with the placeholder `Иванов Иван Иванович`. Replaced brittle exact label lookup with placeholder lookup and added a visible heading check. Behavior must be reverified.
+
+**Important:** the fourth run did **not** pass. The two targeted test changes above have not been rerun. Do not mark this feature area accepted or the draft PR ready to merge.

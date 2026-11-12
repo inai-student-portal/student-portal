@@ -58,7 +58,8 @@ def get_club_by_slug(slug: str, db: Session = Depends(get_db)):
     """
     Get single club by slug
     """
-    club = db.query(Club).filter(Club.slug == slug).first()
+    # An archived club must not remain accessible via its old direct URL.
+    club = db.query(Club).filter(Club.slug == slug, Club.is_active == True).first()
     if not club:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -72,7 +73,7 @@ def get_club_by_id(club_id: int, db: Session = Depends(get_db)):
     """
     Get single club by ID
     """
-    club = db.query(Club).filter(Club.id == club_id).first()
+    club = db.query(Club).filter(Club.id == club_id, Club.is_active == True).first()
     if not club:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

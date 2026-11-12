@@ -17,7 +17,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   retries: 0,
   workers: 1, // Integration flows intentionally share only a disposable E2E DB.
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "test-results/html" }]] : "list",
   outputDir: "test-results",
   use: {
     ...devices["Desktop Chrome"],

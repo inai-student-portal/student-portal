@@ -108,12 +108,12 @@ export function Header() {
                 >
                     Личный профиль
                 </Menu.Item>
-                <Divider label="Учебный процесс" labelPosition="left" my="xs" />
+                <Divider label={t('academicProcess')} labelPosition="left" my="xs" />
                 <Menu.Item component="a" href="/students/documents">{t('documents')}</Menu.Item>
                 <Menu.Item component="a" href="/students/daad">{t('daad')}</Menu.Item>
                 <Menu.Item component="a" href="/students/schedule">{t('schedule')}</Menu.Item>
                 <Menu.Item component="a" href="/students/exams">{t('exams')}</Menu.Item>
-                <Menu.Item component="a" href="/students/projects">График защиты курсовых проектов</Menu.Item>
+                <Menu.Item component="a" href="/students/projects">{t('courseProjects')}</Menu.Item>
                 <Menu.Item
                     component="a"
                     href="https://lms.inai.kg/Account/Login?ReturnUrl=%2FStudentProfiles"
@@ -123,8 +123,8 @@ export function Header() {
                 >
                     Ebilim
                 </Menu.Item>
-                <Menu.Item component="a" href="/students/rating">Рейтинг студентов</Menu.Item>
-                <Menu.Item component="a" href="/students/profile">Моё резюме (в личном кабинете)</Menu.Item>
+                <Menu.Item component="a" href="/students/rating">{t('rating')}</Menu.Item>
+                <Menu.Item component="a" href="/students/profile">{t('resume')}</Menu.Item>
             </div>
 
             {/* Вертикальный разделитель */}
@@ -132,18 +132,18 @@ export function Header() {
 
             {/* Правая колонка: Студенческая жизнь + Выпускникам */}
             <div style={{ flex: 1 }}>
-                <Divider label="Студенческая жизнь" labelPosition="left" my="xs" />
+                <Divider label={t('studentLife')} labelPosition="left" my="xs" />
                 <Menu.Item component="a" href="/students/senate">Студенческий сенат</Menu.Item>
                 <Menu.Item component="a" href="/students/clubs">{t('clubs')}</Menu.Item>
-                <Menu.Item component="a" href="/students/incubator">Бизнес инкубатор при КГИПИ</Menu.Item>
+                <Menu.Item component="a" href="/students/incubator">{t('incubator')}</Menu.Item>
 
                 <Divider label="Выпускникам" labelPosition="left" my="xs" />
-                <Menu.Item component="a" href="/students/seniors?tab=bachelor">Выпускникам 4-курса</Menu.Item>
-                <Menu.Item component="a" href="/students/seniors?tab=master">Выпускникам магистратуры</Menu.Item>
+                <Menu.Item component="a" href="/students/seniors?tab=bachelor">{t('bachelorAlumni')}</Menu.Item>
+                <Menu.Item component="a" href="/students/seniors?tab=master">{t('masterAlumni')}</Menu.Item>
 
                 {getDynamicPagesForLocation('students').length > 0 && (
                     <>
-                        <Divider label="Страницы" labelPosition="left" my="xs" />
+                        <Divider label={t('pages')} labelPosition="left" my="xs" />
                         {getDynamicPagesForLocation('students').map(page => (
                             <Menu.Item
                                 key={page.id}
@@ -320,9 +320,9 @@ export function Header() {
                                             <Link href="/students/senate" className="text-sm text-gray-600" onClick={close}>• Студенческий сенат</Link>
                                             <Link href="/students/clubs" className="text-sm text-gray-600" onClick={close}>• {t('clubs')}</Link>
                                             <Link href="https://lms.inai.kg/" target="_blank" className="text-sm text-orange-600" onClick={close}>• Ebilim</Link>
-                                            <Link href="/students/seniors?tab=bachelor" className="text-sm text-gray-600" onClick={close}>• Выпускникам 4-курса</Link>
-                                            <Link href="/students/seniors?tab=master" className="text-sm text-gray-600" onClick={close}>• Выпускникам магистратуры</Link>
-                                            <Link href="/students/profile" className="text-sm text-gray-600" onClick={close}>• Моё резюме (в личном кабинете)</Link>
+                                            <Link href="/students/seniors?tab=bachelor" className="text-sm text-gray-600" onClick={close}>• {t('bachelorAlumni')}</Link>
+                                            <Link href="/students/seniors?tab=master" className="text-sm text-gray-600" onClick={close}>• {t('masterAlumni')}</Link>
+                                            <Link href="/students/profile" className="text-sm text-gray-600" onClick={close}>• {t('resume')}</Link>
                                         </>
                                     ) : (
                                         link.sublinks?.map(sub => (

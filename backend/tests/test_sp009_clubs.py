@@ -85,6 +85,27 @@ class ClubApplicationTests(unittest.TestCase):
         self.assertEqual(self.client.delete("/api/clubs/applications/9").status_code, 204)
         self.assertEqual(self.client.get("/api/clubs/my-clubs").json(), [])
 
+    def test_public_club_details_never_expose_archived_clubs(self):
+        # List and detail routes must agree about publication state.
+        public_list = self.client.get("/api/clubs")
+        self.assertEqual(public_list.status_code, 200, public_list.text)
+        self.assertEqual([club["id"] for club in public_list.json()], [9])
+        self.assertEqual(self.client.get("/api/clubs/9").status_code, 200)
+        self.assertEqual(self.client.get("/api/clubs/slug/science").status_code, 200)
+        self.assertEqual(self.client.get("/api/clubs/10").status_code, 404)
+        self.assertEqual(self.client.get("/api/clubs/slug/inactive").status_code, 404)
+        self.assertEqual(self.client.get("/api/clubs/999").status_code, 404)
+        self.assertEqual(self.client.get("/api/clubs/slug/unknown").status_code, 404)
+
+        # This endpoint does not authenticate the visitor, and the archived
+        # resource must remain hidden even when the requester is an admin.
+        self.identity = 2
+        self.assertEqual(self.client.get("/api/clubs/10").status_code, 404)
+        self.assertEqual(self.client.get("/api/clubs/slug/inactive").status_code, 404)
+        private_list = self.client.get("/api/admin/clubs?include_inactive=true")
+        self.assertEqual(private_list.status_code, 200, private_list.text)
+        self.assertEqual({club["id"] for club in private_list.json()}, {9, 10})
+
     def test_inactive_unknown_invalid_contact_and_guest_denied(self):
         self.assertEqual(self.client.post("/api/clubs/join", json={"club_id": 10}).status_code, 400)
         self.assertEqual(self.client.post("/api/clubs/join", json={"club_id": 999}).status_code, 404)

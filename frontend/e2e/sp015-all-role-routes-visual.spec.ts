@@ -78,6 +78,7 @@ async function checkRoute(page: Page, route: string, screenshot: boolean) {
 }
 
 test('admin: every primary management screen opens and renders', async ({ page }) => {
+  test.setTimeout(420_000); // cold compilation of many routes in Next dev
   await login(page, 'admin');
   for (const route of adminRoutes) {
     await test.step(route, async () => checkRoute(page, route, false));
@@ -85,6 +86,7 @@ test('admin: every primary management screen opens and renders', async ({ page }
 });
 
 test('student: every available student screen opens and renders', async ({ page }) => {
+  test.setTimeout(300_000);
   await login(page, 'student');
   for (const route of studentRoutes) {
     await test.step(route, async () => checkRoute(page, route, false));

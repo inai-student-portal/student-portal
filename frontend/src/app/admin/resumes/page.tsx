@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, Group, Select, Stack, Text, Textarea, Title } from "@mantine/core";
 import { moderationAPI, type ResumeRecord } from "@/lib/api";
 
@@ -14,22 +14,32 @@ export default function ResumeModerationPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+  const requestId = useRef(0);
 
   const reload = useCallback(async () => {
+    const request = ++requestId.current;
     setLoading(true);
+    setError("");
     try {
-      setResumes(await moderationAPI.resumes(filter));
-      setError("");
-    } catch (cause: any) {
-      setError(cause.message || "Не удалось загрузить резюме");
+      const records = await moderationAPI.resumes(filter);
+      if (request !== requestId.current) return;
+      setResumes(records);
+    } catch (cause: unknown) {
+      if (request !== requestId.current) return;
+      setResumes([]);
+      setError(cause instanceof Error ? cause.message : "Не удалось загрузить резюме");
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
   }, [filter]);
 
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    void reload();
+    return () => { requestId.current += 1; };
+  }, [reload]);
 
   const decide = async (resume: ResumeRecord, decision: "approve" | "reject") => {
+    if (working !== null || loading || error) return;
     setWorking(resume.id);
     setError("");
     setNotice("");
@@ -57,13 +67,19 @@ export default function ResumeModerationPage() {
             { value: "rejected", label: "Отклонены" },
             { value: "withdrawn", label: "Отозваны" },
           ]}
-          onChange={value => setFilter((value as ResumeFilter) || "pending")}
+          onChange={value => {
+            setLoading(true);
+            setResumes([]);
+            setFilter((value as ResumeFilter) || "pending");
+          }}
         />
-        <Button variant="light" onClick={() => { void reload(); }}>Обновить</Button>
+        <Button variant="light" disabled={working !== null || loading} onClick={() => { void reload(); }}>Обновить</Button>
       </Group>
       {error && <Text c="red" role="alert">{error}</Text>}
       {notice && <Text c="teal" role="status">{notice}</Text>}
-      {loading ? <Text>Загрузка резюме…</Text> : resumes.length === 0 ? (
+      {loading ? <Text>Загрузка резюме…</Text> : error ? (
+        <Card withBorder><Text c="red">Не удалось проверить актуальное состояние резюме.</Text></Card>
+      ) : resumes.length === 0 ? (
         <Card withBorder><Text c="dimmed">Резюме с таким статусом не найдены.</Text></Card>
       ) : resumes.map(resume => (
         <Card withBorder radius="md" key={resume.id}>
@@ -90,9 +106,9 @@ export default function ResumeModerationPage() {
                   onChange={event => setNotes(prev => ({ ...prev, [resume.id]: event.currentTarget.value }))}
                 />
                 <Group>
-                  <Button color="teal" loading={working === resume.id}
+                  <Button color="teal" disabled={working !== null || loading || !!error} loading={working === resume.id}
                     onClick={() => { void decide(resume, "approve"); }}>Одобрить</Button>
-                  <Button color="red" variant="outline" disabled={working !== null}
+                  <Button color="red" variant="outline" disabled={working !== null || loading || !!error}
                     onClick={() => { void decide(resume, "reject"); }}>Отклонить</Button>
                 </Group>
               </>

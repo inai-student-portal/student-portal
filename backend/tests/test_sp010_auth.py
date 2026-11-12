@@ -158,6 +158,43 @@ class AuthSessionTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
         self.assertEqual(self.client.post("/api/auth/logout", headers=self.origin).status_code, 200)
 
+
+    def test_newly_provisioned_user_must_rotate_operator_issued_password(self):
+        from src.utils.auth import create_access_token
+        with self.Session.begin() as db:
+            db.add(User(
+                id=102, email="provisioner@example.org",
+                full_name="Provisioning Admin", role="admin", is_active=True,
+                hashed_password=get_password_hash("admin-issued-secret-2026"),
+                auth_version=0,
+            ))
+        token = create_access_token({"sub": "provisioner@example.org", "ver": 0})
+        created = self.client.post("/api/admin/users",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"email": "new-student@example.org", "password": "temporary-unique-2026",
+                  "full_name": "New Student", "role": "student"})
+        self.assertEqual(created.status_code, 200, created.text)
+        self.assertNotIn("password", created.json())
+        with self.Session() as db:
+            new_student = db.query(User).filter_by(email="new-student@example.org").one()
+            self.assertTrue(new_student.must_change_password)
+
+        logged_in = self.client.post("/api/auth/login", headers=self.origin, json={
+            "email": "new-student@example.org", "password": "temporary-unique-2026",
+        })
+        self.assertEqual(logged_in.status_code, 200, logged_in.text)
+        self.assertTrue(self.client.get("/api/auth/me").json()["must_change_password"])
+        self.assertEqual(self.client.get("/api/students/profile").status_code, 403)
+        self.assertEqual(self.client.post("/api/auth/change-password", headers=self.origin,
+            json={"old_password": "temporary-unique-2026",
+                  "new_password": "personal-unique-2026-secret"}).status_code, 200)
+        with self.Session() as db:
+            self.assertFalse(db.query(User).filter_by(email="new-student@example.org").one().must_change_password)
+        self.assertEqual(self.client.post("/api/auth/login", headers=self.origin, json={
+            "email": "new-student@example.org", "password": "personal-unique-2026-secret",
+        }).status_code, 200)
+        self.assertEqual(self.client.get("/api/students/profile").status_code, 200)
+
     def test_cross_site_unsafe_cookie_request_is_blocked(self):
         self.login()
         response = self.client.post("/api/auth/logout", headers={"Origin": "https://untrusted.example"})

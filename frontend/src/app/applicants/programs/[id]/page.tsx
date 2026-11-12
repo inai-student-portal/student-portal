@@ -110,10 +110,10 @@ export default function ProgramDetailsPage() {
 
         {/* Кнопки */}
         <Group justify="center" gap={30} mb={60}>
-          <Button variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
-            Подать заявление
+          <Button component="a" href="/applicants/rules" variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
+            Правила поступления
           </Button>
-          <Button variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
+          <Button component="a" href="/contacts" variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
             Задать вопрос
           </Button>
         </Group>

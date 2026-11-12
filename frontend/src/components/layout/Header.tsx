@@ -119,7 +119,7 @@ export function Header() {
                     Ebilim
                 </Menu.Item>
                 <Menu.Item component="a" href="/students/rating">Рейтинг студентов</Menu.Item>
-                <Menu.Item component="a" href="/students/resumes">Резюме студентов</Menu.Item>
+                <Menu.Item component="a" href="/students/profile">Моё резюме (в личном кабинете)</Menu.Item>
             </div>
 
             {/* Вертикальный разделитель */}
@@ -310,7 +310,7 @@ export function Header() {
                                             <Link href="https://lms.inai.kg/" target="_blank" className="text-sm text-orange-600" onClick={close}>• Ebilim</Link>
                                             <Link href="/students/seniors?tab=bachelor" className="text-sm text-gray-600" onClick={close}>• Выпускникам 4-курса</Link>
                                             <Link href="/students/seniors?tab=master" className="text-sm text-gray-600" onClick={close}>• Выпускникам магистратуры</Link>
-                                            <Link href="/students/resumes" className="text-sm text-gray-600" onClick={close}>• Резюме студентов</Link>
+                                            <Link href="/students/profile" className="text-sm text-gray-600" onClick={close}>• Моё резюме (в личном кабинете)</Link>
                                         </>
                                     ) : (
                                         link.sublinks?.map(sub => (

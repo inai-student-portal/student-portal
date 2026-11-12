@@ -5,7 +5,7 @@ import { Container, Title, Text, Group, Box, SimpleGrid, TextInput, Pagination, 
 import { IconSchool, IconSearch } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { newsAPI, eventsAPI } from '@/lib/api';
+import { newsAPI, eventsAPI, getImageUrl } from '@/lib/api';
 
 export default function EventsPage() {
   const [activeMainTab, setActiveMainTab] = useState<'Мероприятия' | 'Новости'>('Мероприятия');
@@ -14,6 +14,8 @@ export default function EventsPage() {
   const [activePage, setPage] = useState<number>(1);
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const pageSize = 10;
 
   // ПРОВЕРКА ПАРАМЕТРА ИЗ URL ПРИ ЗАГРУЗКЕ
   useEffect(() => {
@@ -26,11 +28,18 @@ export default function EventsPage() {
   // Загрузка данных при изменении вкладки
   useEffect(() => {
     loadData();
-  }, [activeMainTab, activeCategory]);
+  }, [activeMainTab]);
+
+  // Changing the visible result set must not leave the visitor on an empty
+  // page from the previous filter.
+  useEffect(() => {
+    setPage(1);
+  }, [activeMainTab, activeCategory, searchQuery]);
 
   async function loadData() {
     try {
       setLoading(true);
+      setLoadError(false);
       if (activeMainTab === 'Мероприятия') {
         const events = await eventsAPI.getPublicList({ limit: 50 });
         setData(Array.isArray(events) ? events : []);
@@ -41,6 +50,7 @@ export default function EventsPage() {
     } catch (error) {
       console.error('Failed to load data:', error);
       setData([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -66,6 +76,9 @@ export default function EventsPage() {
     item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (item.excerpt && item.excerpt.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const totalPages = Math.ceil(finalFilteredData.length / pageSize);
+  const visibleItems = finalFilteredData.slice((activePage - 1) * pageSize, activePage * pageSize);
 
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
@@ -140,10 +153,20 @@ export default function EventsPage() {
 
         {loading ? (
           <Text ta="center" py={40}>Загрузка...</Text>
+        ) : loadError ? (
+          <div role="alert" className="py-10 text-center">
+            <Text c="red" mb="md">Не удалось загрузить публикации. Проверьте подключение и попробуйте снова.</Text>
+            <UnstyledButton
+              onClick={() => void loadData()}
+              className="rounded-lg border border-[#1A235E] px-5 py-2 text-[#1A235E]"
+            >
+              Повторить загрузку
+            </UnstyledButton>
+          </div>
         ) : (
           <>
             <SimpleGrid cols={{ base: 1, md: 2 }} spacing={40} mb={60}>
-              {finalFilteredData.map((item: any) => {
+              {visibleItems.map((item: any) => {
                 const linkHref = activeMainTab === 'Мероприятия' ? `/events/${item.id}` : `/news/${item.id}`;
                 const dateText = activeMainTab === 'Мероприятия'
                   ? (item.event_date ? new Date(item.event_date).toLocaleDateString('ru') : '')
@@ -171,7 +194,7 @@ export default function EventsPage() {
                     <Box style={{ position: 'relative', width: '100%', height: '260px', overflow: 'hidden' }}>
                       {item.cover_image ? (
                         <Image
-                          src={`http://localhost:8000${item.cover_image}`}
+                          src={getImageUrl(item.cover_image)}
                           alt={item.title}
                           fill
                           style={{ objectFit: 'cover' }}
@@ -216,7 +239,7 @@ export default function EventsPage() {
             {finalFilteredData.length > 0 && (
               <Box style={{ display: 'flex', justifyContent: 'center' }}>
                 <Pagination
-                  total={Math.ceil(finalFilteredData.length / 10)}
+                  total={totalPages}
                   value={activePage}
                   onChange={setPage}
                   color="#1A235E"

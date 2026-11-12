@@ -12,6 +12,16 @@ export function getImageUrl(path: string | null | undefined): string {
   return `${API_BASE_URL}${path}`;
 }
 
+// All public CMS endpoints must check HTTP status. Otherwise FastAPI 404/500
+// error JSON gets mistaken for a published record or empty list.
+async function fetchPublicJson(path: string): Promise<any> {
+  const response = await fetch(`${API_BASE_URL}${path}`, { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error(`Public API request failed: HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
 // Helper function to make authenticated requests
 async function fetchWithAuth(url: string, options: RequestInit = {}) {
   const headers: Record<string, string> = {
@@ -398,11 +408,11 @@ export const newsAPI = {
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.category) query.append('category', params.category);
 
-    return fetch(`${API_BASE_URL}/api/admin/news/public/list?${query.toString()}`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/news/public/list?${query.toString()}`);
   },
 
   async getByIdPublic(id: number) {
-    return fetch(`${API_BASE_URL}/api/admin/news/public/${id}`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/news/public/${id}`);
   },
 };
 
@@ -456,11 +466,11 @@ export const eventsAPI = {
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.category) query.append('category', params.category);
 
-    return fetch(`${API_BASE_URL}/api/admin/events/public/list?${query.toString()}`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/events/public/list?${query.toString()}`);
   },
 
   async getByIdPublic(id: number) {
-    return fetch(`${API_BASE_URL}/api/admin/events/public/${id}`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/events/public/${id}`);
   },
 };
 
@@ -686,7 +696,7 @@ export const pagesAPI = {
   },
 
   async getMenuPages() {
-    return fetch(`${API_BASE_URL}/api/admin/pages/menu/all`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/pages/menu/all`);
   },
 };
 
@@ -699,7 +709,7 @@ export const settingsAPI = {
   },
 
   async getPublic() {
-    return fetch(`${API_BASE_URL}/api/admin/settings/public`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/settings/public`);
   },
 
   async getById(id: number) {
@@ -757,7 +767,7 @@ export const teachersAPI = {
 
   async getPublic(category?: string) {
     const query = category ? `?category=${category}` : '';
-    return fetch(`${API_BASE_URL}/api/admin/teachers/public${query}`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/teachers/public${query}`);
   },
 
   async getById(id: number) {
@@ -803,11 +813,11 @@ export const programsAPI = {
 
   async getPublic(category?: string) {
     const query = category ? `?category=${category}` : '';
-    return fetch(`${API_BASE_URL}/api/admin/programs/public${query}`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/programs/public${query}`);
   },
 
   async getBySlugPublic(slug: string) {
-    return fetch(`${API_BASE_URL}/api/admin/programs/public/${slug}`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/programs/public/${slug}`);
   },
 
   async getById(id: number) {
@@ -853,7 +863,7 @@ export const documentsAPI = {
 
   async getPublic(category?: string) {
     const query = category ? `?category=${category}` : '';
-    return fetch(`${API_BASE_URL}/api/admin/documents/public${query}`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/documents/public${query}`);
   },
 
   async getById(id: number) {
@@ -895,7 +905,7 @@ export const partnersAPI = {
   },
 
   async getPublic() {
-    return fetch(`${API_BASE_URL}/api/admin/partners/public`).then(r => r.json());
+    return fetchPublicJson(`/api/admin/partners/public`);
   },
 
   async getById(id: number) {

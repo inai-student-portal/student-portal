@@ -14,4 +14,17 @@ test("admin user deactivation and restoration", async ({ page }) => {
   await page.getByRole("textbox", { name: "Группа" }).fill("AIN-2-24");
   await page.getByRole("button", { name: "Создать пользователя" }).click();
   await expect(page).toHaveURL(/\/admin\/users$/);
+  page.on("dialog", dialog => void dialog.accept());
+  await page.getByPlaceholder("Поиск по имени или email...").fill("reactivate-student.e2e@example.org");
+  const row = page.getByRole("row").filter({ hasText: "reactivate-student.e2e@example.org" });
+  await expect(row).toContainText("Активен");
+  await expect(row).toContainText("AIN-2-24");
+
+  const [deactivated] = await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/admin/users/") &&
+      response.request().method() === "DELETE"),
+    row.getByRole("button", { name: "Деактивировать Reactivation E2E Student" }).click(),
+  ]);
+  expect(deactivated.status(), await deactivated.text()).toBe(200);
+  await expect(row).toContainText("Неактивен");
 });

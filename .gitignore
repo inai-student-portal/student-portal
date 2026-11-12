@@ -64,5 +64,9 @@ env/
 myenv/
 ENV/
 
+# Downloaded release metadata and operator state must not be committed.
+student-portal-release.json
+release-state/
+
 # Local database snapshots with personal data
 private_backups/

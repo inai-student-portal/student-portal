@@ -81,6 +81,17 @@ test("frontend no longer exposes dead student resume link or public debug route"
 });
 
 test("program actions go somewhere useful, contacts never link fake social buttons to homepage", async ({ page }) => {
+  // A published program is required; the old static fallback is intentionally removed.
+  await page.route("**/api/admin/programs/public/software-engineering", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: 1, slug: "software-engineering", title: "Программные технологии",
+        description: "Published CMS program",
+      }),
+    });
+  });
   await page.goto("/applicants/programs/software-engineering");
   await expect(page.getByRole("link", { name: "Правила поступления" }))
     .toHaveAttribute("href", "/applicants/rules");

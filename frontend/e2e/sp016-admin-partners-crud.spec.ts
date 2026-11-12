@@ -32,4 +32,15 @@ test("admin can publish, edit and unpublish a partner", async ({ page }) => {
   expect(updated.status(), await updated.text()).toBe(200);
   expect((await updated.json()).is_active).toBe(false);
   expect(await available()).toBe(false);
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.goto("/admin/partners");
+  const row = page.getByRole("row").filter({ hasText: "QA Example Partner" });
+  await expect(row).toBeVisible();
+  const [deleted] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/partners/${created.id}` && r.request().method() === "DELETE"),
+    row.getByTitle("Удалить").click(),
+  ]);
+  expect(deleted.status(), await deleted.text()).toBe(204);
+  await expect(row).toHaveCount(0);
 });

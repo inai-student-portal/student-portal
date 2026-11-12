@@ -5,7 +5,7 @@ import { Container, Title, Text, Group, Box, SimpleGrid, TextInput, Pagination, 
 import { IconSchool, IconSearch } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { newsAPI, eventsAPI } from '@/lib/api';
+import { newsAPI, eventsAPI, getImageUrl } from '@/lib/api';
 
 export default function EventsPage() {
   const [activeMainTab, setActiveMainTab] = useState<'Мероприятия' | 'Новости'>('Мероприятия');
@@ -171,7 +171,7 @@ export default function EventsPage() {
                     <Box style={{ position: 'relative', width: '100%', height: '260px', overflow: 'hidden' }}>
                       {item.cover_image ? (
                         <Image
-                          src={`http://localhost:8000${item.cover_image}`}
+                          src={getImageUrl(item.cover_image)}
                           alt={item.title}
                           fill
                           style={{ objectFit: 'cover' }}

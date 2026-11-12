@@ -164,6 +164,25 @@ def update_teacher(
     return teacher
 
 
+@router.post("/{teacher_id}/restore", response_model=TeacherResponse)
+def restore_teacher(
+    teacher_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Restore an archived staff record. Only admins may use this endpoint."""
+    teacher = db.query(Teacher).filter(Teacher.id == teacher_id).first()
+    if not teacher:
+        raise HTTPException(status_code=404, detail="Teacher not found")
+    if not teacher.is_active:
+        teacher.is_active = True
+        teacher.updated_at = datetime.utcnow()
+        record_audit(db, current_user, "restored", "teacher", teacher.id)
+        db.commit()
+        db.refresh(teacher)
+    return teacher
+
+
 @router.delete("/{teacher_id}")
 def delete_teacher(
     teacher_id: int,

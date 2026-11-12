@@ -2,7 +2,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
+import json
+import logging
 import os
+import re
+import sys
+import time
+from uuid import uuid4
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from src.config.database import engine, Base
@@ -73,6 +79,46 @@ async def reject_cross_origin_cookie_writes(request: Request, call_next):
         if origin not in allowed_origins:
             return JSONResponse(status_code=403, content={"detail": "Invalid request origin"})
     return await call_next(request)
+
+# Structured request-level access logs, without IP address, query string,
+# body, file names, passwords or cookies. Use route templates for low-cardinality
+# labels (and to avoid leaking private student identifiers in URL paths).
+request_logger = logging.getLogger("portal.requests")
+if not request_logger.handlers:
+    log_handler = logging.StreamHandler(sys.stdout)
+    log_handler.setFormatter(logging.Formatter("%(message)s"))
+    request_logger.addHandler(log_handler)
+request_logger.setLevel(logging.INFO)
+request_logger.propagate = False
+
+REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+
+
+@app.middleware("http")
+async def structured_request_log(request: Request, call_next):
+    raw_id = request.headers.get("x-request-id", "")
+    request_id = raw_id if REQUEST_ID_RE.fullmatch(raw_id) else uuid4().hex
+    request.state.request_id = request_id
+    status_code = 500
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        route = request.scope.get("route")
+        route_name = getattr(route, "path", "unmatched")
+        # Never write request.url.path or query string to logs.
+        request_logger.info(json.dumps({
+            "event": "http_request",
+            "request_id": request_id,
+            "route": route_name,
+            "method": request.method,
+            "status": status_code,
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+        }, separators=(",", ":")))
+
 
 # Include routers
 app.include_router(auth_router)

@@ -1,14 +1,30 @@
 "use client";
 
 import { Container, Title, Text, Group, Box, Button, Grid, SimpleGrid } from '@mantine/core';
+import { useEffect, useState } from 'react';
 import { IconSchool, IconChevronRight } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
 // Импорт данных
 import { senateInfo, senateDirections, senateTeam } from '../../../data/senateData';
+import { clubsAPI } from '@/lib/api';
 
 export default function StudentSenatePage() {
+  const [publicClubSlugs, setPublicClubSlugs] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let active = true;
+    void clubsAPI.getAllClubs()
+      .then((clubs: Array<{ slug?: string | null; is_active: boolean }>) => {
+        if (active) setPublicClubSlugs(new Set(clubs
+          .filter(club => club.is_active === true && !!club.slug)
+          .map(club => club.slug as string)));
+      })
+      .catch(() => { if (active) setPublicClubSlugs(new Set()); });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div style={{ backgroundColor: '#f8f9fa', padding: '80px 0', minHeight: '100vh' }}>
       <Container size="lg">
@@ -67,18 +83,15 @@ export default function StudentSenatePage() {
                         {direction.description}
                       </Text>
                       
-                      <Link href={`/students/clubs/${direction.id}`} style={{ textDecoration: 'none' }}>
-                        <Button 
-                          color="#212529" 
-                          radius="md" 
-                          size="md" 
-                          rightSection={<IconChevronRight size={16} />}
-                          style={{ transition: 'background-color 0.2s' }}
-                          className="hover:bg-[#1A235E]"
-                        >
+                      {publicClubSlugs.has(direction.id) ? (
+                        <Button component={Link} href={`/students/clubs/${direction.id}`}
+                          color="#212529" radius="md" size="md"
+                          rightSection={<IconChevronRight size={16} />}>
                           {direction.buttonText}
                         </Button>
-                      </Link>
+                      ) : (
+                        <Text size="sm" c="dimmed">Страница клуба пока недоступна.</Text>
+                      )}
                     </Box>
                   </Grid.Col>
                 </Grid>
@@ -130,7 +143,7 @@ export default function StudentSenatePage() {
                 </Text>
 
                 {/* ИСПРАВЛЕНО: добавлено условие скрытия кнопки и изменен путь на /students/senate/ */}
-                {member.clubId !== 'senate' && (
+                {member.clubId !== 'senate' && publicClubSlugs.has(member.clubId) && (
                   <Link href={`/students/clubs/${member.clubId}`} style={{ textDecoration: 'none' }}>
                     <Button 
                       variant="outline" 

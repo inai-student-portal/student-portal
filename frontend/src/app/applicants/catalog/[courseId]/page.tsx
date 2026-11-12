@@ -75,15 +75,15 @@ export default function CourseSyllabusPage() {
                         <tbody>
                             <tr className="border-b border-gray-200">
                                 <td className="p-4 font-bold text-[#1A235E] border-r border-gray-200 w-1/2 text-[15px]">Кредиты</td>
-                                <td className="p-4 text-gray-600 text-[15px]">{course.credits}</td>
+                                <td className="p-4 text-gray-600 text-[15px]">{course.credits ?? 'Не опубликовано'}</td>
                             </tr>
                             <tr className="border-b border-gray-200">
                                 <td className="p-4 font-bold text-[#1A235E] border-r border-gray-200 text-[15px]">Аудиторных часов</td>
-                                <td className="p-4 text-gray-600 text-[15px]">{course.contactHours}</td>
+                                <td className="p-4 text-gray-600 text-[15px]">{course.contactHours ?? 'Не опубликовано'}</td>
                             </tr>
                             <tr className="border-b border-gray-200">
                                 <td className="p-4 font-bold text-[#1A235E] border-r border-gray-200 text-[15px]">Самостоятельно</td>
-                                <td className="p-4 text-gray-600 text-[15px]">{course.independentHours} ч.</td>
+                                <td className="p-4 text-gray-600 text-[15px]">{course.independentHours === null ? 'Не опубликовано' : `${course.independentHours} ч.`}</td>
                             </tr>
                             <tr className="border-b border-gray-200">
                                 <td className="p-4 font-bold text-[#1A235E] border-r border-gray-200 text-[15px]">Семестры</td>
@@ -118,6 +118,11 @@ export default function CourseSyllabusPage() {
                     </div>
                 </div>
 
+                {course.isPlaceholder ? (
+                    <Text size="sm" c="dimmed" mb="lg">
+                        Информация о преподавателе пока не опубликована.
+                    </Text>
+                ) : (
                 <div>
                     <Title order={3} className="text-xl font-bold text-[#1A235E] mb-6 uppercase tracking-wider">
                         Преподаватели
@@ -147,6 +152,7 @@ export default function CourseSyllabusPage() {
                         </div>
                     </div>
                 </div>
+                )}
 
             </Container>
         </main>

@@ -194,26 +194,33 @@ export default function TeachersListPage() {
                       >
                         {getCategoryLabel(teacher.category)}
                       </Badge>
+                      {!teacher.is_active && (
+                        <Badge size="sm" color="red" variant="light" ml="xs">В архиве</Badge>
+                      )}
                     </td>
                     <td className="p-4 text-xs text-gray-600">
                       {teacher.email || '—'}
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Link
-                          href={`/admin/teachers/${teacher.id}/edit`}
-                          className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title="Редактировать"
-                        >
-                          <IconEdit size={16} />
-                        </Link>
+                        {teacher.is_active && (
+                          <Link
+                            href={`/admin/teachers/${teacher.id}/edit`}
+                            className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
+                            title="Редактировать"
+                          >
+                            <IconEdit size={16} />
+                          </Link>
+                        )}
                         <button
+                          type="button"
                           disabled={deleting !== null}
-                          onClick={() => void handleDelete(teacher.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Удалить"
+                          onClick={() => void (teacher.is_active ? handleArchive(teacher.id) : handleRestore(teacher.id))}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                          title={teacher.is_active ? "В архив" : "Восстановить"}
+                          aria-label={teacher.is_active ? "В архив" : "Восстановить"}
                         >
-                          <IconTrash size={16} />
+                          {teacher.is_active ? <IconArchive size={16} /> : <IconRefresh size={16} />}
                         </button>
                       </div>
                     </td>

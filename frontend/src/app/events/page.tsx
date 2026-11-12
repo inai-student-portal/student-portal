@@ -242,7 +242,7 @@ export default function EventsPage() {
               )}
             </SimpleGrid>
 
-            {finalFilteredData.length > 0 && (
+            {totalPages > 1 && (
               <Box style={{ display: 'flex', justifyContent: 'center' }}>
                 <Pagination
                   total={totalPages}

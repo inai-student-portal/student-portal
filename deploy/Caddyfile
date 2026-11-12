@@ -26,8 +26,7 @@
         reverse_proxy frontend:3000
     }
 
-    log {
-        output stdout
-        format json
-    }
+    # Do not enable the default request access log: it would expose raw URLs
+    # (including search text or private file names). Application logs are
+    # privacy-preserving JSON records keyed by route template.
 }

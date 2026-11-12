@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Container, Title, Text, Group, Button, Grid, UnstyledButton, Box } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
+import Link from 'next/link';
 import { bachelorSidebarMenu, masterSidebarMenu, admissionRulesData } from '../../../data/admissionData';
 
 export default function AdmissionRulesPage() {
@@ -118,26 +119,12 @@ export default function AdmissionRulesPage() {
                   </Box>
                 ))}
 
-                {/* Блок для видео (появляется только у Магистратуры) */}
-                {currentData.hasVideo && (
-                  <Box style={{ 
-                    width: '100%', 
-                    aspectRatio: '16/9', 
-                    backgroundColor: '#e9ecef', 
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: '40px'
-                  }}>
-                    <Text c="dimmed" size="lg">YouTube видео</Text>
-                  </Box>
-                )}
-
-                {/* Нижняя ссылка */}
-                <Text fw={500} size="22px" c="#212529" style={{ textDecoration: 'underline', cursor: 'pointer' }}>
-                  {currentData.footerLink}
+                <Text fw={500} size="sm" c="dimmed" mb="sm">
+                  Информацию о действующих сроках и документах можно уточнить у сотрудников института.
                 </Text>
+                <Button component={Link} href="/contacts" color="#1A235E" variant="outline">
+                  Контакты института
+                </Button>
               </Box>
             ) : (
               <Box py={40} ta="center">

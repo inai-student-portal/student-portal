@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
   IconSearch, IconPlus, IconEdit, IconTrash, IconFilter
@@ -10,51 +10,86 @@ import { adminAPI } from '@/lib/api';
 import { USER_ROLE_OPTIONS, displayUserRole } from '@/lib/user-roles';
 
 export default function UsersListPage() {
+  const PAGE_SIZE = 50;
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [role, setRole] = useState<string | null>('all');
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [moreError, setMoreError] = useState('');
+  const requestId = useRef(0);
 
   useEffect(() => {
-    loadUsers();
-  }, [role]);
+    const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timeout);
+  }, [search]);
+
+  useEffect(() => {
+    void loadUsers();
+    return () => { requestId.current += 1; };
+  }, [role, debouncedSearch]);
+
+  const query = (skip: number) => ({
+    skip,
+    limit: PAGE_SIZE,
+    role: role && role !== 'all' ? role : undefined,
+    search: debouncedSearch || undefined,
+  });
 
   async function loadUsers() {
+    const request = ++requestId.current;
+    setLoading(true);
+    setLoadingMore(false);
+    setLoadError(false);
+    setMoreError('');
+    setUsers([]);
     try {
-      setLoading(true);
-      setLoadError(false);
-      const params: any = {};
-      if (role && role !== 'all') {
-        params.role = role;
-      }
-      const data = await adminAPI.listUsers(params);
+      const data = await adminAPI.listUsers(query(0));
+      if (request !== requestId.current) return;
       setUsers(data);
+      setHasMore(data.length === PAGE_SIZE);
     } catch (error) {
+      if (request !== requestId.current) return;
       console.error('Failed to load users:', error);
-      setUsers([]);
+      setHasMore(false);
       setLoadError(true);
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
+    }
+  }
+
+  async function loadMore() {
+    if (loading || loadingMore || !hasMore) return;
+    const request = requestId.current;
+    setLoadingMore(true);
+    setMoreError('');
+    try {
+      const data = await adminAPI.listUsers(query(users.length));
+      if (request !== requestId.current) return;
+      setUsers(previous => [...previous, ...data]);
+      setHasMore(data.length === PAGE_SIZE);
+    } catch (error) {
+      if (request === requestId.current) {
+        setMoreError(error instanceof Error ? error.message : 'Не удалось загрузить следующую страницу.');
+      }
+    } finally {
+      if (request === requestId.current) setLoadingMore(false);
     }
   }
 
   async function handleDeactivate(userId: number) {
     if (!confirm('Деактивировать пользователя?')) return;
-
     try {
       await adminAPI.deactivateUser(userId);
-      loadUsers();
+      await loadUsers();
     } catch (error) {
       console.error('Failed to deactivate user:', error);
       alert('Ошибка при деактивации пользователя');
     }
   }
-
-  const filteredUsers = users.filter((user) =>
-    user.full_name.toLowerCase().includes(search.toLowerCase()) ||
-    user.email.toLowerCase().includes(search.toLowerCase())
-  );
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6">
@@ -120,8 +155,8 @@ export default function UsersListPage() {
                     Повторить загрузку
                   </button>
                 </td></tr>
-              ) : filteredUsers.length > 0 ? (
-                filteredUsers.map((user) => (
+              ) : users.length > 0 ? (
+                users.map((user) => (
                   <tr key={user.id} className="hover:bg-gray-50/60 transition-colors">
                     <td className="p-4">
                       <div className="font-semibold text-sm text-[#1a2744]">
@@ -168,9 +203,11 @@ export default function UsersListPage() {
                           title="Редактировать"
                         ><IconEdit size={16} /></Link>
                         <button
-                          onClick={() => handleDeactivate(user.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Деактивировать"
+                          onClick={() => void handleDeactivate(user.id)}
+                          disabled={!user.is_active}
+                          aria-label={'Деактивировать ' + user.full_name}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                          title={user.is_active ? 'Деактивировать' : 'Пользователь уже неактивен'}
                         >
                           <IconTrash size={16} />
                         </button>
@@ -188,6 +225,24 @@ export default function UsersListPage() {
             </tbody>
           </table>
         </div>
+        {!loading && !loadError && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t px-5 py-4">
+            <p role="status" className="text-sm text-gray-600">
+              Загружено пользователей: {users.length}{hasMore ? ' (есть ещё)' : ''}.
+              Поиск и фильтр применяются ко всей базе на сервере.
+            </p>
+            {hasMore && (
+              <button type="button" disabled={loadingMore}
+                onClick={() => void loadMore()}
+                className="rounded-lg bg-[#141A51] px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+              </button>
+            )}
+            {moreError && <p role="alert" className="text-sm text-red-700">
+              {moreError} <button type="button" className="underline" onClick={() => void loadMore()}>Повторить</button>
+            </p>}
+          </div>
+        )}
       </div>
     </div>
   );

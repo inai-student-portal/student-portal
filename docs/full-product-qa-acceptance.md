@@ -152,3 +152,20 @@ The user provided output of `sh scripts/run-local-e2e.sh` at revision `7f63971`:
 - `sp016-admin-teachers-crud.spec.ts`: `getByLabel("ФИО", { exact: true })` timed out. Source shows a required Mantine input with the placeholder `Иванов Иван Иванович`. Replaced brittle exact label lookup with placeholder lookup and added a visible heading check. Behavior must be reverified.
 
 **Important:** the fourth run did **not** pass. The two targeted test changes above have not been rerun. Do not mark this feature area accepted or the draft PR ready to merge.
+
+
+## Fifth Mac attempt — browser suite BLOCKED by remote registry
+
+The user ran `sh scripts/run-local-e2e.sh` at `6fe916f`:
+
+- **Backend:** 102 passed, 3 skipped, 21 warnings, exit 0.
+- **Frontend:** **not executed**. Docker build could not fetch source-image metadata from `mcr.microsoft.com/playwright:v1.65.0-noble`: a manifest HEAD request ended with `EOF`.
+- This is a transient/remote registry connectivity or Docker image resolution problem, **not** evidence that the new program/teacher CRUD tests pass or fail. The last browser result remains 89/91 on the prior run.
+
+Infrastructure mitigation added afterward:
+- Docker Compose mounts current browser test specs, frontend source and Playwright configuration read-only into the disposable runner, so test changes do not require a newly built Playwright runner image.
+- The shell runner reuses the existing locally built `student-portal-e2e-runner:latest` image **only when its embedded `package-lock.json` exactly matches the current working tree**, then builds the backend and production frontend as usual and starts the isolated stack without triggering a runner rebuild.
+- If no dependency-compatible image exists, the runner build retries up to three times and reports an infrastructure blocker if the registry remains unreachable. Real browser failures are not retried or disguised.
+- The app preview at localhost:3000 and its database remain untouched; QA remains entirely disposable.
+
+**Status:** mitigation committed, unverified on the user's Mac. Re-run the QA command and evaluate actual browser output before accepting the new CRUD changes.

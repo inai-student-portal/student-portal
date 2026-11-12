@@ -241,7 +241,7 @@ export function Header() {
                                                         <Menu.Item
                                                             key={page.id}
                                                             component="a"
-                                                            href={`/pages/${page.slug}`}
+                                                            href={`/pages/${encodeURIComponent(page.slug)}`}
                                                             className="text-sm py-2.5 px-4 rounded-md"
                                                         >
                                                             {page.title}

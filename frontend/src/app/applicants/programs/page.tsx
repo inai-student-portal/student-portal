@@ -12,6 +12,7 @@ export default function ProgramsPage() {
   const [activeTab, setActiveTab] = useState<'bachelor' | 'master'>('bachelor');
   const [programs, setPrograms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Load programs from API
   useEffect(() => {
@@ -21,13 +22,14 @@ export default function ProgramsPage() {
   async function loadPrograms() {
     try {
       setLoading(true);
+      setLoadError(false);
       const data = await programsAPI.getPublic(activeTab);
       setPrograms(data);
     } catch (error) {
       console.error('Failed to load programs:', error);
-      // Fallback to hardcoded data on error
-      const fallbackData = activeTab === 'bachelor' ? bachelorData : masterData;
-      setPrograms(fallbackData.programs);
+      // Never expose static records when public CMS denies publication or is offline.
+      setPrograms([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -106,6 +108,13 @@ export default function ProgramsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '48px', marginBottom: '80px' }}>
           {loading ? (
             <Text ta="center" c="dimmed" py={40}>Загрузка программ...</Text>
+          ) : loadError ? (
+            <Box role="alert" ta="center" py={40}>
+              <Text c="red" mb="md">Не удалось загрузить программы. Попробуйте повторить запрос.</Text>
+              <Button variant="outline" color="#1A235E" onClick={() => void loadPrograms()}>
+                Повторить загрузку
+              </Button>
+            </Box>
           ) : programs.length === 0 ? (
             <Text ta="center" c="dimmed" py={40}>Программы не найдены</Text>
           ) : (

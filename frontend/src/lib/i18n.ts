@@ -5,6 +5,7 @@ export const localeLabels: Record<Locale, string> = {
 };
 export const translation = {
   ru: {
+    senate: 'Студенческий сенат', heroAlt: 'Студенты INAI',
     home: 'Главная', about: 'О нас', applicants: 'Абитуриентам', students: 'Студентам',
     alumni: 'Выпускникам', contacts: 'Контакты', search: 'Поиск по сайту', menu: 'Меню',
     organigram: 'Органиграмма', regulations: 'Нормативные документы',
@@ -39,6 +40,7 @@ export const translation = {
     language: 'Язык',
   },
   en: {
+    senate: 'Student council', heroAlt: 'INAI students',
     home: 'Home', about: 'About', applicants: 'Admissions', students: 'Students',
     alumni: 'Alumni', contacts: 'Contacts', search: 'Search the website', menu: 'Menu',
     organigram: 'Organization chart', regulations: 'Official documents',
@@ -73,6 +75,7 @@ export const translation = {
     language: 'Language',
   },
   ky: {
+    senate: 'Студенттик кеңеш', heroAlt: 'INAI студенттери',
     home: 'Башкы бет', about: 'Биз жөнүндө', applicants: 'Абитуриенттерге', students: 'Студенттерге',
     alumni: 'Бүтүрүүчүлөргө', contacts: 'Байланыш', search: 'Сайттан издөө', menu: 'Меню',
     organigram: 'Уюштуруу түзүмү', regulations: 'Ченемдик документтер',
@@ -107,6 +110,7 @@ export const translation = {
     language: 'Тил',
   },
   de: {
+    senate: 'Studierendenvertretung', heroAlt: 'Studierende an der INAI',
     home: 'Startseite', about: 'Über uns', applicants: 'Studieninteressierte', students: 'Studierende',
     alumni: 'Alumni', contacts: 'Kontakt', search: 'Website durchsuchen', menu: 'Menü',
     organigram: 'Organigramm', regulations: 'Offizielle Dokumente',

@@ -30,4 +30,11 @@ test("admin settings are persisted but private keys are never made public", asyn
   const publicResponse = await page.request.get(publicUrl);
   expect(publicResponse.status()).toBe(200);
   expect(JSON.stringify(await publicResponse.json())).not.toContain("qa_private_note");
+  page.once("dialog", dialog => dialog.accept());
+  const [deleted] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/settings/${created.id}` && r.request().method() === "DELETE"),
+    page.getByRole("button", { name: "Удалить qa_private_note" }).click(),
+  ]);
+  expect(deleted.status(), await deleted.text()).toBe(200);
+  await expect(page.getByRole("textbox", { name: "qa_private_note" })).toHaveCount(0);
 });

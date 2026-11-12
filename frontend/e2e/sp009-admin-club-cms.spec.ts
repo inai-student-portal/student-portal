@@ -26,7 +26,9 @@ test("admin creates club, edits metadata, publishes, then archives public card",
   await expect(page.getByRole("textbox", { name: "Описание" }))
     .toHaveValue("Real API-managed club description");
   await page.getByRole("textbox", { name: "Описание" }).fill("Updated public club description");
-  await page.getByLabel("Показывать клуб на сайте").check();
+  // Mantine renders its native checkbox visually hidden; click the visible label.
+  await page.getByText("Показывать клуб на сайте", { exact: true }).click();
+  await expect(page.getByLabel("Показывать клуб на сайте")).toBeChecked();
   await page.getByRole("button", { name: "Сохранить клуб" }).click();
   await expect(page.getByRole("row").filter({ hasText: "E2E UI Club" })).toContainText("На сайте");
 

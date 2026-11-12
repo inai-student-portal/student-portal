@@ -5,7 +5,7 @@ import { Container, Title, Text, Group } from '@mantine/core';
 import Image from 'next/image';
 import { IconArrowRight } from '@tabler/icons-react';
 import Link from 'next/link';
-import { eventsAPI } from '@/lib/api';
+import { eventsAPI, getImageUrl } from '@/lib/api';
 
 const eventCategories = ['Предстоящие', 'Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Олимпиады', 'Спорт'];
 
@@ -86,7 +86,7 @@ export function EventsSection() {
                   <div className="relative w-full md:w-[45%] h-[240px] md:h-[280px] shrink-0 rounded-xl overflow-hidden">
                     {event.cover_image ? (
                       <Image
-                        src={`http://localhost:8000${event.cover_image}`}
+                        src={getImageUrl(event.cover_image)}
                         alt={event.title}
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-500"

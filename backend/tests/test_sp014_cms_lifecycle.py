@@ -45,6 +45,56 @@ class CMSLifecycleTests(unittest.TestCase):
         self.addCleanup(app.dependency_overrides.clear)
         self.addCleanup(self.engine.dispose)
 
+    def test_html_rich_text_is_sanitized_on_write_and_legacy_read(self):
+        """No unsafe CMS markup may reach public dangerouslySetInnerHTML consumers."""
+        payload = (
+            '<p onclick="alert(1)">Hello <strong>INAI</strong> '
+            '<a href="javascript:alert(2)">unsafe</a> '
+            '<a href="https://inai.kg" onclick="alert(3)">safe link</a></p>'
+            '<img src=x onerror=alert(4)>'
+            '<script>alert(5)</script><svg onload=alert(6)></svg>'
+        )
+        for kind in ("news", "events"):
+            endpoint = f"/api/admin/{kind}"
+            created = self.client.post(endpoint, json={
+                "title": f"Safe CMS {kind}", "slug": f"safe-cms-{kind}",
+                "content": payload, "status": "published",
+            })
+            self.assertEqual(created.status_code, 201, created.text)
+            record_id = created.json()["id"]
+            stored = created.json()["content"]
+            self.assertIn("<strong>INAI</strong>", stored)
+            self.assertIn('href="https://inai.kg"', stored)
+            for forbidden in ("onclick", "onerror", "javascript:", "<script", "<svg", "alert("):
+                self.assertNotIn(forbidden, stored)
+
+            model_name = "News" if kind == "news" else "Event"
+            from src.models.news import News
+            from src.models.event import Event
+            model = News if model_name == "News" else Event
+            with self.Session.begin() as db:
+                # Historical rows may predate input validation; responses must still be safe.
+                db.get(model, record_id).content = payload
+            public = self.client.get(f"{endpoint}/public/{record_id}")
+            self.assertEqual(public.status_code, 200, public.text)
+            safe = public.json()["content"]
+            for forbidden in ("onclick", "onerror", "javascript:", "<script", "<svg", "alert("):
+                self.assertNotIn(forbidden, safe)
+
+        page = self.client.post("/api/admin/pages", json={
+            "title": "Unsafe legacy page", "slug": "unsafe-legacy-page",
+            "content": payload, "is_published": True,
+        })
+        self.assertEqual(page.status_code, 201, page.text)
+        page_id = page.json()["id"]
+        from src.models.page import Page
+        with self.Session.begin() as db:
+            db.get(Page, page_id).content = payload
+        public = self.client.get("/api/admin/pages/slug/unsafe-legacy-page")
+        self.assertEqual(public.status_code, 200, public.text)
+        for forbidden in ("onclick", "onerror", "javascript:", "<script", "<svg", "alert("):
+            self.assertNotIn(forbidden, public.json()["content"])
+
     def test_page_blocks_menu_visibility_and_archive(self):
         payload = {
             "title": "Dynamic page",

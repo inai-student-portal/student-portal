@@ -232,6 +232,37 @@ class SecureMediaTests(unittest.TestCase):
                 self.assertEqual(allowed.status_code, 200, allowed.text)
                 self.assertFalse((self.store / category / uploaded.json()["filename"]).exists())
 
+    def test_cross_category_page_reference_blocks_deletion(self):
+        """An image may be reused on a page even if uploaded under 'news'."""
+        from src.models.page import Page
+
+        uploaded = self._upload("news", "reused.png", PNG)
+        self.assertEqual(uploaded.status_code, 200, uploaded.text)
+        url = uploaded.json()["url"]
+
+        with self.Session.begin() as db:
+            page = Page(
+                title="Uses uploaded news image", slug="media-cross-reference",
+                content_blocks=[{"type": "image", "image_url": url}],
+            )
+            db.add(page)
+            db.flush()
+            page_id = page.id
+
+        blocked = self.client.request(
+            "DELETE", "/api/admin/upload/file", headers=self._header("admin"),
+            json={"file_path": url},
+        )
+        self.assertEqual(blocked.status_code, 409, blocked.text)
+
+        with self.Session.begin() as db:
+            db.get(Page, page_id).content_blocks = []
+        self.assertEqual(self.client.request(
+            "DELETE", "/api/admin/upload/file", headers=self._header("admin"),
+            json={"file_path": url},
+        ).status_code, 200)
+
+
 
 if __name__ == "__main__":
     unittest.main()

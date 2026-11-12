@@ -121,6 +121,31 @@ class RoleAuditApiTests(unittest.TestCase):
             self.assertNotEqual(user.hashed_password, "unique-password-2026-strong")
             self.assertTrue(verify_password("unique-password-2026-strong", user.hashed_password))
 
+    def test_students_cannot_change_university_academic_records(self):
+        self.identity = 1
+        denied = self.client.put("/api/students/profile", json={
+            "full_name": "Malicious Attempt", "group": "ADMIN-0-0", "course": "9",
+            "direction": "Unauthorized edit",
+        })
+        self.assertEqual(denied.status_code, 422, denied.text)
+        with self.Session() as db:
+            user = db.get(User, 1)
+            self.assertEqual(user.full_name, "Student")
+            self.assertIsNone(user.group)
+            self.assertIsNone(user.course)
+            self.assertIsNone(user.direction)
+
+        allowed = self.client.put("/api/students/profile", json={
+            "full_name": "Student Updated", "short_name": "Updated",
+        })
+        self.assertEqual(allowed.status_code, 200, allowed.text)
+        self.assertEqual(allowed.json()["full_name"], "Student Updated")
+        with self.Session() as db:
+            user = db.get(User, 1)
+            self.assertEqual(user.full_name, "Student Updated")
+            self.assertEqual(user.short_name, "Updated")
+            self.assertIsNone(user.group)
+
     def test_admin_cannot_elevate_roles_or_modify_privileged_users(self):
         self.identity = 2
         role_grant = self.client.put("/api/admin/users/1", json={"role": "superadmin"})

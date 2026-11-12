@@ -1,0 +1,21 @@
+# Test runner needs tests/. Keep secrets, DB, real uploads out of builds.
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+private_backups/
+backups/
+.e2e-runs/
+__pycache__/
+*.pyc
+.venv/
+venv/
+myenv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+.git/
+.DS_Store

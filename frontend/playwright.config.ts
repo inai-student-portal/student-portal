@@ -18,7 +18,8 @@ export default defineConfig({
   retries: 0,
   workers: 1, // Integration flows intentionally share only a disposable E2E DB.
   reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "test-results/html" }]] : "list",
-  outputDir: "test-results",
+  // Keep raw artifacts separate from the HTML report so the reporter never deletes them.
+  outputDir: "test-results/artifacts",
   use: {
     ...devices["Desktop Chrome"],
     baseURL: browserOrigin,

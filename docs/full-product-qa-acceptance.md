@@ -16,9 +16,9 @@ git pull --ff-only
 sh scripts/run-local-e2e.sh
 ```
 
-The script creates a separate Docker Compose project with an isolated container network, Chromium test runner, a test backend, a test frontend and a **new, temporary SQLite database and upload storage**. There are no host-published ports and the user's preview at `localhost:3000` stays untouched. The process exit status reflects Playwright failure/success and it shuts down the test project on exit. Screenshots and the HTML report are stored under `.e2e-results/` (ignored by Git). The test runner image and dependencies must be downloaded from free public registries; initial setup needs internet.
+The script first executes the **Python backend pytest suite** in a disposable container, then starts a separate Docker Compose test project with an isolated network, Chromium browser runner, test backend, test frontend and **new, temporary SQLite databases and upload storage**. There are no host-published ports and the user's preview at `localhost:3000` stays untouched. The command reports both backend and browser exit statuses, exits nonzero if either fails, and shuts down its test containers automatically. Screenshots and the HTML report are stored under `.e2e-results/` (ignored by Git). The test runner image and dependencies must be downloaded from free public registries; initial setup needs internet. This command has **not yet been run on the user's Mac by the assistant**, so any launch-specific problems must be validated from real output.
 
-To run **backend** tests separately in disposable Docker, an alternate documented command should be prepared and verified. Do not point pytest at the user's live development DB. GitHub Actions cannot supply an independent green status while issue #80 blocks compute.
+Backend tests run through `backend/Dockerfile.test`, installing `backend/requirements-dev.txt`. The isolated test project uses a temporary in-container file system, not the user's live development DB. To view the report, open `.e2e-results/html/index.html` once the suite has completed. GitHub Actions cannot supply an independent green status while issue #80 blocks compute.
 
 ## Evidence rules
 

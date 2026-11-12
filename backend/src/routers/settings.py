@@ -50,6 +50,7 @@ PUBLIC_SETTING_KEYS = {
     "site_description",
     "contact_email",
     "contact_phone",
+    "contact_hours",
     "contact_address",
     "instagram_url",
     "facebook_url",

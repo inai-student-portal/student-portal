@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { TextInput, Badge } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconBuilding
+  IconSearch, IconPlus, IconEdit, IconArchive, IconRefresh, IconBuilding
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { partnersAPI, getImageUrl } from '@/lib/api';
@@ -24,14 +24,27 @@ export default function PartnersListPage() {
   } = useAdminPagedList<any>(debouncedSearch, (skip, limit) =>
     partnersAPI.getAll({ skip, limit, search: debouncedSearch || undefined }));
 
-  async function handleDelete(id: number) {
-    if (deleting !== null || !confirm('Удалить партнёра?')) return;
+  async function handleArchive(id: number) {
+    if (deleting !== null || !confirm('Архивировать партнёра? Он исчезнет с публичного сайта.')) return;
     setDeleting(id);
     try {
       await partnersAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении партнёра');
+      alert(cause instanceof Error ? cause.message : 'Не удалось архивировать партнёра');
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleRestore(id: number) {
+    if (deleting !== null || !confirm('Восстановить партнёра и снова показывать на публичном сайте?')) return;
+    setDeleting(id);
+    try {
+      await partnersAPI.update(id, { is_active: true });
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : 'Не удалось восстановить партнёра');
     } finally {
       setDeleting(null);
     }
@@ -157,12 +170,14 @@ export default function PartnersListPage() {
                           <IconEdit size={16} />
                         </Link>
                         <button
+                          type="button"
                           disabled={deleting !== null}
-                          onClick={() => void handleDelete(partner.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Удалить"
+                          onClick={() => void (partner.is_active ? handleArchive(partner.id) : handleRestore(partner.id))}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                          title={partner.is_active ? "В архив" : "Восстановить"}
+                          aria-label={partner.is_active ? "В архив" : "Восстановить"}
                         >
-                          <IconTrash size={16} />
+                          {partner.is_active ? <IconArchive size={16} /> : <IconRefresh size={16} />}
                         </button>
                       </div>
                     </td>

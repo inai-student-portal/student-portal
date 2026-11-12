@@ -76,3 +76,16 @@ Current resume implementation **does not include a separate draft state**, despi
 ## 6. Explicit non-goals
 
 Employer auth, public CV browsing, chat, AI diagnosis, microservices migration, new mobile app and release deployment are out of scope for this change. Do not add those just to make the frontend appear more complete.
+
+
+## 7. Follow-up on PR verification and security (12 Nov, current head)
+
+- GitHub Actions PR checks are still blocked **before runner allocation** (runner ID 0 and no steps). An attempted rerun of CI run `43235394762` produced a second identical 0-step failure. See [issue #80](https://github.com/inai-student-portal/student-portal/issues/80). Repository is private, organization-owned. Billing or org Actions policy must be reviewed by an owner; exact check-run annotations were not accessible to the current integration. No CI result on the latest head is being claimed.
+- All three PR workflows now use `concurrency` with `cancel-in-progress` to avoid spending private-repo Actions minutes on superseded commits; this does not override any account-level block.
+- Security review found that an administrator could delete uploaded images still in use. `DELETE /api/admin/upload/file` now rejects referenced CMS media (direct fields, cross-category page blocks, and supported rich text), with test coverage. Archive/reference protection is independent of the deferred content upload task.
+- Staff image-upload permission matrix has additional negative tests: news and event editors cannot upload into each other's categories, access privileged site settings, or delete arbitrary files.
+- Admin shell now displays the verified user's actual role/name, removes non-working search, fake notification count, and inert account menu actions. Mobile navigation has an accessible open/close action and route-selection behavior, with browser test coverage. This is an implementation, **not** a verified mobile UAT pass.
+
+### Merge gate
+
+Require the current PR head to pass `tsc`, `npm run build`, backend tests (including the new pagination and security regressions), PostgreSQL migration/schema tests, Docker production smoke and Chromium E2E. Then perform actual browser mobile/keyboard/cross-browser testing. No production deployment or merge is implied by the commits above.

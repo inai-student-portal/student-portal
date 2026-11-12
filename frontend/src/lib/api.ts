@@ -293,11 +293,12 @@ export const adminAPI = {
     });
   },
 
-  async listUsers(params?: { skip?: number; limit?: number; role?: string }) {
+  async listUsers(params?: { skip?: number; limit?: number; role?: string; search?: string }) {
     const query = new URLSearchParams();
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.role) query.append('role', params.role);
+    if (params?.search) query.append('search', params.search);
 
     return fetchWithAuth(`/api/admin/users?${query.toString()}`);
   },

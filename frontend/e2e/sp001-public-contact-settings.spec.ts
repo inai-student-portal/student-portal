@@ -21,8 +21,8 @@ test("public contacts use published settings without admin authentication", asyn
     await route.fulfill({ status: 403, contentType: "application/json", body: '{"detail":"Forbidden"}' });
   });
   await page.goto("/contacts");
-  await expect(page.getByText("updated@example.org")).toBeVisible();
-  await expect(page.getByText("Approved test address")).toBeVisible();
+  await expect(page.getByText("updated@example.org").first()).toBeVisible();
+  await expect(page.getByText("Approved test address").first()).toBeVisible();
   await expect(page.getByText("10:00–16:00")).toBeVisible();
   expect(forbiddenRequests).toHaveLength(0);
 });

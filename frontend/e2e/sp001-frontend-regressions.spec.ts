@@ -73,7 +73,7 @@ test("public API errors are displayed as errors, not mistaken for empty publicat
     await route.fulfill({
       status: 503,
       contentType: "application/json",
-      headers: { "access-control-allow-origin": "http://localhost:3000" },
+      headers: { "access-control-allow-origin": "http://localhost:13000" },
       body: JSON.stringify({ detail: "Temporarily unavailable" }),
     });
   });

@@ -182,7 +182,7 @@ def deploy(root: Path, envfile: Path, state: Path, target: dict,
 
         # The override MUST remove all Docker builds. Reject any mutable
         # image/tag, exposed backend port, or unexpected build before pull.
-        config = json.loads(run_checked(compose + ["config", "--format", "json"],
+        config = json.loads(run_checked(compose + ["--profile", "backup", "config", "--format", "json"],
                                         env=env, capture=True))
         for name in SERVICES:
             service = config["services"][name]

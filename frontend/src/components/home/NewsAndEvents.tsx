@@ -5,7 +5,7 @@ import { Container, Title, Text, Button, ActionIcon } from '@mantine/core';
 import Image from 'next/image';
 import { IconArrowRight } from '@tabler/icons-react';
 import Link from 'next/link';
-import { newsAPI } from '@/lib/api';
+import { newsAPI, getImageUrl } from '@/lib/api';
 
 export function NewsAndEvents() {
   const [news, setNews] = useState<any[]>([]);
@@ -76,7 +76,7 @@ export function NewsAndEvents() {
                     <div className="relative h-48 w-full shrink-0 overflow-hidden">
                       {item.cover_image ? (
                         <Image
-                          src={`http://localhost:8000${item.cover_image}`}
+                          src={getImageUrl(item.cover_image)}
                           alt={item.title}
                           fill
                           className="object-cover transition-transform duration-500 group-hover:scale-110"

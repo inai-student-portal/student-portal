@@ -37,17 +37,12 @@ export default function DocumentsPage() {
     }
   }
 
-  async function handleDownload(doc: any) {
-    try {
-      // Increment download counter
-      await documentsAPI.incrementDownload(doc.id);
-
-      // Open document in new tab
-      const fullUrl = getImageUrl(doc.file_path);
-      window.open(fullUrl, '_blank');
-    } catch (error) {
-      console.error('Failed to download document:', error);
-    }
+  function recordDownload(docId: number) {
+    // Use native anchors so keyboard users can activate downloads and the
+    // browser does not block a window.open after an async API round trip.
+    void documentsAPI.incrementDownload(docId).catch(error => {
+      console.error("Unable to update download counter:", error);
+    });
   }
 
   const formatFileSize = (bytes: number) => {
@@ -116,13 +111,11 @@ export default function DocumentsPage() {
                   backgroundColor: 'white',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
                   transition: 'all 0.3s',
-                  cursor: 'pointer',
                   display: 'flex',
                   flexDirection: 'column',
                   height: '100%'
                 }}
                 className="hover:shadow-xl hover:-translate-y-1"
-                onClick={() => handleDownload(doc)}
               >
                 {/* Icon */}
                 <Box mb={16} style={{ display: 'flex', justifyContent: 'center' }}>
@@ -163,6 +156,12 @@ export default function DocumentsPage() {
 
                 {/* Download Button */}
                 <Button
+                  component="a"
+                  href={getImageUrl(doc.file_path) || undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => recordDownload(doc.id)}
+                  disabled={!doc.file_path}
                   fullWidth
                   mt={16}
                   variant="light"

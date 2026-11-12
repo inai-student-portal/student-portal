@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Container, Title, Text, Group, Box, SimpleGrid } from '@mantine/core';
+import { Container, Title, Text, Group, Box, SimpleGrid, Button } from '@mantine/core';
 import { IconSchool, IconDownload, IconFile, IconCalendar } from '@tabler/icons-react';
 import { documentsAPI, getImageUrl } from '@/lib/api';
 
@@ -25,14 +25,12 @@ export default function DefenseSchedulePage() {
         }
     }
 
-    async function handleDownload(doc: any) {
-        try {
-            await documentsAPI.incrementDownload(doc.id);
-            const fullUrl = getImageUrl(doc.file_path);
-            window.open(fullUrl, '_blank');
-        } catch (error) {
-            console.error('Failed to download document:', error);
-        }
+    function recordDownload(docId: number) {
+        // A direct anchor opens the document immediately (no popup blocker).
+        // Recording view count is best-effort and must not block file access.
+        void documentsAPI.incrementDownload(docId).catch(error => {
+            console.error("Unable to update download counter:", error);
+        });
     }
 
     const formatFileSize = (bytes: number) => {
@@ -84,13 +82,12 @@ export default function DefenseSchedulePage() {
                                     backgroundColor: 'white',
                                     boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
                                     transition: 'all 0.3s',
-                                    cursor: 'pointer',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     height: '100%'
                                 }}
                                 className="hover:shadow-xl hover:-translate-y-1"
-                                onClick={() => handleDownload(doc)}
+                                
                             >
                                 <Box mb={16} style={{ display: 'flex', justifyContent: 'center' }}>
                                     <IconFile size={40} color="#1A235E" stroke={1.5} />
@@ -124,6 +121,18 @@ export default function DefenseSchedulePage() {
                                         </Text>
                                     )}
                                 </Box>
+                                <Button
+                                    component="a"
+                                    href={getImageUrl(doc.file_path) || undefined}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => recordDownload(doc.id)}
+                                    disabled={!doc.file_path}
+                                    fullWidth mt={16} variant="light" color="#1A235E"
+                                    leftSection={<IconDownload size={16} />}
+                                >
+                                    Скачать документ
+                                </Button>
                             </Box>
                         ))}
                     </SimpleGrid>

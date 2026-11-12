@@ -15,7 +15,7 @@ export function Hero() {
         <div className="absolute inset-0 z-0 overflow-hidden">
           <Image
               src="/images/hero-bg.svg"
-              alt="Студенты INAI"
+              alt={t('heroAlt')}
               fill
               priority
               className="object-cover object-center"

@@ -184,5 +184,52 @@ class SecureMediaTests(unittest.TestCase):
         ).status_code, 200)
 
 
+    def test_referenced_public_media_cannot_be_deleted_until_unlinked(self):
+        """An admin must not break published pages, events or archived content."""
+        from src.models.news import News
+        from src.models.page import Page
+        from src.models.program import Program
+
+        fixtures = [
+            ("news", News(title="Media news", slug="media-news", content="Body",
+                          cover_image=None, status="published"), "cover_image"),
+            ("pages", Page(title="Media page", slug="media-page",
+                           content_blocks=[]), "content_blocks"),
+            ("programs", Program(title="Media program", slug="media-program",
+                                 category="bachelor", description="Body"), "hero_image"),
+        ]
+
+        for category, record, field in fixtures:
+            with self.subTest(category=category):
+                uploaded = self._upload(category, "picture.png", PNG)
+                self.assertEqual(uploaded.status_code, 200, uploaded.text)
+                url = uploaded.json()["url"]
+                if field == "content_blocks":
+                    setattr(record, field, [{"type": "image", "nested": {"image_url": url}}])
+                else:
+                    setattr(record, field, url)
+
+                with self.Session.begin() as db:
+                    db.add(record)
+
+                blocked = self.client.request(
+                    "DELETE", "/api/admin/upload/file",
+                    headers=self._header("admin"), json={"file_path": url},
+                )
+                self.assertEqual(blocked.status_code, 409, blocked.text)
+                self.assertTrue((self.store / category / uploaded.json()["filename"]).is_file())
+
+                with self.Session.begin() as db:
+                    db_record = db.get(type(record), record.id)
+                    setattr(db_record, field, [] if field == "content_blocks" else None)
+
+                allowed = self.client.request(
+                    "DELETE", "/api/admin/upload/file",
+                    headers=self._header("admin"), json={"file_path": url},
+                )
+                self.assertEqual(allowed.status_code, 200, allowed.text)
+                self.assertFalse((self.store / category / uploaded.json()["filename"]).exists())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -43,7 +43,13 @@ test('mobile menu allows language change and navigation with one tap', async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Меню' }).click();
-  await page.getByLabel('Язык', { exact: true }).selectOption('en');
+  // The header also contains a hidden desktop select on narrow screens.
+  // Scope selection to the opened accessible Drawer, not the first matching label.
+  const mobileDrawer = page.getByRole('dialog', { name: 'Меню' });
+  await expect(mobileDrawer).toBeVisible();
+  const mobileLanguage = mobileDrawer.getByRole('combobox', { name: 'Язык' });
+  await expect(mobileLanguage).toBeVisible();
+  await mobileLanguage.selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.getByRole('link', { name: 'Admissions', exact: true }).click();
   await expect(page).toHaveURL(/\/applicants\/programs/);

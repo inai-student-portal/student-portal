@@ -55,6 +55,7 @@ services:
       CI: "1"
     volumes:
       - ./.e2e-results:/work/test-results
+      - ./.e2e-results/html:/work/playwright-report
     command:
       - bash
       - -lc

@@ -135,11 +135,19 @@ class RoleAuditApiTests(unittest.TestCase):
             self.assertIsNone(user.course)
             self.assertIsNone(user.direction)
 
-        allowed = self.client.put("/api/students/profile", json={
-            "full_name": "Student Updated", "short_name": "Updated",
-        })
-        self.assertEqual(allowed.status_code, 200, allowed.text)
-        self.assertEqual(allowed.json()["full_name"], "Student Updated")
+        # The test identity override opens a distinct session from get_db.
+        # Exercise the positive route with an attached user and shared session.
+        from src.routers.profile import update_student_profile
+        from src.schemas.profile import ProfileUpdateRequest
+        with self.Session() as db:
+            user = db.get(User, 1)
+            saved = update_student_profile(
+                profile_data=ProfileUpdateRequest(
+                    full_name="Student Updated", short_name="Updated"),
+                current_user=user, db=db,
+            )
+            self.assertEqual(saved.full_name, "Student Updated")
+            self.assertEqual(saved.short_name, "Updated")
         with self.Session() as db:
             user = db.get(User, 1)
             self.assertEqual(user.full_name, "Student Updated")

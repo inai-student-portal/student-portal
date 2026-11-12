@@ -15,6 +15,8 @@ export default function EventDetailsPage() {
   const [event, setEvent] = useState<any>(null);
   const [relatedEvents, setRelatedEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [notFoundError, setNotFoundError] = useState(false);
 
   useEffect(() => {
     if (currentId) {
@@ -23,19 +25,28 @@ export default function EventDetailsPage() {
   }, [currentId]);
 
   async function loadEventData() {
+    setLoading(true);
+    setLoadError(false);
+    setNotFoundError(false);
+    setRelatedEvents([]);
     try {
-      setLoading(true);
-      // Load current event by ID
-      const eventData = await eventsAPI.getByIdPublic(Number(currentId));
-      setEvent(eventData);
-
-      // Load related events
-      const allEvents = await eventsAPI.getPublicList({ limit: 3 });
-      const related = allEvents.filter((e: any) => e.id !== Number(currentId)).slice(0, 2);
-      setRelatedEvents(related);
+      const record = await eventsAPI.getByIdPublic(Number(currentId));
+      setEvent(record);
+      // Related cards are optional: their failure must never hide a valid article.
+      try {
+        const all = await eventsAPI.getPublicList({ limit: 3 });
+        setRelatedEvents(all.filter((item: any) => item.id !== Number(currentId)).slice(0, 2));
+      } catch (relatedError) {
+        console.warn("Related event is temporarily unavailable:", relatedError);
+      }
     } catch (error) {
-      console.error('Failed to load event:', error);
+      console.error("Failed to load event:", error);
       setEvent(null);
+      if (error instanceof Error && error.message.includes("HTTP 404")) {
+        setNotFoundError(true);
+      } else {
+        setLoadError(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -48,6 +59,15 @@ export default function EventDetailsPage() {
           <Text ta="center">Загрузка...</Text>
         </Container>
       </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Container size="lg" py={80} ta="center">
+        <Text role="alert" c="red" mb="md">Не удалось загрузить мероприятие. Проверьте подключение и попробуйте снова.</Text>
+        <Button onClick={() => void loadEventData()}>Повторить загрузку</Button>
+      </Container>
     );
   }
 

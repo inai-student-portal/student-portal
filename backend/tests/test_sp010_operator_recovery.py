@@ -105,6 +105,36 @@ class OperatorRecoveryTests(unittest.TestCase):
             self.assertTrue(verify_password(OLD_PASSWORD, student.hashed_password))
             self.assertEqual(db.query(AuditLog).count(), 0)
 
+    def test_admin_reactivation_does_not_revive_old_session_tokens(self):
+        original_student = self.bearer(201)
+        admin = self.bearer(202)
+        self.assertEqual(self.client.get("/api/auth/me", headers=original_student).status_code, 200)
+
+        deactivated = self.client.delete("/api/admin/users/201", headers=admin)
+        self.assertEqual(deactivated.status_code, 200, deactivated.text)
+        self.assertEqual(self.client.get("/api/auth/me", headers=original_student).status_code, 401)
+
+        restored = self.client.put("/api/admin/users/201", headers=admin,
+                                   json={"is_active": True})
+        self.assertEqual(restored.status_code, 200, restored.text)
+        self.assertTrue(restored.json()["is_active"])
+        # Session revocation survives restoration. A brand-new login is required.
+        self.assertEqual(self.client.get("/api/auth/me", headers=original_student).status_code, 401)
+        with self.Session() as db:
+            student = db.get(User, 201)
+            self.assertEqual(student.auth_version, 2)
+            actions = [entry.action for entry in db.query(AuditLog).all()]
+            self.assertIn("user_deactivated", actions)
+            self.assertIn("user_updated", actions)
+
+        student = self.bearer(201)
+        self.assertEqual(self.client.put("/api/admin/users/201",
+            headers=student, json={"is_active": False}).status_code, 403)
+        # A normal admin cannot reactivate or modify a privileged account.
+        forbidden = self.client.put("/api/admin/users/204",
+            headers=admin, json={"is_active": True})
+        self.assertEqual(forbidden.status_code, 403)
+
     def test_role_ownership_active_account_and_mfa_are_enforced(self):
         self.assertEqual(self.client.post("/api/admin/users/201/reset-password",
             json={"operator_password": ACTOR_PASSWORD, "new_password": NEW_PASSWORD}).status_code, 401)

@@ -116,7 +116,7 @@ const navItems: NavItem[] = [
   },
 ];
 
-export default function Sidebar({ role }: { role: string }) {
+export default function Sidebar({ role, onNavigate }: { role: string; onNavigate?: () => void }) {
   const pathname = usePathname();
   const [openSections, setOpenSections] = useState<string[]>(['Новости', 'Мероприятия']);
 
@@ -164,7 +164,7 @@ export default function Sidebar({ role }: { role: string }) {
 
             if (!item.children) {
               return (
-                  <Link key={item.label} href={item.href!} style={S.item(isActive(item.href!))}>
+                  <Link key={item.label} href={item.href!} onClick={onNavigate} style={S.item(isActive(item.href!))}>
                     <span style={S.itemIcon}>{item.icon}</span>
                     <span style={S.itemLabel}>{item.label}</span>
                   </Link>
@@ -185,7 +185,7 @@ export default function Sidebar({ role }: { role: string }) {
                     {item.children.map((child) => {
                       const active = isActive(child.href);
                       return (
-                          <Link key={child.href} href={child.href} style={S.child(active)}>
+                          <Link key={child.href} href={child.href} onClick={onNavigate} style={S.child(active)}>
                             <span style={S.dot(active)} />
                             {child.label}
                           </Link>

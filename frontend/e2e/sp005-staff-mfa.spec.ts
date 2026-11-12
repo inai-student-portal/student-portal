@@ -69,6 +69,6 @@ test("student cannot access staff MFA settings", async ({ page }) => {
   await expect(page).toHaveURL(/\/students\/profile/);
   await page.goto("/admin/security");
   await expect(page).toHaveURL(/\/students\/profile/);
-  const result = await page.request.get("http://localhost:8000/api/auth/mfa/status");
+  const result = await page.request.get("http://localhost:18000/api/auth/mfa/status");
   expect(result.status()).toBe(403);
 });

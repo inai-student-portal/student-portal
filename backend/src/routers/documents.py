@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Query
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pathlib import Path
@@ -123,16 +123,25 @@ def increment_download_count(document_id: int, db: Session = Depends(get_db)):
 @router.get("", response_model=List[DocumentResponse])
 def list_documents(
     category: Optional[str] = None,
+    search: Optional[str] = Query(None, max_length=120),
+    skip: int = Query(0, ge=0),
+    limit: Optional[int] = Query(None, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user = Depends(require_admin)
 ):
-    """Admin endpoint - get all documents"""
+    """Admin list: pagination opt-in, legacy calls still return all records."""
     query = db.query(Document)
-
     if category:
         query = query.filter(Document.category == category)
-
-    return query.order_by(Document.order, Document.created_at.desc()).all()
+    if search and search.strip():
+        term = search.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        query = query.filter(Document.title.ilike(f'%{term}%', escape='\\'))
+    query = query.order_by(Document.order, Document.created_at.desc(), Document.id.desc())
+    if skip:
+        query = query.offset(skip)
+    if limit is not None:
+        query = query.limit(limit)
+    return query.all()
 
 
 @router.get("/{document_id}", response_model=DocumentResponse)

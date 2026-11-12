@@ -142,8 +142,8 @@ class ReleasePolicyTests(TestCase):
                     }})
                 return ""
 
-            with patch.object(release, "run_checked", side_effect=fake_command), \\
-                 patch.object(release, "db_revision", return_value=current["alembic_head"]), \\
+            with patch.object(release, "run_checked", side_effect=fake_command), \
+                 patch.object(release, "db_revision", return_value=current["alembic_head"]), \
                  patch.object(release, "check_https"):
                 release.deploy(root, root / ".env.production", state, current, stamp,
                                "https://portal.example.edu", rollback=False, recover=True)

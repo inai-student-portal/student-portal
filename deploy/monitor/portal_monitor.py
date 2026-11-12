@@ -105,21 +105,25 @@ def send_webhook(webhook_url: str, event: str, failed: list[str]) -> None:
             raise OSError("Alert receiver rejected notification")
 
 
-def read_alert_state(state_path: Path) -> str | None:
+def read_alert_state(state_path: Path) -> tuple[str, list[str]] | None:
     try:
         data = json.loads(state_path.read_text(encoding="utf-8"))
-        state = data.get("state")
-        return state if state in ("healthy", "failing") else None
+        state, components = data.get("state"), data.get("components")
+        if state in ("healthy", "failing") and isinstance(components, list) and all(
+            isinstance(item, str) for item in components
+        ):
+            return state, sorted(components)
     except (OSError, ValueError, TypeError):
-        return None
+        pass
+    return None
 
 
-def save_alert_state(state_path: Path, state: str) -> None:
+def save_alert_state(state_path: Path, state: str, components: list[str]) -> None:
     state_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd, temp_name = tempfile.mkstemp(prefix=".monitor-", dir=state_path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as output:
-            json.dump({"state": state}, output)
+            json.dump({"state": state, "components": components}, output)
             output.flush()
             os.fsync(output.fileno())
         os.chmod(temp_name, 0o600)
@@ -160,10 +164,10 @@ def run() -> int:
     print(json.dumps({"state": state, "checks": findings}, sort_keys=True))
     if args.alert:
         previous = read_alert_state(state_path)
-        if previous != state:
+        if previous != (state, failures):
             try:
                 send_webhook(webhook, "alert" if failures else "recovered", failures)
-                save_alert_state(state_path, state)
+                save_alert_state(state_path, state, failures)
             except (HTTPError, URLError, OSError, ValueError):
                 print("alert delivery failed", file=sys.stderr)
                 return 3

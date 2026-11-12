@@ -154,6 +154,10 @@ export default function ClubDetailsPage() {
             <Box style={{ position: 'absolute', bottom: '4px', left: 0, right: '-10px', height: '14px', backgroundColor: '#FFD700', opacity: 0.6, zIndex: 1 }} />
           </Box>
 
+          {club.description && (
+            <Text c="#495057" size="lg" lh={1.7} mb={48}>{club.description}</Text>
+          )}
+
           {/* Основные направления */}
           <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>Основные направления деятельности</Title>
           <List spacing="sm" size="md" c="#495057" mb={60} style={{ paddingLeft: '20px' }}>

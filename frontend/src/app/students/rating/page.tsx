@@ -6,7 +6,7 @@ import { StudentRatingContent } from '../../../components/students/StudentRating
 
 export default function StudentRatingPage() {
     return (
-        <main className="bg-white py-16 md:py-24 min-h-screen">
+        <section className="bg-white py-16 md:py-24 min-h-screen">
             <Container size="lg" className="max-w-[1200px]">
 
                 <Group gap={8} mb={20}>
@@ -32,6 +32,6 @@ export default function StudentRatingPage() {
                     <StudentRatingContent />
                 </div>
             </Container>
-        </main>
+        </section>
     );
 }

@@ -9,6 +9,7 @@ The password is read without echo and is never printed or written to source file
 """
 import argparse
 from getpass import getpass
+from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from src.config.database import SessionLocal, engine, Base
 from src.models.user import User
@@ -21,10 +22,15 @@ def main() -> int:
     parser.add_argument("--name", required=True, help="Full name of administrator")
     args = parser.parse_args()
 
-    email = args.email.strip().lower()
     name = args.name.strip()
-    if not email or "@" not in email or not name:
-        parser.error("Provide a valid email and non-empty name")
+    if not name:
+        parser.error("Provide a non-empty name")
+    try:
+        # Match the API's EmailStr validation, including reserved domains
+        # such as .test, so a bootstrapped admin can actually log in.
+        email = TypeAdapter(EmailStr).validate_python(args.email.strip().lower())
+    except ValidationError:
+        parser.error("Email is not accepted by the login API. Use a valid email address (e.g. admin-demo@example.com)")
 
     Base.metadata.create_all(bind=engine)
 

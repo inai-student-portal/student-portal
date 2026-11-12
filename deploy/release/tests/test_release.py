@@ -67,6 +67,19 @@ class ReleasePolicyTests(TestCase):
             self.assertEqual(release.load_manifest(target), manifest())
             self.assertEqual(target.stat().st_mode & 0o777, 0o600)
 
+    def test_forward_schema_change_requires_explicit_operator_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, state = Path(tmp), Path(tmp) / "state"
+            stamp = root / "backup"
+            stamp.write_text("ok")
+            with patch.object(release, "db_revision", return_value="0006_login_throttle"), \
+                 patch.object(release, "run_checked") as commands:
+                with self.assertRaisesRegex(release.ReleaseError, "approve-schema-change"):
+                    release.deploy(root, root / ".env.production", state, manifest(),
+                                   stamp, "https://portal.example.edu", rollback=False)
+                commands.assert_not_called()
+            self.assertFalse((state / "current.json").exists())
+
     def test_rollback_never_invokes_migration_or_image_build(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, state = Path(tmp), Path(tmp) / "state"

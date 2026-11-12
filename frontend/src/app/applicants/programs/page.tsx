@@ -110,14 +110,10 @@ export default function ProgramsPage() {
             <Text ta="center" c="dimmed" py={40}>Программы не найдены</Text>
           ) : (
             programs.map((program) => (
-              <Box key={program.id} style={{ display: 'flex', gap: '40px', alignItems: 'stretch' }}>
+              <Box key={program.id} className="flex flex-col lg:flex-row gap-6 lg:gap-10 items-stretch">
 
                 {/* Левая часть: Картинка с вертикальным текстом (УВЕЛИЧЕНО) */}
-                <Box style={{
-                  position: 'relative',
-                  width: '250px',
-                  height: '320px',
-                  flexShrink: 0,
+                <Box className="relative w-full h-[260px] sm:h-[320px] lg:w-[250px] shrink-0" style={{
                   borderRadius: '8px',
                   overflow: 'hidden',
                   backgroundColor: '#000000',
@@ -217,8 +213,8 @@ export default function ProgramsPage() {
           </Grid>
 
           <Box mt={40} style={{ display: 'flex', justifyContent: 'center' }}>
-            <Button color="#FFD700" c="#212529" size="lg" radius="xl" style={{ padding: '0 40px' }}>
-              Приемная комиссия
+            <Button component={Link} href="/contacts" color="#FFD700" c="#212529" size="lg" radius="xl" style={{ padding: '0 40px' }}>
+              Контакты института
             </Button>
           </Box>
         </Box>
@@ -259,22 +255,12 @@ export default function ProgramsPage() {
             </Box>
           ) : (
             <Box>
-              <Text c="dimmed" mb={40} lh={1.6}>
-                Для организации приема студентов на очную форму обучения по договору с оплатой стоимости обучения ректором...
+              <Text c="dimmed" mb={24} lh={1.6}>
+                Актуальные условия поступления в магистратуру уточняйте в официальных правилах приема.
               </Text>
-              {/* Заглушка для YouTube видео */}
-              <Box style={{
-                width: '100%',
-                maxWidth: '800px',
-                aspectRatio: '16/9',
-                backgroundColor: '#e9ecef',
-                borderRadius: '12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <Text c="dimmed" size="lg">YouTube видео</Text>
-              </Box>
+              <Button component={Link} href="/applicants/rules" variant="outline" color="#1A235E">
+                Открыть правила приема
+              </Button>
             </Box>
           )}
         </div>

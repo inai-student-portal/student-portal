@@ -12,5 +12,8 @@ Type=oneshot
 WorkingDirectory=/opt/student-portal
 # Keep jobs from overlapping and avoid concurrent restic pruning.
 ExecStart=/usr/bin/flock -n /run/lock/student-portal-backup.lock /usr/bin/docker compose --env-file .env.production -f docker-compose.prod.yml --profile backup run --rm backup backup
+# Only a completed successful backup updates the timestamp watched by the
+# independent health monitor. Never touch this on backup failure.
+ExecStartPost=/usr/bin/touch /var/lib/student-portal/backup.last-success
 TimeoutStartSec=8h
 # No Restart= on backup units: failures should be surfaced to monitoring.

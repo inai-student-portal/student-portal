@@ -174,7 +174,7 @@ def deploy(root: Path, envfile: Path, state: Path, target: dict,
         old_path, previous_path = state / "current.json", state / "previous.json"
         live_revision = db_revision(root, envfile)
         ensure_compatible(live_revision, target, rollback=rollback or recover)
-        if not rollback and live_revision != target["alembic_head"] and not approve_schema_change:
+        if not rollback and not recover and live_revision != target["alembic_head"] and not approve_schema_change:
             raise ReleaseError("Schema change requires explicit --approve-schema-change and migration review")
         previous = load_manifest(old_path) if old_path.exists() else None
         if recover:

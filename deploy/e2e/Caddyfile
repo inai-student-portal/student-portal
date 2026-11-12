@@ -1,0 +1,7 @@
+# Isolated Playwright service namespace only. No host-published ports.
+:13000 {
+  reverse_proxy frontend:3000
+}
+:18000 {
+  reverse_proxy backend:8000
+}

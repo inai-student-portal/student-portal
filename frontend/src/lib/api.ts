@@ -717,7 +717,11 @@ export const pagesAPI = {
   },
 
   async getBySlug(slug: string) {
-    return fetchPublicJson('/api/admin/pages/slug/' + encodeURIComponent(slug));
+    // Next's router can expose an already-percent-encoded Unicode segment.
+    // Normalize exactly once before constructing the API URL.
+    let decoded = slug;
+    try { decoded = decodeURIComponent(slug); } catch { /* reject server-side if malformed */ }
+    return fetchPublicJson('/api/admin/pages/slug/' + encodeURIComponent(decoded));
   },
 
   async getMenuPages() {

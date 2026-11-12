@@ -32,7 +32,7 @@ jobs:
       # SP-007 removes that startup dependency; see PR #14.
       - run: python setup.py
       - name: Run unit tests
-        run: python -m unittest discover -s tests -p 'test_sp0*.py' -v
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
 
   postgres:
     name: PostgreSQL migrations and CRUD

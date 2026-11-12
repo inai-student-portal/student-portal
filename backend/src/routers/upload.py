@@ -179,21 +179,32 @@ async def delete_file(
         if db.query(model.id).filter(column.in_(variants)).first():
             raise HTTPException(status_code=409, detail="Media file is referenced by content")
 
-    # CMS page content stores images inside structured JSON blocks rather
-    # than a separate image column. Check all nested arrays/objects too.
-    if category == "pages":
-        def contains_reference(value):
-            if isinstance(value, str):
-                return value in variants
-            if isinstance(value, list):
-                return any(contains_reference(item) for item in value)
-            if isinstance(value, dict):
-                return any(contains_reference(item) for item in value.values())
-            return False
+    # Editors may reuse an image uploaded for one category inside a page's
+    # block editor. Check all pages, not only files inside /uploads/pages.
+    def contains_reference(value):
+        if isinstance(value, str):
+            return value in variants
+        if isinstance(value, list):
+            return any(contains_reference(item) for item in value)
+        if isinstance(value, dict):
+            return any(contains_reference(item) for item in value.values())
+        return False
 
-        for (blocks,) in db.query(Page.content_blocks).all():
-            if contains_reference(blocks):
-                raise HTTPException(status_code=409, detail="Media file is referenced by page content")
+    for (blocks,) in db.query(Page.content_blocks).all():
+        if contains_reference(blocks):
+            raise HTTPException(status_code=409, detail="Media file is referenced by page content")
+
+    # Legacy rich-text content can also include embedded media URLs.
+    for model, columns in (
+        (Page, (Page.content,)),
+        (News, (News.content,)),
+        (Event, (Event.content,)),
+        (Program, (Program.intro_text, Program.career_text, Program.conclusion_text)),
+    ):
+        for column in columns:
+            for url in variants:
+                if db.query(model.id).filter(column.contains(url)).first():
+                    raise HTTPException(status_code=409, detail="Media file is referenced by content")
 
     destination.unlink()
     return {"message": "File deleted successfully"}

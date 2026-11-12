@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // The Playwright servers use E2E_TEST_MODE and a disposable SQLite database.
 // Browser login cookie is scoped to localhost, so use the same host for admin API calls.
-const backend = "http://localhost:8000";
+const backend = "http://localhost:18000";
 
 test("public search indexes published CMS items but never private content", async ({ page, request }) => {
   await page.goto("/login");
@@ -14,7 +14,7 @@ test("public search indexes published CMS items but never private content", asyn
   async function create(resource: string, data: Record<string, unknown>) {
     const response = await page.request.post(`${backend}/api/admin/${resource}`, {
       data,
-      headers: { Origin: "http://localhost:3000" },
+      headers: { Origin: "http://localhost:13000" },
     });
     expect(response.status(), await response.text()).toBe(201);
     return response.json();

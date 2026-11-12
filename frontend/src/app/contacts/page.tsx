@@ -1,7 +1,7 @@
 "use client";
 
 import { Container, Title, Text, Group, Stack, SimpleGrid, ActionIcon } from '@mantine/core';
-import { IconSchool, IconBrandInstagram, IconBrandFacebook, IconBrandYoutube, IconBrandWhatsapp } from '@tabler/icons-react';
+import { IconSchool, IconBrandInstagram, IconBrandYoutube } from '@tabler/icons-react';
 import { ContactInfo } from '../../components/contacts/ContactInfo';
 import { ContactMap } from '../../components/contacts/ContactMap';
 
@@ -53,32 +53,16 @@ export default function ContactsPage() {
                                 Мы в социальных сетях:
                             </Text>
                             <Group gap="lg">
-                                <ActionIcon 
-                                    component="a"
-                                    href="/" 
-                                    target="_blank"
-                                    variant="transparent" 
-                                    size="xl" 
-                                    className="text-green-500 hover:scale-110 transition-transform"
-                                >
-                                    <IconBrandWhatsapp size={35} />
-                                </ActionIcon>
+                                
+
+                                
 
                                 <ActionIcon 
                                     component="a"
-                                    href="/" 
+                                    href="https://www.instagram.com/inai.kg?igsh=aTkxbDI4bWRtM204"
                                     target="_blank"
-                                    variant="transparent" 
-                                    size="xl" 
-                                    className="text-blue-700 hover:scale-110 transition-transform"
-                                >
-                                    <IconBrandFacebook size={35} />
-                                </ActionIcon>
-
-                                <ActionIcon 
-                                    component="a"
-                                    href="https://www.instagram.com/inai.kg?igsh=aTkxbDI4bWRtM204" 
-                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="Instagram INAI"
                                     variant="transparent" 
                                     size="xl" 
                                     className="text-pink-600 hover:scale-110 transition-transform"
@@ -88,8 +72,10 @@ export default function ContactsPage() {
 
                                 <ActionIcon 
                                     component="a"
-                                    href="https://youtube.com/@kgfiproject3728?si=zWGQz5UaAXCes_cE" 
+                                    href="https://youtube.com/@kgfiproject3728?si=zWGQz5UaAXCes_cE"
                                     target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="YouTube INAI"
                                     variant="transparent" 
                                     size="xl" 
                                     className="text-red-600 hover:scale-110 transition-transform"

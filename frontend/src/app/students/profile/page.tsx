@@ -20,6 +20,7 @@ export default function ProfilePage() {
     const [resumeData, setResumeData] = useState<ResumeRecord | null>(null);
     const [resumeError, setResumeError] = useState("");
     const [loading, setLoading] = useState(true);
+    const [profileError, setProfileError] = useState("");
 
     useEffect(() => {
         // Browser JWT is HttpOnly; validate the session through the API.
@@ -27,27 +28,45 @@ export default function ProfilePage() {
     }, []);
 
     const loadProfileData = async () => {
+        setLoading(true);
+        setProfileError("");
         try {
-            const [profile, clubs, resume] = await Promise.all([
-                profileAPI.getProfile(),
+            // The student's own record is essential. Optional modules must not
+            // make the entire profile unusable when one service is offline.
+            const profile = await profileAPI.getProfile();
+            setProfileData(profile);
+            const [clubs, resume] = await Promise.allSettled([
                 clubsAPI.getMyClubs(),
                 resumeAPI.getMine(),
             ]);
-            setProfileData(profile);
-            setMyClubs(clubs);
-            setResumeData(resume);
-        } catch (error: any) {
+
+            if (clubs.status === "fulfilled") {
+                setMyClubs(clubs.value);
+                setClubError("");
+            } else {
+                setMyClubs([]);
+                setClubError("Не удалось загрузить клубы. Действия с клубами временно недоступны.");
+            }
+
+            if (resume.status === "fulfilled") {
+                setResumeData(resume.value);
+                setResumeError("");
+            } else {
+                setResumeData(null);
+                setResumeError("Не удалось загрузить резюме. Действия с резюме временно недоступны.");
+            }
+        } catch (error: unknown) {
             console.error("Failed to load profile:", error);
-            if (error.message && error.message.includes('Password update required')) {
-                window.location.assign('/change-password');
+            const message = error instanceof Error ? error.message : "";
+            if (message.includes("Password update required")) {
+                window.location.assign("/change-password");
                 return;
             }
-            // If unauthorized, clear token and redirect to login
-            if (error.message && (error.message.includes('Not authenticated') || error.message.includes('401') || error.message.includes('Unauthorized'))) {
-                window.location.href = '/login';
+            if (message.includes("Not authenticated") || message.includes("401") || message.includes("Unauthorized")) {
+                window.location.assign("/login");
                 return;
             }
-            setLoading(false);
+            setProfileError("Не удалось загрузить профиль. Проверьте соединение и попробуйте снова.");
         } finally {
             setLoading(false);
         }
@@ -97,11 +116,14 @@ export default function ProfilePage() {
     };
 
     if (loading) {
-        return <Container size="xl" py="xl">Loading...</Container>;
+        return <Container size="xl" py="xl" role="status">Загрузка профиля…</Container>;
     }
 
     if (!profileData) {
-        return <Container size="xl" py="xl">Failed to load profile data.</Container>;
+        return <Container size="xl" py="xl">
+            <p role="alert">{profileError || "Профиль недоступен."}</p>
+            <button type="button" className="mt-4 underline" onClick={() => void loadProfileData()}>Повторить загрузку</button>
+        </Container>;
     }
 
     // Формируем строку клубов для ProfileInfo
@@ -199,7 +221,13 @@ export default function ProfilePage() {
                         <Grid.Col span={12}>
                             {clubError && <p role="alert" style={{ color: "#A42B2B" }}>{clubError}</p>}
                             {resumeError && <p role="alert" style={{ color: "#A42B2B" }}>{resumeError}</p>}
+                            {(clubError || resumeError) && (
+                                <button type="button" className="text-sm underline text-[#141A51]"
+                                    onClick={() => void loadProfileData()}>Повторить загрузку данных</button>
+                            )}
                             <ProfileActions
+                                clubUnavailable={!!clubError}
+                                resumeUnavailable={!!resumeError}
                                 resumeStatus={resumeData && resumeData.status !== "withdrawn" ? resumeData.status : "none"}
                                 clubStatus={myClubs.some(c => c.status === "active") ? "member" : myClubs.some(c => c.status === "pending") ? "pending" : "none"}
                                 onAddResume={() => setActiveView("resume")}

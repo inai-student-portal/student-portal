@@ -12,10 +12,33 @@ test("admin program form creates, edits, publishes, and deletes real data", asyn
   await page.getByLabel("Slug (URL)").fill("qa-program-lifecycle");
   await page.getByLabel("Описание", { exact: true }).first().fill("An actual browser-created program");
   await page.getByPlaceholder("Название навыка").fill("Algorithms");
-  const [createdResponse] = await Promise.all([
-    page.waitForResponse(r => new URL(r.url()).pathname === "/api/admin/programs" && r.request().method() === "POST"),
-    page.getByRole("button", { name: "Сохранить", exact: true }).click(),
-  ]);
+  // Select has an initial UI value; explicitly choose one to assert the
+  // Mantine field is committed before submitting the browser form.
+  await page.getByRole("textbox", { name: "Категория" }).click();
+  await page.getByRole("option", { name: "Бакалавриат" }).click();
+
+  const invalidFields = await page.locator("form").evaluate(form =>
+    Array.from(form.querySelectorAll("input, textarea, select"))
+      .filter(input => !input.checkValidity())
+      .map(input => ({ label: input.getAttribute("aria-label") || input.getAttribute("name") || input.getAttribute("placeholder"),
+        validation: input.validationMessage }))
+  );
+  expect(invalidFields, "Browser-native validation must allow submit").toEqual([]);
+
+  const dialogs: string[] = [];
+  page.on("dialog", dialog => {
+    dialogs.push(dialog.message());
+    void dialog.accept();
+  });
+  let createdResponse;
+  try {
+    [createdResponse] = await Promise.all([
+      page.waitForResponse(r => new URL(r.url()).pathname === "/api/admin/programs" && r.request().method() === "POST", { timeout: 8000 }),
+      page.getByRole("button", { name: "Сохранить", exact: true }).click(),
+    ]);
+  } catch (error) {
+    throw new Error(`Program form did not send POST. Alerts: ${JSON.stringify(dialogs)}; ${String(error)}`);
+  }
   expect(createdResponse.status(), await createdResponse.text()).toBe(201);
   const created = await createdResponse.json();
   expect(created.skills).toContain("Algorithms");

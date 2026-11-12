@@ -27,7 +27,7 @@ function getLinks(t: (key: TranslationKey) => string) {
         ]
     },
     {
-        link: '/applicants',
+        link: '/applicants/programs',
         label: t('applicants'),
         hasDropdown: true,
         menuLocation: 'applicants',
@@ -40,14 +40,14 @@ function getLinks(t: (key: TranslationKey) => string) {
         ]
     },
     {
-        link: '/students',
+        link: '/students/clubs',
         label: t('students'),
         hasDropdown: true,
         isSpecialStudents: true,
         menuLocation: 'students',
     },
     {
-        link: '/alumni',
+        link: '/alumni/association',
         label: t('alumni'),
         hasDropdown: true,
         menuLocation: 'alumni',

@@ -106,7 +106,7 @@ export function Header() {
                     href="/students/profile"
                     style={{ fontWeight: 700, color: "#1A235E", marginBottom: "4px" }}
                 >
-                    Личный профиль
+                    {t('profile')}
                 </Menu.Item>
                 <Divider label={t('academicProcess')} labelPosition="left" my="xs" />
                 <Menu.Item component="a" href="/students/documents">{t('documents')}</Menu.Item>

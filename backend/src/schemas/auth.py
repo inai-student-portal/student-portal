@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional
 from datetime import datetime
 
@@ -25,6 +25,7 @@ class UserResponse(BaseModel):
     group: Optional[str] = None
     direction: Optional[str] = None
     is_active: bool
+    must_change_password: bool = False
     created_at: datetime
 
     class Config:
@@ -44,4 +45,11 @@ class UserCreate(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     old_password: str
-    new_password: str = Field(min_length=12, max_length=128)
+    new_password: str = Field(min_length=12, max_length=72)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password exceeds 72 UTF-8 bytes")
+        return value

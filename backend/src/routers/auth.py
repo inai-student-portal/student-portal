@@ -113,8 +113,14 @@ def change_password(
             detail="Incorrect old password"
         )
 
-    # Update password
+    # A reset credential must be replaced with a different password.
+    if verify_password(password_data.new_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="New password must differ")
+
+    # Update password, clear the temporary-credential restriction and revoke
+    # the temporary token; the user must reauthenticate.
     current_user.hashed_password = get_password_hash(password_data.new_password)
+    current_user.must_change_password = False
     current_user.auth_version += 1
     db.commit()
 

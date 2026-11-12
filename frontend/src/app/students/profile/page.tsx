@@ -38,6 +38,10 @@ export default function ProfilePage() {
             setResumeData(resume);
         } catch (error: any) {
             console.error("Failed to load profile:", error);
+            if (error.message && error.message.includes('Password update required')) {
+                window.location.assign('/change-password');
+                return;
+            }
             // If unauthorized, clear token and redirect to login
             if (error.message && (error.message.includes('Not authenticated') || error.message.includes('401') || error.message.includes('Unauthorized'))) {
                 window.location.href = '/login';

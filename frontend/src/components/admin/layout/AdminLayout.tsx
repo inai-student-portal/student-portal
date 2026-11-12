@@ -32,8 +32,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     useEffect(() => {
         let active = true;
         setRole(null);
-        void authAPI.getMe().then((user: { role: string }) => {
+        void authAPI.getMe().then((user: { role: string; must_change_password?: boolean }) => {
             if (!active) return;
+            if (user.must_change_password) {
+                window.location.assign('/change-password');
+                return;
+            }
             if (!(user.role in landing)) {
                 window.location.assign('/login');
                 return;

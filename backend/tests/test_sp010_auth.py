@@ -73,6 +73,91 @@ class AuthSessionTests(unittest.TestCase):
             "password": "much-stronger-example-password",
         }).status_code, 200)
 
+    def test_temporary_password_restricts_all_private_operations_until_rotation(self):
+        with self.Session.begin() as db:
+            db.get(User, 101).must_change_password = True
+        token = self.login()
+        me = self.client.get("/api/auth/me")
+        self.assertEqual(me.status_code, 200, me.text)
+        self.assertTrue(me.json()["must_change_password"])
+
+        blocked = self.client.get("/api/students/profile")
+        self.assertEqual(blocked.status_code, 403, blocked.text)
+        self.assertIn("Password update required", blocked.text)
+        unchanged = self.client.post("/api/auth/change-password", headers=self.origin, json={
+            "old_password": "strong-example-password",
+            "new_password": "strong-example-password",
+        })
+        self.assertEqual(unchanged.status_code, 400, unchanged.text)
+        with self.Session() as db:
+            self.assertTrue(db.get(User, 101).must_change_password)
+
+        changed = self.client.post("/api/auth/change-password", headers=self.origin, json={
+            "old_password": "strong-example-password",
+            "new_password": "new-example-password-for-safety",
+        })
+        self.assertEqual(changed.status_code, 200, changed.text)
+        self.assertEqual(self.client.get("/api/auth/me", headers={
+            "Authorization": f"Bearer {token}"
+        }).status_code, 401)
+        with self.Session() as db:
+            self.assertFalse(db.get(User, 101).must_change_password)
+        signed_in = self.client.post("/api/auth/login", headers=self.origin, json={
+            "email": "auth@example.org",
+            "password": "new-example-password-for-safety",
+        })
+        self.assertEqual(signed_in.status_code, 200, signed_in.text)
+        self.assertFalse(self.client.get("/api/auth/me").json()["must_change_password"])
+        self.assertEqual(self.client.get("/api/students/profile").status_code, 200)
+
+    def test_operator_reset_triggers_required_rotation_and_revokes_tokens(self):
+        from src.utils.auth import create_access_token
+        with self.Session.begin() as db:
+            db.add(User(
+                id=102, email="support@example.org", full_name="Support Admin",
+                role="admin", is_active=True, auth_version=0,
+                hashed_password=get_password_hash("support-current-secret-2026"),
+            ))
+        prior = create_access_token({"sub": "auth@example.org", "ver": 0})
+        actor = create_access_token({"sub": "support@example.org", "ver": 0})
+        reset = self.client.post("/api/admin/users/101/reset-password", headers={
+            "Authorization": f"Bearer {actor}"
+        }, json={
+            "operator_password": "support-current-secret-2026",
+            "new_password": "temporary-recovery-secret-2026",
+        })
+        self.assertEqual(reset.status_code, 200, reset.text)
+        with self.Session() as db:
+            recovered = db.get(User, 101)
+            self.assertTrue(recovered.must_change_password)
+            self.assertEqual(recovered.auth_version, 1)
+        self.assertEqual(self.client.get("/api/auth/me", headers={
+            "Authorization": f"Bearer {prior}"
+        }).status_code, 401)
+        logged_in = self.client.post("/api/auth/login", headers=self.origin, json={
+            "email": "auth@example.org", "password": "temporary-recovery-secret-2026",
+        })
+        self.assertEqual(logged_in.status_code, 200, logged_in.text)
+        self.assertTrue(self.client.get("/api/auth/me").json()["must_change_password"])
+        self.assertEqual(self.client.get("/api/students/profile").status_code, 403)
+        rotated = self.client.post("/api/auth/change-password", headers=self.origin, json={
+            "old_password": "temporary-recovery-secret-2026",
+            "new_password": "user-chosen-stronger-secret-2026",
+        })
+        self.assertEqual(rotated.status_code, 200, rotated.text)
+        with self.Session() as db:
+            self.assertFalse(db.get(User, 101).must_change_password)
+
+    def test_temporary_password_cannot_access_admin_routes(self):
+        with self.Session.begin() as db:
+            user = db.get(User, 101)
+            user.role = "admin"
+            user.must_change_password = True
+        self.login()
+        self.assertEqual(self.client.get("/api/admin/users").status_code, 403)
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
+        self.assertEqual(self.client.post("/api/auth/logout", headers=self.origin).status_code, 200)
+
     def test_cross_site_unsafe_cookie_request_is_blocked(self):
         self.login()
         response = self.client.post("/api/auth/logout", headers={"Origin": "https://untrusted.example"})

@@ -42,6 +42,11 @@ export default function LoginPage() {
             // Get user info to check role
             const userInfo = await authAPI.getMe();
 
+            if (userInfo.must_change_password) {
+                router.push("/change-password");
+                return;
+            }
+
             // Redirect based on role
             if (userInfo.role === "admin" || userInfo.role === "superadmin") {
                 router.push("/admin/dashboard");

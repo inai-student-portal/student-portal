@@ -29,6 +29,7 @@ def list_teachers(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=100),
     category: Optional[str] = None,
+    search: Optional[str] = Query(None, max_length=120),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
@@ -41,8 +42,12 @@ def list_teachers(
     if category:
         query = query.filter(Teacher.category == category)
 
-    # Order by custom order field, then by name
-    query = query.order_by(Teacher.order.asc(), Teacher.full_name.asc())
+    if search and search.strip():
+        term = search.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        query = query.filter(Teacher.full_name.ilike(f'%{term}%', escape='\\'))
+
+    # Stable order for reliable pagination.
+    query = query.order_by(Teacher.order.asc(), Teacher.full_name.asc(), Teacher.id.asc())
 
     # Pagination
     teachers = query.offset(skip).limit(limit).all()

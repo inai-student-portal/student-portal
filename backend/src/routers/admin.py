@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from sqlalchemy.orm import Session
+from datetime import datetime
 from typing import List
 from src.config.database import get_db
 from src.models.user import User
@@ -7,14 +8,16 @@ from src.models.club import Club
 from src.schemas.admin import (
     UserCreateAdmin,
     UserUpdateAdmin,
+    UserPasswordResetAdmin,
     UserListResponse,
     ClubCreateAdmin,
     ClubUpdateAdmin
 )
 from src.schemas.club import ClubResponse
-from src.utils.auth import get_password_hash
+from src.utils.auth import get_password_hash, verify_password
 from src.utils.dependencies import get_current_user
 from src.utils.permissions import PRIVILEGED_ROLES
+from src.utils.login_throttle import keys_for, enforce_login_limit, remember_failure
 from src.utils.audit import record_audit
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
@@ -199,6 +202,46 @@ def deactivate_user(
     db.commit()
 
     return {"message": "User deactivated successfully"}
+
+
+@router.post("/users/{user_id}/reset-password")
+def reset_user_password(
+    user_id: int,
+    data: UserPasswordResetAdmin,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Verified helpdesk recovery. Never return a plaintext password or disable MFA."""
+    if user_id == current_user.id:
+        raise HTTPException(status_code=403, detail="Use change-password for your own account")
+
+    target = db.query(User).filter(User.id == user_id).with_for_update().first()
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if not target.is_active:
+        raise HTTPException(status_code=409, detail="Account is deactivated")
+    if target.role in PRIVILEGED_ROLES and current_user.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Privileged account recovery requires superadmin")
+
+    client_key, account_key = keys_for(request, current_user.email)
+    now = datetime.utcnow()
+    enforce_login_limit(db, client_key, account_key, now)
+    if not verify_password(data.operator_password, current_user.hashed_password):
+        remember_failure(db, client_key, account_key, now)
+        raise HTTPException(status_code=403, detail="Invalid operator credentials")
+    if verify_password(data.new_password, target.hashed_password):
+        raise HTTPException(status_code=400, detail="New password must differ from old password")
+
+    target.hashed_password = get_password_hash(data.new_password)
+    target.must_change_password = True  # Force recipient to replace temporary secret.
+    target.auth_version += 1  # Immediately invalidate all previous JWTs and cookies.
+    # Deliberately preserve TOTP enrollment, encrypted seed and recovery codes.
+    record_audit(db, current_user, "password_reset_by_operator", "user", target.id)
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"message": "Password reset. Existing sessions revoked; MFA unchanged."}
 
 
 # ==================== CLUB MANAGEMENT ====================

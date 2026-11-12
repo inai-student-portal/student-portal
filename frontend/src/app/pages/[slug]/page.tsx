@@ -25,7 +25,9 @@ export default function PublicPageDisplay() {
             setPage(data);
         } catch (error: any) {
             console.error('Failed to load page:', error);
-            setError('Страница не найдена');
+            setPage(null);
+            setError(error instanceof Error && error.message.includes('HTTP 404')
+                ? 'Страница не найдена' : 'Не удалось загрузить страницу. Попробуйте позже.');
         } finally {
             setLoading(false);
         }
@@ -42,17 +44,18 @@ export default function PublicPageDisplay() {
     }
 
     if (error || !page) {
+        const missing = error === 'Страница не найдена' || !error;
         return (
             <main className="bg-white py-16 md:py-24 min-h-screen">
-                <Container size="lg" className="max-w-[1200px]">
-                    <div className="text-center py-20">
-                        <Title order={1} className="text-[32px] md:text-[42px] text-[#1A235E] mb-4">
-                            404
-                        </Title>
-                        <Text c="dimmed" size="lg">
-                            {error || 'Страница не найдена'}
-                        </Text>
-                    </div>
+                <Container size="lg" className="max-w-[1200px] text-center">
+                    <Title order={1} className="text-[32px] md:text-[42px] text-[#1A235E] mb-4">
+                        {missing ? '404' : 'Страница временно недоступна'}
+                    </Title>
+                    <Text role="alert" c="dimmed" size="lg">{error || 'Страница не найдена'}</Text>
+                    {!missing && (
+                        <button type="button" className="mt-6 underline text-[#1A235E]"
+                            onClick={() => void loadPage()}>Повторить загрузку</button>
+                    )}
                 </Container>
             </main>
         );

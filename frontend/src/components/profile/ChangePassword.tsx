@@ -4,6 +4,7 @@ import { PasswordInput, Button, SimpleGrid, Text, Stack, Group, Transition, Pape
 import { useState } from "react";
 import { IconCheck } from "@tabler/icons-react";
 import { authAPI } from "@/lib/api";
+import Link from "next/link";
 
 export const ChangePassword = () => {
     const [currentPassword, setCurrentPassword] = useState("");
@@ -108,7 +109,8 @@ export const ChangePassword = () => {
                         styles={inputStyles}
                         maxLength={128}
                     />
-                    <Text size="xs" style={{ color: '#141A51', fontWeight: 600, cursor: 'pointer' }}>
+                    <Text component={Link} href="/account-recovery" size="xs"
+                        style={{ color: '#141A51', fontWeight: 600 }}>
                         Забыли пароль?
                     </Text>
                 </Stack>

@@ -37,10 +37,20 @@ test("admin can publish, edit and unpublish a partner", async ({ page }) => {
   await page.goto("/admin/partners");
   const row = page.getByRole("row").filter({ hasText: "QA Example Partner" });
   await expect(row).toBeVisible();
-  const [deleted] = await Promise.all([
-    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/partners/${created.id}` && r.request().method() === "DELETE"),
-    row.getByTitle("Удалить").click(),
+  const [restored] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/partners/${created.id}` && r.request().method() === "PUT"),
+    row.getByTitle("Восстановить").click(),
   ]);
-  expect(deleted.status(), await deleted.text()).toBe(204);
-  await expect(row).toHaveCount(0);
+  expect(restored.status(), await restored.text()).toBe(200);
+  expect((await restored.json()).is_active).toBe(true);
+  expect(await available()).toBe(true);
+
+  page.once("dialog", dialog => dialog.accept());
+  const [archived] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/partners/${created.id}` && r.request().method() === "DELETE"),
+    row.getByTitle("В архив").click(),
+  ]);
+  expect(archived.status(), await archived.text()).toBe(204);
+  await expect(row).toContainText("Неактивен");
+  expect(await available()).toBe(false);
 });

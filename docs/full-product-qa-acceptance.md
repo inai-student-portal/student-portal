@@ -184,3 +184,19 @@ User ran the full QA command at `c8f7630`:
 - **The latest locator change has not been run yet**. Expected 91/91 is a target, not a verified result.
 
 This does not complete all full-product UAT or visual/institutional acceptance.
+
+
+## Seventh real Mac QA run — verified all green (November 12, 2026)
+
+The user ran `sh scripts/run-local-e2e.sh` at `7e69d6f` and supplied the full terminal log:
+
+| Suite | Verified outcome |
+|---|---|
+| Python pytest | **102 passed, 3 skipped, 21 warnings**, exit **0** |
+| Chromium / Playwright | **91 passed / 91 run**, exit **0** |
+| Isolated Docker QA wrapper | `Backend pytest exit: 0`, `Browser E2E exit: 0`, `Both suites reported success.` |
+| Cached Playwright image | Used matching `package-lock.json` to avoid remote registry lookup successfully |
+
+This run verifies the completed SP016 administrative CRUD test pack: programs create/edit/publish/archive/restore; partners; teachers archive/restore; documents upload/publish/archive/restore; private/public settings. It also covers the earlier admin, student, authentication, moderation, responsive and public CMS tests as defined in the suite.
+
+**Remaining acceptance work:** account deactivate/reactivation policies, session and password reset edge cases, moderation rejection/retries, additional negative and concurrency cases, translation completeness, manual visual review, official INAI content and operational launch criteria. All-green automation is a milestone, **not** production sign-off. The change branch remains in draft PR #82.

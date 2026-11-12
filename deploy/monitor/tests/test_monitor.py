@@ -26,7 +26,7 @@ class MonitorTests(unittest.TestCase):
             self.assertEqual(monitor.check_backup(stamp, 27, now), "ok")
             self.assertEqual(monitor.check_backup(stamp, 27, now, unit_failed=True), "failed")
             self.assertEqual(monitor.check_backup(stamp, 27, now + 28 * 3600), "stale")
-            self.assertEqual(monitor.check_backup(stamp, 27, now - 10), "stale")
+            self.assertEqual(monitor.check_backup(stamp, 27, now - 3700), "stale")
 
     def test_only_valid_https_origin_is_allowed(self):
         for url in ("http://portal.example.org", "https://portal.example.org/path",

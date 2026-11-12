@@ -11,6 +11,7 @@ from src.utils.audit import record_audit
 from src.models.document import Document
 from src.schemas.document import DocumentCreate, DocumentUpdate, DocumentResponse
 from src.utils.dependencies import require_admin, get_current_user
+from src.utils.permissions import has_permission
 from src.routers.upload import UPLOAD_DIR
 from datetime import datetime
 
@@ -48,7 +49,7 @@ def download_document_file(
             user = get_current_user(request=request, credentials=credentials, db=db)
         except HTTPException:
             raise HTTPException(status_code=404, detail="File not found") from None
-        if user.role != "admin":
+        if not has_permission(user.role, "documents:manage"):
             raise HTTPException(status_code=404, detail="File not found")
 
     root = (UPLOAD_DIR / "documents").resolve()

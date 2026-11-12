@@ -54,6 +54,8 @@ class SecureMediaTests(unittest.TestCase):
                      hashed_password="test-only", role="admin", is_active=True, auth_version=0),
                 User(id=2, email="student.media@example.org", full_name="Student",
                      hashed_password="test-only", role="student", is_active=True, auth_version=0),
+                User(id=3, email="superadmin.media@example.org", full_name="Super Admin",
+                     hashed_password="test-only", role="superadmin", is_active=True, auth_version=0),
             ])
 
         def override_db():
@@ -66,7 +68,11 @@ class SecureMediaTests(unittest.TestCase):
         self.addCleanup(self.engine.dispose)
 
     def _header(self, who):
-        email = "admin.media@example.org" if who == "admin" else "student.media@example.org"
+        email = {
+            "admin": "admin.media@example.org",
+            "student": "student.media@example.org",
+            "superadmin": "superadmin.media@example.org",
+        }[who]
         token = create_access_token({"sub": email, "ver": 0})
         return {"Authorization": "Bearer " + token}
 
@@ -141,6 +147,9 @@ class SecureMediaTests(unittest.TestCase):
         allowed = self.client.get(url, headers=self._header("admin"))
         self.assertEqual(allowed.status_code, 200, allowed.text)
         self.assertEqual(allowed.content, PDF)
+        privileged = self.client.get(url, headers=self._header("superadmin"))
+        self.assertEqual(privileged.status_code, 200, privileged.text)
+        self.assertEqual(privileged.content, PDF)
         self.assertEqual(allowed.headers["x-content-type-options"], "nosniff")
         self.assertEqual(self.client.get("/uploads/documents/not-in-db.pdf").status_code, 404)
         self.assertEqual(

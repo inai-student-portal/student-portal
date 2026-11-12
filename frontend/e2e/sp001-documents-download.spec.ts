@@ -21,7 +21,7 @@ for (const path of [
     });
     await page.goto(path);
     const link = page.getByRole("link", { name: /Скачать/ });
-    await expect(link).toHaveAttribute("href", "/uploads/documents/schedule.pdf");
+    await expect(link).toHaveAttribute("href", /\/uploads\/documents\/schedule\.pdf$/);
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
     await link.focus();

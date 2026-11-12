@@ -1,11 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-test("header does not advertise unimplemented languages", async ({ page }) => {
+test("public language picker offers exactly the four requested languages", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.locator('header [aria-label="Язык интерфейса: русский"]')).toHaveText("Русский");
-  // The former RU dropdown had KG/EN/DE buttons with no navigation or translations.
-  await expect(page.getByRole("button", { name: "РУ", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "KG", exact: true })).toHaveCount(0);
+  const picker = page.locator('header select').first();
+  await expect(picker).toBeVisible();
+  await expect(picker.locator('option')).toHaveCount(4);
+  await expect(picker.locator('option')).toHaveText(["Русский", "English", "Кыргызча", "Deutsch"]);
+  await picker.selectOption("de");
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.getByRole('heading', { name: 'INAI: Wir gestalten den Code der Zukunft' }))
+    .toBeVisible();
 });
 
 test("footer includes functional contacts, no deceptive social homepage links", async ({ page }) => {

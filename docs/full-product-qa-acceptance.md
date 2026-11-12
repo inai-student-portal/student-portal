@@ -200,3 +200,16 @@ The user ran `sh scripts/run-local-e2e.sh` at `7e69d6f` and supplied the full te
 This run verifies the completed SP016 administrative CRUD test pack: programs create/edit/publish/archive/restore; partners; teachers archive/restore; documents upload/publish/archive/restore; private/public settings. It also covers the earlier admin, student, authentication, moderation, responsive and public CMS tests as defined in the suite.
 
 **Remaining acceptance work:** account deactivate/reactivation policies, session and password reset edge cases, moderation rejection/retries, additional negative and concurrency cases, translation completeness, manual visual review, official INAI content and operational launch criteria. All-green automation is a milestone, **not** production sign-off. The change branch remains in draft PR #82.
+
+
+## SP017 follow-up — added after the all-green run (not yet executed)
+
+Code review identified a functional gap: an admin could deactivate a student account from `/admin/users`, and the backend could reactivate it via `PUT /api/admin/users/{id}`, but the user list did **not expose a reactivation control**. Inactive accounts were effectively stranded in the operator UI.
+
+New changes in PR #82:
+- Inactive user rows now have an explicit **Восстановить** action. It uses existing authorized `PUT` API (no new unauthenticated capability). Reactivation retains account details and explicitly warns that previously revoked sessions stay invalid; accounts disabled for compromise should have their password reset.
+- Deactivation confirmation now explains session invalidation; errors returned by the server are shown.
+- New backend regression `test_admin_reactivation_does_not_revive_old_session_tokens` checks that a token used before suspension is **still invalid after restoration**, the account's `auth_version` advances, user/student cannot grant themselves admin permissions, and the account change is audited.
+- New Playwright `sp017-admin-user-reactivation.spec.ts` creates a disposable student in the isolated QA stack, suspends and restores via the user list, and checks the persisted group and statuses.
+
+**Verification:** these changes have **not** been run since the verified 102 pytest + 91 Playwright pass at `7e69d6f`. The new baseline is expected to contain 103 runnable backend tests and 92 browser tests (3 backend skipped), but is **not yet confirmed**. Keep PR draft and re-run local QA before marking SP017 accepted.

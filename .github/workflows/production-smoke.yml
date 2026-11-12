@@ -6,6 +6,11 @@ on:
   push:
     branches: [develop]
 
+# Keep one run per PR/workflow; superseded commits must not burn hosted minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

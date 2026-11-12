@@ -7,7 +7,7 @@ import { ScholarshipContent } from '../../../components/students/ScholarshipCont
 
 export default function DaadScholarshipsPage() {
     return (
-        <main className="bg-white py-16 md:py-24 min-h-screen">
+        <section className="bg-white py-16 md:py-24 min-h-screen">
             <Container size="lg" className="max-w-[1200px]">
 
                 {/* Хлебные крошки */}
@@ -35,6 +35,6 @@ export default function DaadScholarshipsPage() {
                     </div>
                 </div>
             </Container>
-        </main>
+        </section>
     );
 }

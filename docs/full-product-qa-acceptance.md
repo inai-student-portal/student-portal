@@ -126,3 +126,16 @@ The user reran `sh scripts/run-local-e2e.sh` at commit `e2fc90f` and supplied fu
 **Reporter correction:** raw traces/screenshots now in `test-results/artifacts`, separate from HTML report `test-results/html`; both still persisted under the single `.e2e-results` host bind mount.
 
 **Current state:** these two corrections have been committed after the second run; neither was retested yet. A browser suite with all green must still be followed by manual design review, visual screenshot inspection, accessibility, complete localization of internal content, and action-level admin/student UAT. Browser route smoke passing does not prove every possible CRUD path.
+
+## Third real Mac run — verified green, November 12, 2026
+
+Revision: `2ceb896`. The user ran `sh scripts/run-local-e2e.sh` on the Mac and shared the complete log:
+
+| Check | Result |
+|---|---|
+| Backend pytest | **101 passed, 3 skipped, 21 warnings**, exit 0 |
+| Chromium / Playwright E2E | **86 passed**, exit 0 |
+| Next.js production-mode build | Successful in Docker |
+| QA wrapper | `Both suites reported success.` |
+
+Tests covered a set of admin, student, public, CMS publishing, security, responsive and language-switching scenarios. This **does not** satisfy the entire functional/design acceptance matrix automatically. Remaining uncompleted items include comprehensive action-level tests across every admin form and student workflow, browser/device visual acceptance, site-wide multilingual CMS content and approved INAI branding. PR #82 remains draft. Issue #83 remains open.

@@ -93,7 +93,7 @@ export default function PartnersListPage() {
                   </td>
                 </tr>
               ) : error ? (
-                <tr><td colSpan={5} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
+                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
               ) : filteredPartners.length > 0 ? (
                 filteredPartners.map((partner) => (
                   <tr key={partner.id} className="hover:bg-gray-50/60 transition-colors">

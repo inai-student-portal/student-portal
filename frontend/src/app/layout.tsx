@@ -25,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
     const locale = await requestLocale();
+    const isDemo = process.env.PORTAL_DEMO === '1';
     return (
         <html lang={locale ?? 'ru'} suppressHydrationWarning>
             <head>
@@ -33,7 +34,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <body className="font-montserrat antialiased m-0 bg-white" suppressHydrationWarning>
                 <MantineProvider forceColorScheme="light">
                     <LocaleProvider initialLocale={locale}>
-                        <ConditionalLayout>{children}</ConditionalLayout>
+                        <ConditionalLayout isDemo={isDemo}>{children}</ConditionalLayout>
                     </LocaleProvider>
                 </MantineProvider>
             </body>

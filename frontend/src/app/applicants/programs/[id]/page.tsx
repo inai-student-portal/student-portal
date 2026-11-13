@@ -7,6 +7,7 @@ import { IconSchool, IconSchool as IconCap, IconSettings, IconCertificate, IconF
 import Image from 'next/image';
 import { notFound, useParams } from 'next/navigation';
 import { programsAPI, getImageUrl } from '@/lib/api';
+import { inaiSources } from '@/data/inaiSources';
 
 const getFeatureIcon = (iconName: string) => {
   switch (iconName) {
@@ -128,6 +129,13 @@ export default function ProgramDetailsPage() {
             {msg("Задать вопрос")}
           </Button>
         </Group>
+
+        {(program.category === 'bachelor' || program.category === 'master') && (
+          <Text ta="center" size="sm" mb="lg">
+            <a className="underline text-[#1A235E]" href={inaiSources.programs[program.category as 'bachelor' | 'master']}
+              target="_blank" rel="noopener noreferrer">{msg('Программы на сайте INAI')}</a>
+          </Text>
+        )}
 
         {/* Вводный текст */}
         {introText && (

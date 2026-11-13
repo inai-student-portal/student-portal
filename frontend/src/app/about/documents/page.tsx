@@ -7,6 +7,7 @@ import { IconSchool } from '@tabler/icons-react';
 
 import { monKrDocuments, kgipiDocuments } from '../../../data/normativeDocsData';
 import { MonKrTab } from '../../../components/documents/MonKrTab';
+import { inaiSources } from '@/data/inaiSources';
 
 const menuTabs = [
   'НПА МОН КР',
@@ -81,6 +82,12 @@ export default function NormativeDocumentsPage() {
           </Grid.Col>
 
         </Grid>
+
+        <Text size="sm" mt="lg">
+          <a className="underline text-[#1A235E]" href={inaiSources.normative} target="_blank" rel="noopener noreferrer">
+            {msg('Все нормативные документы на сайте INAI')}
+          </a>
+        </Text>
       </Container>
     </div>
   );

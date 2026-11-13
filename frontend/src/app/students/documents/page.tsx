@@ -171,7 +171,7 @@ export default function DocumentsPage() {
                   size="sm"
                   leftSection={<IconDownload size={16} />}
                 >
-                  {msg("Скачать")}
+                  {doc.file_path?.startsWith('https://inai.kg/') ? msg('Открыть PDF на сайте INAI') : msg("Скачать")}
                 </Button>
               </Box>
             ))}

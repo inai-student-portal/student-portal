@@ -4,7 +4,7 @@ from src.utils.cms_slugs import canonical_slug
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from src.config.database import get_db
 from src.models.user import User
 from src.models.event import Event
@@ -231,6 +231,7 @@ def list_public_events(
     skip: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=50),
     category: Optional[str] = None,
+    upcoming: bool = False,
     db: Session = Depends(get_db)
 ):
     """
@@ -245,8 +246,12 @@ def list_public_events(
     if category and category != "Все категории":
         query = query.filter(Event.category == category)
 
-    # Order by featured first, then by event date
-    query = query.order_by(Event.is_featured.desc(), Event.event_date.desc())
+    if upcoming:
+        # The calendar describes events in Bishkek, independent of the host time zone.
+        today = datetime.now(timezone(timedelta(hours=6))).date()
+        query = query.filter(Event.event_date >= today).order_by(Event.event_date, Event.event_time, Event.id)
+    else:
+        query = query.order_by(Event.is_featured.desc(), Event.event_date.desc(), Event.id.desc())
 
     # Pagination
     events_list = query.offset(skip).limit(limit).all()

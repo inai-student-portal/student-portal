@@ -1,0 +1,491 @@
+{
+  "checked_on": "2026-11-14",
+  "programs": [
+    {
+      "slug": "software-engineering",
+      "title": "Программные технологии",
+      "category": "bachelor",
+      "description": "Разработка серверной части приложений, работа с базами данных и интеграция внешних сервисов.",
+      "intro_text": "На профиле изучают Java, Python, C, C++ и SQL, знакомятся с мобильной разработкой и применяют эти инструменты в командных проектах.",
+      "skills": [
+        "Backend-разработка",
+        "Базы данных и SQL",
+        "Интеграция сервисов",
+        "Командная разработка"
+      ],
+      "source_url": "https://inai.kg/application/bachelor"
+    },
+    {
+      "slug": "web-informatics",
+      "title": "Веб-информатика",
+      "category": "bachelor",
+      "description": "Разработка адаптивных сайтов и интерфейсов веб-приложений.",
+      "intro_text": "Профиль сочетает проектирование интерфейсов с практикой HTML, CSS и JavaScript. В учебных проектах студенты применяют и базовые навыки программирования на Python и Java.",
+      "skills": [
+        "HTML и CSS",
+        "JavaScript",
+        "Адаптивные интерфейсы",
+        "Командная разработка"
+      ],
+      "source_url": "https://inai.kg/application/bachelor"
+    },
+    {
+      "slug": "data-analysis",
+      "title": "Прикладной анализ данных",
+      "category": "bachelor",
+      "description": "Математика, программирование и машинное обучение для работы с данными.",
+      "intro_text": "Студенты изучают методы обработки больших массивов данных и применяют модели машинного обучения к задачам бизнеса, медицины и финансов.",
+      "skills": [
+        "Анализ данных",
+        "Машинное обучение",
+        "Работа с большими данными",
+        "Разработка аналитических систем"
+      ],
+      "source_url": "https://inai.kg/application/bachelor"
+    },
+    {
+      "slug": "financial-engineering",
+      "title": "Финансовый инжиниринг",
+      "category": "bachelor",
+      "description": "Финансы, анализ данных и разработка цифровых решений для финтеха.",
+      "intro_text": "Программа объединяет экономику и IT. Студенты учатся моделировать бизнес-сценарии, анализировать финансовые данные и проектировать цифровые продукты.",
+      "skills": [
+        "Финансовая аналитика",
+        "Моделирование сценариев",
+        "Финансовые инструменты",
+        "Проектирование финтех-продуктов"
+      ],
+      "source_url": "https://inai.kg/application/bachelor"
+    },
+    {
+      "slug": "systems-engineering",
+      "title": "Инженерия системного программирования проектов",
+      "category": "master",
+      "description": "Проектирование и сопровождение сложных программных систем.",
+      "intro_text": "Программа ориентирована на инженерную и исследовательскую работу с информационными системами предприятий, от проектирования до эксплуатации.",
+      "skills": [
+        "Проектирование программных систем",
+        "Документирование и сопровождение",
+        "Управление разработкой",
+        "Прикладные исследования"
+      ],
+      "source_url": "https://inai.kg/application/master"
+    },
+    {
+      "slug": "it-entrepreneurship",
+      "title": "Предпринимательство в сфере информационных технологий",
+      "category": "master",
+      "description": "Разработка бизнес-идей и управление технологическими проектами.",
+      "intro_text": "Магистранты работают над собственными бизнес-проектами. Выпускную работу можно подготовить в формате исследования или стартапа.",
+      "skills": [
+        "Оценка бизнес-идей",
+        "Разработка технологических продуктов",
+        "Управление IT-проектами",
+        "Исследовательская работа"
+      ],
+      "source_url": "https://inai.kg/application/master"
+    },
+    {
+      "slug": "digital-transformation",
+      "title": "Управление цифровой трансформацией",
+      "category": "master",
+      "description": "Управление цифровыми продуктами, платформами и изменениями в организациях.",
+      "intro_text": "Студенты учатся планировать цифровизацию организаций и применять инструменты искусственного интеллекта, интернета вещей и других технологий в проектах трансформации.",
+      "skills": [
+        "Управление цифровыми платформами",
+        "Развитие цифровых продуктов",
+        "Проекты цифровизации",
+        "Цифровая грамотность"
+      ],
+      "source_url": "https://inai.kg/application/master"
+    },
+    {
+      "slug": "cs-management",
+      "title": "Компьютерные науки и менеджмент",
+      "category": "master",
+      "description": "Магистерский профиль двойного диплома на стыке информатики и управления.",
+      "intro_text": "Программа объединяет разработку ПО, бизнес-информатику и менеджмент. Для двойного диплома INAI предусматривает обучение в WHZ и ещё одном партнёрском вузе. Условия и требования к английскому приведены в официальном каталоге.",
+      "skills": [
+        "Проектирование ПО",
+        "Бизнес-информатика",
+        "Управление проектами",
+        "Межкультурная коммуникация"
+      ],
+      "source_url": "https://inai.kg/application/master"
+    }
+  ],
+  "news": [
+    {
+      "slug": "german-language-days-2026",
+      "title": "Студенты INAI на «Днях немецкого языка – 2026»",
+      "category": "События",
+      "excerpt": "Студенты института приняли участие в культурной программе в Бишкеке.",
+      "paragraphs": [
+        "Программа включала кинопоказ, музыкальные выступления и квиз. Для студентов INAI это была возможность попрактиковаться в разговорном немецком за пределами аудитории."
+      ],
+      "source_url": "https://inai.kg/post/studenty-inai-kg-prinyali-aktivnoe-uchastie-v-meropriyatii-dni-nemeckogo-yazyka-2026",
+      "cover": "language.webp",
+      "cover_source": "https://inai.kg/uploads/posts/481/image_1794566259.jpg",
+      "publish_date": "2026-11-13"
+    },
+    {
+      "slug": "inai-interuniversity-hackathon-2026-announcement",
+      "title": "INAI анонсировал межуниверситетский хакатон",
+      "category": "События",
+      "excerpt": "20 ноября 2026 года команды студентов представят IT-проекты на очном хакатоне.",
+      "paragraphs": [
+        "На разработку решения и подготовку презентации отводится 24 часа. К участию приглашаются студенты третьих и четвёртых курсов. В команде три человека, каждому нужен свой ноутбук.",
+        "Участие бесплатное. Актуальные условия и регистрация опубликованы в оригинальном анонсе."
+      ],
+      "source_url": "https://inai.kg/post/mezhuniversitetskiy-hakaton-inai-2026",
+      "cover": "hackathon.webp",
+      "cover_source": "https://inai.kg/uploads/posts/480/image_1794285989.jpg",
+      "publish_date": "2026-11-10"
+    },
+    {
+      "slug": "central-asia-education-forum-2026",
+      "title": "Делегация INAI на образовательном форуме в Ташкенте",
+      "category": "Конференции",
+      "excerpt": "28 октября представители INAI участвовали в региональном форуме о будущем высшего образования.",
+      "paragraphs": [
+        "На форуме собрались представители вузов и образовательных ведомств Центральной Азии. Ректор INAI выступила с докладом о том, как искусственный интеллект меняет высшее образование."
+      ],
+      "source_url": "https://inai.kg/post/delegaciya-nashego-universiteta-prinyala-uchastie-v-mezhdunarodnom-obrazovatelnom-forume-v-tashkente",
+      "cover": "forum.webp",
+      "cover_source": "https://inai.kg/uploads/posts/477/image_1793680018.jpg",
+      "publish_date": "2026-11-03"
+    },
+    {
+      "slug": "it-career-workshop-2026",
+      "title": "Выпускник INAI провёл мастер-класс о первой работе в IT",
+      "category": "События",
+      "excerpt": "Студенты четвёртого курса обсудили поиск первой работы и подготовку к собеседованиям.",
+      "paragraphs": [
+        "На встрече со студентами выпускник INAI Диёрбек Умурзаков поделился опытом выхода на рынок труда и советами по развитию профессионального профиля."
+      ],
+      "source_url": "https://inai.kg/post/sekrety-uspeshnogo-trudoustroystva-v-it-vypusknik-inai-dierbek-umurzakov-provel-master-klass-dlya-studentov-4-kursa",
+      "cover": "career.webp",
+      "cover_source": "https://inai.kg/uploads/posts/473/image_1792470082.jpg",
+      "publish_date": "2026-10-20"
+    },
+    {
+      "slug": "graduation-2026",
+      "title": "Выпуск 2026 в INAI",
+      "category": "События",
+      "excerpt": "Институт провёл церемонию вручения дипломов бакалаврам и магистрам.",
+      "paragraphs": [
+        "На церемонии отметили завершение обучения выпускников. INAI опубликовал репортаж и фотографии мероприятия."
+      ],
+      "source_url": "https://inai.kg/post/torzhestvennaya-ceremoniya-vrucheniya-diplomov-kgipi-vypusk-2026",
+      "cover": "graduation.webp",
+      "cover_source": "https://inai.kg/uploads/posts/470/image_1789980690.jpg",
+      "publish_date": "2026-09-21"
+    }
+  ],
+  "events": [
+    {
+      "slug": "inai-interuniversity-hackathon-2026",
+      "title": "Межуниверситетский хакатон INAI 2026",
+      "category": "Хакатоны",
+      "event_date": "2026-11-20",
+      "excerpt": "Очный 24-часовой хакатон для студентов 3–4 курсов.",
+      "paragraphs": [
+        "Студенты работают командами по три человека и представляют жюри разработанный IT-проект. Участие бесплатное. Время начала и порядок регистрации уточняйте в официальном анонсе."
+      ],
+      "source_url": "https://inai.kg/post/mezhuniversitetskiy-hakaton-inai-2026",
+      "cover": "hackathon.webp",
+      "cover_source": "https://inai.kg/uploads/posts/480/image_1794285989.jpg",
+      "organizer": "INAI.KG"
+    },
+    {
+      "slug": "inai-open-day-2026-11-20",
+      "title": "День открытых дверей INAI — 20 ноября",
+      "category": "Дни открытых дверей",
+      "event_date": "2026-11-20",
+      "excerpt": "Встреча для абитуриентов бакалавриата и их родителей.",
+      "paragraphs": [
+        "Представители INAI расскажут об институте и ответят на вопросы абитуриентов и родителей. Проверьте расписание на официальной странице перед посещением."
+      ],
+      "source_url": "https://inai.kg/application/bachelor_for_graduates#p7",
+      "cover": null,
+      "cover_source": null,
+      "event_time": "14:00",
+      "location": "Инновационный центр, Бишкек, проспект Эркиндик, 58а",
+      "organizer": "INAI.KG"
+    },
+    {
+      "slug": "inai-open-day-2026-12-18",
+      "title": "День открытых дверей INAI — 18 декабря",
+      "category": "Дни открытых дверей",
+      "event_date": "2026-12-18",
+      "excerpt": "Встреча для абитуриентов бакалавриата и их родителей.",
+      "paragraphs": [
+        "Представители INAI расскажут об институте и ответят на вопросы абитуриентов и родителей. Проверьте расписание на официальной странице перед посещением."
+      ],
+      "source_url": "https://inai.kg/application/bachelor_for_graduates#p7",
+      "cover": null,
+      "cover_source": null,
+      "event_time": "14:00",
+      "location": "Инновационный центр, Бишкек, проспект Эркиндик, 58а",
+      "organizer": "INAI.KG"
+    },
+    {
+      "slug": "inai-open-day-2027-03-05",
+      "title": "День открытых дверей INAI — 5 марта",
+      "category": "Дни открытых дверей",
+      "event_date": "2027-03-05",
+      "excerpt": "Встреча для абитуриентов бакалавриата и их родителей.",
+      "paragraphs": [
+        "Представители INAI расскажут об институте и ответят на вопросы абитуриентов и родителей. Проверьте расписание на официальной странице перед посещением."
+      ],
+      "source_url": "https://inai.kg/application/bachelor_for_graduates#p7",
+      "cover": null,
+      "cover_source": null,
+      "event_time": "14:00",
+      "location": "Инновационный центр, Бишкек, проспект Эркиндик, 58а",
+      "organizer": "INAI.KG"
+    },
+    {
+      "slug": "inai-open-day-2027-04-23",
+      "title": "День открытых дверей INAI — 23 апреля",
+      "category": "Дни открытых дверей",
+      "event_date": "2027-04-23",
+      "excerpt": "Встреча для абитуриентов бакалавриата и их родителей.",
+      "paragraphs": [
+        "Представители INAI расскажут об институте и ответят на вопросы абитуриентов и родителей. Проверьте расписание на официальной странице перед посещением."
+      ],
+      "source_url": "https://inai.kg/application/bachelor_for_graduates#p7",
+      "cover": null,
+      "cover_source": null,
+      "event_time": "14:00",
+      "location": "Инновационный центр, Бишкек, проспект Эркиндик, 58а",
+      "organizer": "INAI.KG"
+    },
+    {
+      "slug": "fin-future-school-hackathon-2026",
+      "title": "Школьный хакатон FIN-FUTURE 2026",
+      "category": "Хакатоны",
+      "event_date": "2026-04-10",
+      "excerpt": "Архив. Онлайн-соревнование для старшеклассников и студентов колледжей.",
+      "paragraphs": [
+        "Основная часть хакатона проходила с 10 по 12 апреля 2026 года. Участникам предложили разработать идею или прототип финансового помощника с использованием ИИ."
+      ],
+      "source_url": "https://inai.kg/event/shkolnyy-hakaton-fin-future-2026-iskusstvennyy-intellekt-v-finansah",
+      "cover": "fin.webp",
+      "cover_source": "https://inai.kg/uploads/events/127/image_1774250060.jpg",
+      "location": "Онлайн",
+      "organizer": "INAI.KG"
+    }
+  ],
+  "documents": [
+    {
+      "title": "Устав КГИПИ",
+      "description": "Устав из раздела нормативных документов INAI.",
+      "file_path": "https://inai.kg/uploads/filemanager/%D0%A3%D1%81%D1%82%D0%B0%D0%B2.pdf",
+      "file_name": "inai-charter.pdf",
+      "category": "regulations",
+      "version": null
+    },
+    {
+      "title": "Лицензия КГИПИ",
+      "description": "Оригинал лицензии, опубликованный институтом.",
+      "file_path": "https://inai.kg/uploads/filemanager/file%20(3).pdf",
+      "file_name": "inai-license.pdf",
+      "category": "regulations",
+      "version": null
+    },
+    {
+      "title": "Сертификат аккредитации бакалавриата",
+      "description": "Документ из официального раздела аккредитации INAI.",
+      "file_path": "https://inai.kg/uploads/filemanager/%D0%B0%D0%BA%D0%BA%D1%80%D0%B5%D0%B4%D0%B8%D1%82%D0%B0%D1%86%D0%B8%D0%B8%20%D0%91%D0%B0%D0%BA%D0%BB%D0%B0%D0%B2%D1%80%D0%B0%202024.pdf",
+      "file_name": "inai-bachelor-accreditation-2024.pdf",
+      "category": "regulations",
+      "version": "2024"
+    },
+    {
+      "title": "Сертификат аккредитации магистратуры",
+      "description": "Документ из официального раздела аккредитации INAI.",
+      "file_path": "https://inai.kg/uploads/filemanager/_2025.pdf",
+      "file_name": "inai-master-accreditation-2025.pdf",
+      "category": "regulations",
+      "version": "2025"
+    },
+    {
+      "title": "Сертификат ASIIN",
+      "description": "Документ о международной аккредитации магистерской программы «Компьютерные науки и менеджмент».",
+      "file_path": "https://inai.kg/uploads/filemanager/ASIIN%20Certificate%20%20WHZ%20et%20al.%20Ma%20MCS%202024-01-16.pdf",
+      "file_name": "inai-asiin-mcs-certificate.pdf",
+      "category": "regulations",
+      "version": null
+    },
+    {
+      "title": "Правила приёма КГИПИ на 2026/27",
+      "description": "Официальный документ для указанного учебного года.",
+      "file_path": "https://inai.kg/uploads/filemanager/%D0%9F%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0%20%D0%BF%D1%80%D0%B8%D0%B5%D0%BC%D0%B0%202026-2027.pdf",
+      "file_name": "inai-admission-rules-2026-27.pdf",
+      "category": "regulations",
+      "version": "2026/27"
+    },
+    {
+      "title": "Прейскурант КГИПИ на 2026/27",
+      "description": "Тарифы для граждан КР, граждан стран СНГ и абитуриентов из других стран.",
+      "file_path": "https://inai.kg/uploads/filemanager/%D0%9F%D1%80%D0%B5%D0%B9%D1%81%D0%BA%D1%83%D1%80%D0%B0%D0%BD%D1%82%202026%D0%B3.-2027%D0%B3..pdf",
+      "file_name": "inai-tuition-2026-27.pdf",
+      "category": "regulations",
+      "version": "2026/27"
+    },
+    {
+      "title": "Порядок оформления курсовых проектов",
+      "description": "Требования к оформлению, опубликованные INAI.",
+      "file_path": "https://inai.kg/uploads/filemanager/%D0%BA%D0%B3%D0%B8%D0%BF%D0%B8/%D0%BF%D0%BE%D1%80%D1%8F%D0%B4%D0%BE%D0%BA%20%D0%BE%D1%84%D0%BE%D1%80%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F%20%D0%BA%D1%83%D1%80%D1%81%D0%B2%D1%8B%D1%85%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA.pdf",
+      "file_name": "inai-course-project-guidelines.pdf",
+      "category": "guidelines",
+      "version": null
+    }
+  ],
+  "clubs": [
+    {
+      "slug": "culture",
+      "name": "Культурно-массовое направление",
+      "description": "Студенты организуют праздники и творческие встречи, участвуют в конкурсах и фестивалях.",
+      "activities": [
+        "Внутривузовские мероприятия",
+        "Творческие конкурсы и фестивали"
+      ]
+    },
+    {
+      "slug": "pr",
+      "name": "СМИ и PR студенческого сената",
+      "description": "Команда освещает жизнь института и помогает готовить материалы для его сайта и социальных сетей.",
+      "activities": [
+        "Фото- и видеоматериалы",
+        "Новости и анонсы для студентов"
+      ]
+    },
+    {
+      "slug": "sport",
+      "name": "Спортивное и интеллектуальное направление",
+      "description": "Студенты проводят тренировки и соревнования, помогают организовывать интеллектуальные мероприятия и хакатоны.",
+      "activities": [
+        "Спортивные тренировки",
+        "Интеллектуальные соревнования"
+      ]
+    },
+    {
+      "slug": "social",
+      "name": "Общественное и социальное направление",
+      "description": "Команда участвует в волонтёрских проектах, благотворительных мероприятиях и поддержке первокурсников.",
+      "activities": [
+        "Волонтёрские проекты",
+        "Поддержка первокурсников"
+      ]
+    }
+  ],
+  "clubs_source": "https://inai.kg/application/educational_process#p1",
+  "settings": {
+    "contacts": {
+      "contact_address": "Улица Анкара, 1/5, Бишкек, 720082",
+      "contact_phone": "+996 500 549 238",
+      "contact_email": "info@inai.kg",
+      "contact_hours": "Пн–Пт, 09:00–17:00"
+    },
+    "social": {
+      "youtube_url": "https://www.youtube.com/channel/UCLhd7843XMO-7yj3bfFA9iA"
+    }
+  },
+  "contacts_source": "https://inai.kg/contact",
+  "directory": [
+    {
+      "full_name": "Тологонова Аида Мырзакановна",
+      "role": "Ректор",
+      "category": "leadership",
+      "email": "rector@inai.kg",
+      "cover": "rector.webp",
+      "cover_source": "https://inai.kg/uploads/filemanager/rector2.png",
+      "source_url": "https://inai.kg/application/organigram#p1"
+    },
+    {
+      "full_name": "Джалбиев Эмирбек Автандилович",
+      "role": "Проректор по учебно-научной работе",
+      "category": "leadership",
+      "email": "vice-rector@inai.kg",
+      "cover": "academic-vice-rector.webp",
+      "cover_source": "https://inai.kg/uploads/posts/tinymce/img_edcjNIHFhQ_20-04-2026.png",
+      "source_url": "https://inai.kg/application/organigram#p2"
+    },
+    {
+      "full_name": "Базарбаева Инга Альбертовна",
+      "role": "Проректор по воспитательной работе",
+      "category": "leadership",
+      "email": "prorektor_vr@inai.kg",
+      "cover": "student-vice-rector.webp",
+      "cover_source": "https://inai.kg/uploads/posts/tinymce/img_kSyqzRpEGG_22-01-2026.png",
+      "source_url": "https://inai.kg/application/organigram#p2"
+    },
+    {
+      "full_name": "Карабакиров К. Р.",
+      "role": "Преподаватель математики",
+      "category": "teacher",
+      "email": "kubat.karabakirov@inai.kg",
+      "cover": "math-teacher.webp",
+      "cover_source": "https://inai.kg/uploads/posts/tinymce/img_neehocf5aA_12-03-2024.png",
+      "source_url": "https://inai.kg/application/organigram#p3"
+    },
+    {
+      "full_name": "Ниязалиева Асель Темирбековна",
+      "role": "Старший преподаватель немецкого языка",
+      "category": "teacher",
+      "email": "asel.niyazalieva@inai.kg",
+      "cover": "german-teacher.webp",
+      "cover_source": "https://inai.kg/uploads/posts/tinymce/img_nrfRdWGcd9_08-10-2026.png",
+      "source_url": "https://inai.kg/application/organigram#p3"
+    },
+    {
+      "full_name": "Сарымсакова Аэлита Женишевна",
+      "role": "Координатор проекта",
+      "category": "project_bureau",
+      "email": null,
+      "cover": "project-coordinator.webp",
+      "cover_source": "https://inai.kg/uploads/posts/tinymce/img_JdP9RhtlDl_28-03-2024.png",
+      "source_url": "https://inai.kg/application/organigram#p4"
+    },
+    {
+      "full_name": "Асанбекова Айгерим Таалайбековна",
+      "role": "Методист",
+      "category": "staff",
+      "email": "info@inai.kg",
+      "cover": "academic-coordinator.webp",
+      "cover_source": "https://inai.kg/uploads/posts/tinymce/img_DoVWFa0nnx_02-09-2026.png",
+      "source_url": "https://inai.kg/application/organigram#p5"
+    }
+  ],
+  "partners": [
+    {
+      "title": "Западно-Саксонский университет прикладных наук (WHZ)",
+      "short_desc": "Ассоциированный партнёр INAI в Цвиккау, Германия.",
+      "details": [
+        "Совместная работа над учебными программами и академическая мобильность."
+      ],
+      "link": "https://inai.kg/application/internationalization#p1",
+      "source_url": "https://inai.kg/application/internationalization#p1"
+    },
+    {
+      "title": "Армянский государственный экономический университет (ASUE)",
+      "short_desc": "Партнёр INAI в области образования и науки.",
+      "details": [
+        "Соглашение предусматривает академический обмен и совместные проекты."
+      ],
+      "link": "https://asue.am/",
+      "source_url": "https://inai.kg/application/internationalization#p3"
+    },
+    {
+      "title": "Международный Черноморский университет (IBSU)",
+      "short_desc": "Университет-партнёр INAI в Тбилиси, Грузия.",
+      "details": [
+        "Участвует в партнёрстве по магистерской программе «Компьютерные науки и менеджмент»."
+      ],
+      "link": "https://ibsu.edu.ge/",
+      "source_url": "https://inai.kg/application/internationalization#p3"
+    }
+  ]
+}

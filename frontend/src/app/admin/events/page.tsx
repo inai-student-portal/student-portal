@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { eventsAPI } from '@/lib/api';
 import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
-const categories = ['Все категории', 'Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Олимпиады', 'Спорт'];
+const categories = ['Все категории', 'Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Дни открытых дверей', 'Олимпиады', 'Спорт'];
 
 export default function EventsListPage() {
     const { msg } = useLocale();

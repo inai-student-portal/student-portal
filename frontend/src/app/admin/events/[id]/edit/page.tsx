@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { eventsAPI, uploadAPI } from '@/lib/api';
 import { slugFromTitle } from '@/lib/slugs';
 
-const categories = ['Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Олимпиады', 'Спорт'];
+const categories = ['Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Дни открытых дверей', 'Олимпиады', 'Спорт'];
 const tags = ['IT', 'Программирование', 'DAAD', 'Студсовет', 'Карьера', 'Германия', 'Мастер-класс'];
 
 export default function EditEventPage() {

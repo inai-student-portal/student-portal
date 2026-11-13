@@ -7,6 +7,7 @@ import { Container, Title, Text, Group, Button, Grid, UnstyledButton, Box } from
 import { IconSchool } from '@tabler/icons-react';
 import Link from 'next/link';
 import { bachelorSidebarMenu, masterSidebarMenu, admissionRulesData } from '../../../data/admissionData';
+import { inaiSources } from '@/data/inaiSources';
 
 export default function AdmissionRulesPage() {
   const { msg } = useLocale();
@@ -16,6 +17,24 @@ export default function AdmissionRulesPage() {
   // Динамически выбираем меню и контент в зависимости от выбранной степени
   const currentMenu = degree === 'bachelor' ? bachelorSidebarMenu : masterSidebarMenu;
   const currentData = degree === 'bachelor' ? admissionRulesData.bachelor : admissionRulesData.master;
+  const officialPage = inaiSources.admissions[degree];
+  const officialTabs: Record<string, string> = degree === 'bachelor' ? {
+    'План приема': inaiSources.intakePlan2026,
+    'Документы для поступления': officialPage + '#p3',
+    'Портал заявок': officialPage + '#p4',
+    'Для иностранных граждан': officialPage + '#p5',
+    'Стипендия ДААД': officialPage + '#p6',
+    'Образцы договоров': inaiSources.agreement,
+    'Контакты приемной комиссии': officialPage + '#p9',
+    'Стоимость обучения': inaiSources.fees2026,
+  } : {
+    'Документы для поступления': officialPage + '#p2',
+    'Портал заявок': officialPage + '#p2',
+    'Стипендия ДААД': officialPage + '#p3',
+    'Примерное задание программирование': officialPage + '#p4',
+    'Контакты приемной комиссии': inaiSources.admissions.bachelor + '#p9',
+    'Стоимость обучения': inaiSources.fees2026,
+  };
 
   // Функция для смены степени. Она также сбрасывает боковое меню на первую вкладку
   const handleDegreeChange = (newDegree: 'bachelor' | 'master') => {
@@ -126,13 +145,24 @@ export default function AdmissionRulesPage() {
                 <Text fw={500} size="sm" c="dimmed" mb="sm">
                   {msg("Информацию о действующих сроках и документах можно уточнить у сотрудников института.")}
                 </Text>
-                <Button component={Link} href="/contacts" color="#1A235E" variant="outline">
-                  {msg("Контакты института")}
-                </Button>
+                <Group gap="sm">
+                  <Button component={Link} href="/contacts" color="#1A235E" variant="outline">
+                    {msg("Контакты института")}
+                  </Button>
+                  <Button component="a" href={inaiSources.admissionRules2026} target="_blank" rel="noopener noreferrer"
+                    color="#1A235E" variant="subtle" className="wrap-button">
+                    {msg('Правила приёма INAI на 2026/27 (PDF)')}
+                  </Button>
+                </Group>
               </Box>
             ) : (
-              <Box py={40} ta="center">
-                <Text c="dimmed" fs="italic">{msg("Раздел «{0}» находится в процессе наполнения.", msg(activeTab))}</Text>
+              <Box>
+                <Title order={2} size="h3" c="#1A235E" mb="md">{msg(activeTab)}</Title>
+                <Text c="dimmed" mb="md">{msg('Актуальные условия и документы публикует институт.')}</Text>
+                <Button component="a" href={officialTabs[activeTab] ?? officialPage} target="_blank"
+                  rel="noopener noreferrer" color="#1A235E" variant="outline" className="wrap-button">
+                  {msg('Открыть на сайте INAI')}
+                </Button>
               </Box>
             )}
           </Grid.Col>

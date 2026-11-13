@@ -15,9 +15,17 @@ const eventCategories = [
   { value: 'Гостевые лекции', labelKey: 'categoryGuestLectures' },
   { value: 'Праздники', labelKey: 'categoryHolidays' },
   { value: 'Конференции', labelKey: 'categoryConferences' },
+  { value: 'Дни открытых дверей', labelKey: 'categoryOpenDays' },
   { value: 'Олимпиады', labelKey: 'categoryOlympiads' },
   { value: 'Спорт', labelKey: 'categorySport' },
 ] as const;
+
+function currentBishkekDate() {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Bishkek', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  return ['year', 'month', 'day'].map(part => parts.find(p => p.type === part)?.value).join('-');
+}
 
 export function EventsSection() {
   const { t } = useLocale();
@@ -30,11 +38,18 @@ export function EventsSection() {
     let active = true;
     setLoading(true);
     setError(false);
-    const params: { limit: number; category?: string } = { limit: 50 };
+    const params: { limit: number; category?: string; upcoming: boolean } = { limit: 50, upcoming: true };
     if (activeTab !== 'Предстоящие') params.category = activeTab;
     eventsAPI.getPublicList(params)
       .then((data: unknown) => {
-        if (active) setEvents(Array.isArray(data) ? data : []);
+        if (!active) return;
+        // A running demo can be refreshed without replacing its older backend.
+        // Keep the same calendar behavior even if it ignores `upcoming`.
+        const today = currentBishkekDate();
+        setEvents(Array.isArray(data) ? data
+          .filter(event => typeof event.event_date === 'string' && event.event_date >= today)
+          .sort((a, b) => a.event_date.localeCompare(b.event_date)
+            || (a.event_time || '').localeCompare(b.event_time || '') || a.id - b.id) : []);
       })
       .catch(() => {
         if (active) { setEvents([]); setError(true); }

@@ -1,6 +1,6 @@
 """Regression: archive filters the full public dataset, not a 50-row frontend sample."""
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -30,6 +30,26 @@ class PublicCatalogTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         self.addCleanup(app.dependency_overrides.clear)
         self.addCleanup(self.engine.dispose)
+
+    def test_upcoming_events_use_bishkek_date_and_keep_archive_intact(self):
+        today = datetime.now(timezone(timedelta(hours=6))).date()
+        with self.Session.begin() as db:
+            for name, day, status, active in [
+                ("yesterday", today - timedelta(days=1), "published", True),
+                ("today", today, "published", True),
+                ("tomorrow", today + timedelta(days=1), "published", True),
+                ("undated", None, "published", True),
+                ("draft", today, "draft", True),
+                ("hidden", today, "published", False),
+            ]:
+                db.add(Event(title=name, slug=name, content="Example", category="Test",
+                             event_date=day, status=status, is_active=active))
+        url = "/api/admin/events/public/list"
+        upcoming = self.client.get(url, params={"upcoming": True, "category": "Test"})
+        self.assertEqual(upcoming.status_code, 200, upcoming.text)
+        self.assertEqual([event["title"] for event in upcoming.json()], ["today", "tomorrow"])
+        self.assertEqual({event["title"] for event in self.client.get(url).json()},
+                         {"yesterday", "today", "tomorrow", "undated"})
 
     def test_news_catalog_includes_all_pages_but_never_drafts_or_scheduled(self):
         with self.Session.begin() as db:

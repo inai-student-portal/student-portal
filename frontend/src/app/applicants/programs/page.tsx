@@ -9,6 +9,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { programsAPI, getImageUrl } from '@/lib/api';
 import { bachelorData, masterData } from '@/data/programsData';
+import { inaiSources } from '@/data/inaiSources';
 
 export default function ProgramsPage() {
   const { msg } = useLocale();
@@ -226,6 +227,12 @@ export default function ProgramsPage() {
               </Grid.Col>
             ))}
           </Grid>
+
+          <Text size="sm" ta="center" c="dimmed" mt="lg">
+            <a className="underline text-[#1A235E]" href={inaiSources.programs[activeTab]} target="_blank" rel="noopener noreferrer">{msg('Программы на сайте INAI')}</a>
+            {' · '}
+            <a className="underline text-[#1A235E]" href={inaiSources.fees2026} target="_blank" rel="noopener noreferrer">{msg('Прейскурант INAI на 2026/27 (PDF)')}</a>
+          </Text>
 
           <Box mt={40} style={{ display: 'flex', justifyContent: 'center' }}>
             <Button component={Link} href="/contacts" color="#FFD700" c="#212529" size="lg" radius="xl"

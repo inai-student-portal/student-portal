@@ -523,11 +523,12 @@ export const eventsAPI = {
     });
   },
 
-  async getPublicList(params?: { skip?: number; limit?: number; category?: string }) {
+  async getPublicList(params?: { skip?: number; limit?: number; category?: string; upcoming?: boolean }) {
     const query = new URLSearchParams();
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.category) query.append('category', params.category);
+    if (params?.upcoming) query.append('upcoming', 'true');
 
     return fetchPublicJson(`/api/admin/events/public/list?${query.toString()}`);
   },

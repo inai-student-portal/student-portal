@@ -1,10 +1,7 @@
 name: Student Portal CI
 
 on:
-  pull_request:
-    branches: [develop, main]
-  push:
-    branches: [develop]
+  workflow_dispatch:
 
 # Keep one run per PR/workflow; superseded commits must not burn hosted minutes.
 concurrency:

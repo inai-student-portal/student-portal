@@ -202,7 +202,7 @@ This run verifies the completed SP016 administrative CRUD test pack: programs cr
 **Remaining acceptance work:** account deactivate/reactivation policies, session and password reset edge cases, moderation rejection/retries, additional negative and concurrency cases, translation completeness, manual visual review, official INAI content and operational launch criteria. All-green automation is a milestone, **not** production sign-off. The change branch remains in draft PR #82.
 
 
-## SP017 follow-up — added after the all-green run (not yet executed)
+## SP017 follow-up — account reactivation
 
 Code review identified a functional gap: an admin could deactivate a student account from `/admin/users`, and the backend could reactivate it via `PUT /api/admin/users/{id}`, but the user list did **not expose a reactivation control**. Inactive accounts were effectively stranded in the operator UI.
 
@@ -212,4 +212,13 @@ New changes in PR #82:
 - New backend regression `test_admin_reactivation_does_not_revive_old_session_tokens` checks that a token used before suspension is **still invalid after restoration**, the account's `auth_version` advances, user/student cannot grant themselves admin permissions, and the account change is audited.
 - New Playwright `sp017-admin-user-reactivation.spec.ts` creates a disposable student in the isolated QA stack, suspends and restores via the user list, and checks the persisted group and statuses.
 
-**Verification:** these changes have **not** been run since the verified 102 pytest + 91 Playwright pass at `7e69d6f`. The new baseline is expected to contain 103 runnable backend tests and 92 browser tests (3 backend skipped), but is **not yet confirmed**. Keep PR draft and re-run local QA before marking SP017 accepted.
+**Verification:** the new backend regression and browser reactivation scenario both passed in the isolated Linux run below.
+
+
+## 13 November 2026 — isolated integration QA
+
+- On PR head `0099804`, the Linux run passed **103 backend tests** against disposable SQLite. Three PostgreSQL-only tests were skipped there and then **all three passed separately** on disposable PostgreSQL 17.11. Alembic reached `0008_force_password_rotation`, a second upgrade succeeded and `alembic check` detected no schema drift.
+- Next.js standalone production build and TypeScript passed. The first Chromium run passed 91 of 92 tests. The public search test found two links to `/contacts`: the site navigation and the correct search result. The result was rendered and the private-content assertions passed.
+- After scoping the assertion to the search result card, the **full Chromium suite passed 92/92** (2.9 minutes), including admin deactivation and restoration, student/club/resume flows and the public search regression.
+- The integration candidate preserves the four manual-only GitHub Actions workflows from `develop` at `8a2e86b`. No workflow was started to obtain these results.
+- Environment: Python 3.12 and Node 24 on Linux, Playwright 1.65 with its Chromium headless shell, standalone Next.js and FastAPI behind a loopback same-origin proxy. Large decorative assets absent from the test snapshot were not assessed. This was not a Docker/Caddy production smoke, backup/restore exercise, human visual audit or staging sign-off. The PR remains draft for independent functional acceptance and release checks.

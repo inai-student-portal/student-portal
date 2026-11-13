@@ -92,5 +92,8 @@ test("public search indexes published CMS items but never private content", asyn
   // Static informational links remain searchable, but not fictitious newsData.
   await page.locator('main input[aria-label="Поиск по сайту"]').fill("Контакты");
   await page.getByRole("button", { name: "Найти" }).click();
-  await expect(page.locator('a[href="/contacts"]')).toBeVisible();
+  const contactsResult = page.locator('main a[href="/contacts"]').filter({
+    has: page.getByRole("heading", { name: "Контакты", exact: true }),
+  });
+  await expect(contactsResult).toBeVisible();
 });

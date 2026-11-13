@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Burger, Drawer, UnstyledButton, TextInput, Menu, Divider, Stack } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { IconSearch, IconChevronDown, IconExternalLink } from '@tabler/icons-react';
 import Link from 'next/link';
 import { pagesAPI } from '@/lib/api';
@@ -65,6 +65,7 @@ export function Header() {
     const { locale, setLocale, t } = useLocale();
     const links = getLinks(t);
     const [opened, { toggle, close }] = useDisclosure(false);
+    const isDesktop = useMediaQuery('(min-width: 1024px)'); // Tailwind lg used by the header below.
     const [searchQuery, setSearchQuery] = useState('');
     const [dynamicPages, setDynamicPages] = useState<any[]>([]);
     const router = useRouter();
@@ -72,6 +73,10 @@ export function Header() {
     useEffect(() => {
         loadMenuPages();
     }, []);
+
+    useEffect(() => {
+        if (isDesktop && opened) close();
+    }, [isDesktop, opened, close]);
 
     async function loadMenuPages() {
         try {
@@ -194,7 +199,9 @@ export function Header() {
                         </label>
                     </div>
 
-                    <Burger opened={opened} onClick={toggle} hiddenFrom="lg" size="sm" aria-label={t('menu')} />
+                    <div className="lg:hidden">
+                        <Burger opened={opened} onClick={toggle} size="sm" aria-label={t('menu')} aria-expanded={opened} />
+                    </div>
                 </div>
 
                 <Divider color="gray.2" />
@@ -270,11 +277,10 @@ export function Header() {
 
             {/* Мобильное меню */}
             <Drawer
-                opened={opened}
+                opened={opened && !isDesktop}
                 onClose={close}
                 size="xs"
                 padding="md"
-                hiddenFrom="lg"
                 title={t('menu')}
                 zIndex={1000000}
             >

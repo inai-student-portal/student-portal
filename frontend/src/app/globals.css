@@ -52,3 +52,30 @@ body:has(#login-page) header > div {
   background-color: #fff !important;
   border: 1px solid #E9ECEF !important;
 }
+
+/* Opt in only where labels can outgrow Mantine's single-line button layout. */
+.wrap-button.mantine-Button-root {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--button-height);
+  height: auto;
+  padding-block: 0.5rem;
+}
+
+.wrap-button .mantine-Button-inner {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+}
+
+.wrap-button .mantine-Button-label {
+  display: block;
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.wrap-button .mantine-Button-section { flex-shrink: 0; }

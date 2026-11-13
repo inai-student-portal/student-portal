@@ -93,7 +93,7 @@ export const ProfileActions = ({
                 {msg("Активности")}
             </Text>
             <Stack gap="sm">
-                <Button radius="xl" fullWidth
+                <Button radius="xl" fullWidth className="wrap-button"
                     style={{ backgroundColor: "#F5C842", color: "#141A51", fontWeight: 600, minHeight: 48 }}
                     disabled={clubUnavailable} onClick={onJoinClub}>
                     {msg("Подать заявку на вступление в клуб")}

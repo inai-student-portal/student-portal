@@ -62,7 +62,7 @@ export default function ProgramsPage() {
           </Text>
         </Group>
 
-        <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase' }}>
+        <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: 'clamp(1.75rem, 7vw, 2.625rem)', textTransform: 'uppercase', overflowWrap: 'anywhere' }}>
           {msg("Программы")}
         </Title>
 
@@ -97,6 +97,7 @@ export default function ProgramsPage() {
             {msg("Магистратура")}
           </Button>
           <Button
+            className="wrap-button"
             onClick={scrollToRules}
             variant="outline"
             color="gray"
@@ -153,6 +154,8 @@ export default function ProgramsPage() {
                 {/* Правая часть: Описание и кнопка (ВЫРОВНЕНО ПО ЦЕНТРУ ПО ВЫСОТЕ) */}
                 <Box style={{
                   flex: 1,
+                  minWidth: 0,
+                  overflowWrap: 'anywhere',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'center',
@@ -183,7 +186,7 @@ export default function ProgramsPage() {
         </div>
 
         {/* ОБЩЕЕ СВЕДЕНИЕ (Таблица-карточка) */}
-        <Title order={2} ta="center" c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
+        <Title order={2} ta="center" c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: 'clamp(1.5rem, 5vw, 2rem)', textTransform: 'uppercase', overflowWrap: 'anywhere' }}>
           {activeTab === "bachelor" ? msg("Общие сведения о бакалавриате") : msg("Общие сведения о магистратуре")}
         </Title>
 
@@ -192,7 +195,7 @@ export default function ProgramsPage() {
           margin: '0 auto 80px',
           border: '1px solid #e9ecef',
           borderRadius: '16px',
-          padding: '40px',
+          padding: 'clamp(1rem, 6.25vw, 2.5rem)',
           boxShadow: '0 20px 40px rgba(0,0,0,0.03)'
         }}>
           <Grid gutter={0}>
@@ -226,7 +229,8 @@ export default function ProgramsPage() {
           </Grid>
 
           <Box mt={40} style={{ display: 'flex', justifyContent: 'center' }}>
-            <Button component={Link} href="/contacts" color="#FFD700" c="#212529" size="lg" radius="xl" style={{ padding: '0 40px' }}>
+            <Button component={Link} href="/contacts" color="#FFD700" c="#212529" size="lg" radius="xl"
+              className="wrap-button" style={{ paddingInline: 'clamp(1rem, 5vw, 2.5rem)' }}>
               {msg("Контакты института")}
             </Button>
           </Box>
@@ -234,7 +238,7 @@ export default function ProgramsPage() {
 
         {/* ЯКОРЬ: ПРАВИЛА ПРИЕМА */}
         <div id="admission-rules" style={{ paddingTop: '40px' }}>
-          <Title order={2} c="#1A235E" mb={32} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
+          <Title order={2} c="#1A235E" mb={32} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: 'clamp(1.5rem, 5vw, 2rem)', textTransform: 'uppercase', overflowWrap: 'anywhere' }}>
             {msg("Правила приема студентов")}
           </Title>
 

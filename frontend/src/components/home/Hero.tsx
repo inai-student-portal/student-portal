@@ -54,7 +54,7 @@ export function Hero() {
                 radius="xs"
                 rightSection={<IconArrowUpRight size={24} />}
                 justify="space-between"
-                className="text-[#1A235E] font-bold hover:bg-gray-100 transition-colors w-full sm:w-auto max-w-full"
+                className="wrap-button text-[#1A235E] font-bold hover:bg-gray-100 transition-colors w-full sm:w-auto max-w-full"
             >
               {t('allPrograms')}
             </Button>

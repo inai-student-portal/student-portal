@@ -40,8 +40,8 @@ export const aboutData = {
     ],
 
     gallery: [
-        { src: '/images/photo-1.png', alt: 'Студент INAI в VR очках' },
-        { src: '/images/photo-2.png', alt: 'Студенты на стенде' },
+        { src: '/images/home-photo-1.webp', alt: 'Студент INAI в VR очках' },
+        { src: '/images/home-photo-2.webp', alt: 'Студенты на стенде' },
         { src: '/images/photo-3.png', alt: 'Выпускники INAI.KG', wide: true },
     ],
 };

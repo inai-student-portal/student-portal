@@ -208,7 +208,6 @@ export default function ProgramsPage() {
               ...((currentData.generalInfo as any).practice ? [{ label: msg("Практика"), value: (currentData.generalInfo as any).practice }] : []),
               ...((currentData.generalInfo as any).thesis ? [{ label: msg("Выпускная работа"), value: (currentData.generalInfo as any).thesis }] : []),
               { label: msg("Условия поступления"), value: currentData.generalInfo.admission.map((item, i) => <div key={i} style={{ marginBottom: '8px' }}>— {item}</div>) },
-              { label: msg("Плата за обучение"), value: currentData.generalInfo.fee }
             ].map((row, index, array) => (
               <Grid.Col span={12} key={index} style={{
                 padding: '20px 0',

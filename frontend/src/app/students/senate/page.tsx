@@ -4,7 +4,7 @@ import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNoti
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { Container, Title, Text, Group, Box, Button, Grid, SimpleGrid } from '@mantine/core';
 import { useEffect, useState } from 'react';
-import { IconSchool, IconChevronRight } from '@tabler/icons-react';
+import { IconSchool, IconChevronRight, IconUser } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -135,7 +135,13 @@ export default function StudentSenatePage() {
                 borderRadius: '12px', 
                 overflow: 'hidden' 
               }}>
-                <Image src={member.image} alt={member.name} fill style={{ objectFit: 'cover' }} unoptimized />
+                {member.image ? (
+                  <Image src={member.image} alt="" fill style={{ objectFit: 'cover' }} unoptimized />
+                ) : (
+                  <div aria-hidden="true" className="flex h-full items-center justify-center text-white">
+                    <IconUser size={40} stroke={1.5} />
+                  </div>
+                )}
               </Box>
 
               <Box style={{ flex: 1 }}>

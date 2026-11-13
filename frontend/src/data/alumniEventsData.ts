@@ -1,3 +1,5 @@
+type EventPhoto = { src: string; alt: string };
+
 export const alumniEventsData = {
     breadcrumb: 'Выпускникам / Мероприятия',
     title: 'Мероприятия',
@@ -17,11 +19,6 @@ export const alumniEventsData = {
         { name: 'Джарашева Аан',              group: 'группа MIN-1-20' },
     ],
 
-    photos: [
-        { src: '/images/alumni/event-1.jpg', alt: 'Фото мероприятия 1' },
-        { src: '/images/alumni/event-2.jpg', alt: 'Фото мероприятия 2' },
-        { src: '/images/alumni/event-3.jpg', alt: 'Фото мероприятия 3' },
-        { src: '/images/alumni/event-4.jpg', alt: 'Фото мероприятия 4' },
-        { src: '/images/alumni/event-5.jpg', alt: 'Фото мероприятия 5' },
-    ],
+    // Restore the gallery when photos from this specific event are available.
+    photos: [] as EventPhoto[],
 };

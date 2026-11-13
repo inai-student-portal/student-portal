@@ -16,7 +16,7 @@ export function AboutSection() {
             <div className="relative w-full lg:w-1/2 h-[300px] sm:h-[400px] lg:h-[500px]">
               <div className="absolute top-0 left-0 w-[75%] aspect-square overflow-hidden">
                 <Image
-                    src="/images/photo_1.png"
+                    src="/images/home-photo-1.webp"
                     alt="VR Training at INAI"
                     fill
                     className="object-cover"
@@ -24,7 +24,7 @@ export function AboutSection() {
               </div>
               <div className="absolute bottom-0 right-0 w-[65%] aspect-[4/5] overflow-hidden">
                 <Image
-                    src="/images/photo_2.png"
+                    src="/images/home-photo-2.webp"
                     alt={t('heroAlt')}
                     fill
                     className="object-cover"

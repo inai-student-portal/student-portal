@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Container, Title, Text, Button } from "@mantine/core";
 import { IconArrowUpRight } from "@tabler/icons-react";
@@ -13,13 +12,19 @@ export function Hero() {
 
         {/* 1. Фоновое изображение */}
         <div className="absolute inset-0 z-0 overflow-hidden">
-          <Image
-              src="/images/hero-bg.svg"
-              alt={t('heroAlt')}
-              fill
-              priority
-              className="object-cover object-center"
-          />
+          <picture>
+            <source media="(min-width: 768px)" srcSet="/images/hero-desktop.webp" />
+            <source srcSet="/images/hero-mobile.webp" />
+            {/* Keep the fallback inline so speculative loading cannot fetch a second hero file. */}
+            <img
+                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                alt={t('heroAlt')}
+                width={1923}
+                height={780}
+                fetchPriority="high"
+                className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+          </picture>
           <div className="absolute inset-0 bg-black/20 md:bg-transparent" />
         </div>
 

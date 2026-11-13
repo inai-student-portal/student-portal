@@ -8,7 +8,8 @@ import { IconSearch, IconChevronDown, IconExternalLink } from '@tabler/icons-rea
 import Link from 'next/link';
 import { pagesAPI } from '@/lib/api';
 import { useLocale } from '@/components/layout/LocaleProvider';
-import { localeLabels, locales, type Locale, type TranslationKey } from '@/lib/i18n';
+import { LocalePicker } from '@/components/layout/LocalePicker';
+import type { TranslationKey } from '@/lib/i18n';
 
 function getLinks(t: (key: TranslationKey) => string) {
   return [
@@ -62,7 +63,7 @@ function getLinks(t: (key: TranslationKey) => string) {
 }
 
 export function Header() {
-    const { locale, setLocale, t } = useLocale();
+    const { t } = useLocale();
     const links = getLinks(t);
     const [opened, { toggle, close }] = useDisclosure(false);
     const isDesktop = useMediaQuery('(min-width: 1024px)'); // Tailwind lg used by the header below.
@@ -190,13 +191,7 @@ export function Header() {
                             onChange={(e) => setSearchQuery(e.currentTarget.value)}
                             onKeyDown={handleSearch}
                         />
-                        <label className="text-sm text-gray-600 flex items-center gap-2">
-                            <span className="sr-only">{t('language')}</span>
-                            <select aria-label={t('language')} value={locale} onChange={e => setLocale(e.currentTarget.value as Locale)}
-                                className="rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm text-[#1A235E] focus-visible:ring-2 focus-visible:ring-[#00a6a0]">
-                                {locales.map(lang => <option key={lang} value={lang}>{localeLabels[lang]}</option>)}
-                            </select>
-                        </label>
+                        <LocalePicker withinPortal={false} />
                     </div>
 
                     <div className="lg:hidden">
@@ -285,13 +280,10 @@ export function Header() {
                 zIndex={1000000}
             >
                 <Stack gap="sm">
-                    <label className="flex items-center justify-between gap-3 text-sm font-semibold text-gray-800">
-                        {t('language')}
-                        <select aria-label={t('language')} value={locale} onChange={e => setLocale(e.currentTarget.value as Locale)}
-                            className="rounded-lg border border-gray-300 bg-white px-3 py-2">
-                            {locales.map(lang => <option key={lang} value={lang}>{localeLabels[lang]}</option>)}
-                        </select>
-                    </label>
+                    <div className="flex items-center justify-between gap-3 text-sm font-semibold text-gray-800">
+                        <span>{t('language')}</span>
+                        <LocalePicker withinPortal={false} touch />
+                    </div>
                     <TextInput
                         placeholder={t('search')}
                         leftSection={<IconSearch size={16} />}

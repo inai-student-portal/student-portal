@@ -1,14 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { localePicker } from './fixtures/locale-picker';
 
 test("public language picker offers exactly the four requested languages", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const picker = page.locator('header select').first();
-  await expect(picker).toBeVisible();
-  await expect(picker.locator('option')).toHaveCount(4);
-  await expect(picker.locator('option')).toHaveText(["Русский", "English", "Кыргызча", "Deutsch"]);
-  await picker.selectOption("de");
+  const picker = localePicker(page);
+  await expect(picker).toHaveAccessibleName('Язык, Русский');
+  await picker.focus();
+  await page.keyboard.press('Enter');
+  const options = page.getByRole('menu').getByRole('menuitem');
+  await expect(options).toHaveText(['Русский', 'English', 'Кыргызча', 'Deutsch']);
+  const current = options.filter({ hasText: 'Русский' });
+  await expect(current).toHaveAttribute('aria-current', 'true');
+  await expect(current).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(options.filter({ hasText: 'Deutsch' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(picker).toBeFocused();
+  await expect(picker).toHaveAccessibleName('Sprache, Deutsch');
   await expect(page.getByRole('heading', { name: 'INAI: Wir gestalten den Code der Zukunft' }))
     .toBeVisible();
 });

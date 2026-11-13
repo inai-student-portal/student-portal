@@ -1,12 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const picker = (page: Page) => page.locator('select').filter({
-  has: page.locator('option[value="ky"]'),
-}).filter({ visible: true });
+import { expect, test } from '@playwright/test';
+import { chooseLocale } from './fixtures/locale-picker';
 
 test('language persists from public pages to login, reload and student profile', async ({ page }) => {
   await page.goto('/contacts');
-  await picker(page).selectOption('en');
+  await chooseLocale(page, 'en');
   await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeVisible();
   await page.goto('/login');
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
@@ -17,7 +14,7 @@ test('language persists from public pages to login, reload and student profile',
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/students\/profile/);
   await expect(page.getByRole('tab', { name: 'Personal details' })).toBeVisible();
-  await picker(page).selectOption('ky');
+  await chooseLocale(page, 'ky');
   await expect(page.getByRole('tab', { name: 'Жеке маалыматтар' })).toBeVisible();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ky');
@@ -36,7 +33,7 @@ test('admin form relabels selections without losing the draft or changing an API
   await page.getByLabel('Описание программы').fill('A synthetic event for testing unchanged category values.');
   await page.getByRole('textbox', { name: 'Категория', exact: true }).click();
   await page.getByRole('option', { name: 'Хакатоны', exact: true }).click();
-  await picker(page).selectOption('de');
+  await chooseLocale(page, 'de');
   await expect(page.getByRole('heading', { name: 'Veranstaltung erstellen' })).toBeVisible();
   await expect(page.getByLabel('Veranstaltungstitel')).toHaveValue('Localization test draft');
   await expect(page.getByRole('textbox', { name: 'Kategorie', exact: true })).toHaveValue('Hackathons');
@@ -49,7 +46,7 @@ test('admin form relabels selections without losing the draft or changing an API
 
 test('localized validation and public search do not require translated CMS records', async ({ page }) => {
   await page.goto('/login');
-  await picker(page).selectOption('de');
+  await chooseLocale(page, 'de');
   await page.route('**/api/auth/login', route => route.fulfill({
     status: 422,
     json: { detail: [{ loc: ['body', 'email'], msg: 'invalid email' }] },

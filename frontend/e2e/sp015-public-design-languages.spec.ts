@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { chooseLocale, localePicker } from './fixtures/locale-picker';
 
 test('all four public language choices persist after reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  // Locale changes the accessible label; use stable semantic DOM selector across languages.
-  const picker = page.locator('header select').first();
+  const picker = localePicker(page);
   await expect(picker).toBeVisible();
 
   for (const item of [
@@ -12,8 +12,8 @@ test('all four public language choices persist after reload', async ({ page }) =
     { locale: 'ky', heading: 'INAI: Келечектин кодун түзөбүз' },
     { locale: 'de', heading: 'INAI: Wir gestalten den Code der Zukunft' },
     { locale: 'ru', heading: 'INAI: Создаём код будущего' },
-  ]) {
-    await picker.selectOption(item.locale);
+  ] as const) {
+    await chooseLocale(page, item.locale);
     await expect(page.getByRole('heading', { name: item.heading })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', item.locale);
     await page.reload();
@@ -43,16 +43,26 @@ test('mobile menu allows language change and navigation with one tap', async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Меню' }).click();
-  // The header also contains a hidden desktop select on narrow screens.
-  // Scope selection to the opened accessible Drawer, not the first matching label.
-  const mobileDrawer = page.getByRole('dialog', { name: 'Меню' });
+  const mobileDrawer = page.getByRole('dialog');
   await expect(mobileDrawer).toBeVisible();
-  const mobileLanguage = mobileDrawer.getByRole('combobox', { name: 'Язык' });
-  await expect(mobileLanguage).toBeVisible();
-  await mobileLanguage.selectOption('en');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.getByRole('link', { name: 'Admissions', exact: true }).click();
+  await chooseLocale(page, 'en', mobileDrawer);
+  await mobileDrawer.getByRole('link', { name: 'Admissions', exact: true }).click();
   await expect(page).toHaveURL(/\/applicants\/programs/);
+});
+
+test('mobile language menu closes with Escape without closing the drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Меню', exact: true }).click();
+  const drawer = page.getByRole('dialog');
+  const picker = localePicker(drawer);
+  await picker.focus();
+  await page.keyboard.press('Enter');
+  await expect(drawer.getByRole('menuitem', { name: 'Русский' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveAttribute('aria-expanded', 'false');
+  await expect(picker).toBeFocused();
+  await expect(drawer).toBeVisible();
 });
 
 test('desktop category navigation opens a real target on one click', async ({ page }) => {

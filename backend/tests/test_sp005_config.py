@@ -33,9 +33,11 @@ class SecretKeyConfigurationTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
 
     def test_compose_does_not_auto_create_admin(self):
-        compose = (Path(__file__).parents[2] / "docker-compose.yml").read_text()
+        compose_file = Path(__file__).parents[2] / "docker-compose.yml"
+        if not compose_file.exists():
+            compose_file = Path(__file__).parents[1] / "docker-compose.yml"
+        compose = compose_file.read_text()
         self.assertNotIn("create_admin_user.py", compose)
-
     def test_bootstrap_does_not_embed_default_admin_password(self):
         script = (Path(__file__).parents[1] / "create_admin_user.py").read_text()
         self.assertNotIn("admin123", script)

@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { Text, SimpleGrid, Box } from '@mantine/core';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -12,6 +15,7 @@ interface ProjectBureauMember {
 }
 
 export function ProjectBureauTab({ data }: { data: ProjectBureauMember[] }) {
+  const { msg } = useLocale();
   return (
     <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing={40}>
       {data && data.length > 0 ? (
@@ -60,7 +64,7 @@ export function ProjectBureauTab({ data }: { data: ProjectBureauMember[] }) {
                   />
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#adb5bd', fontSize: '14px', fontStyle: 'italic' }}>
-                    Фото отсутствует
+                    {msg("Фото отсутствует")}
                   </div>
                 )}
               </Box>
@@ -83,7 +87,7 @@ export function ProjectBureauTab({ data }: { data: ProjectBureauMember[] }) {
         ))
       ) : (
         <Text c="dimmed" style={{ fontStyle: 'italic', gridColumn: '1 / -1' }}>
-          Список участников проектного бюро формируется...
+          {msg("Список участников проектного бюро формируется...")}
         </Text>
       )}
     </SimpleGrid>

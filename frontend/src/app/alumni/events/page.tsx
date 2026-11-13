@@ -1,11 +1,13 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { Container, Title, Text } from '@mantine/core';
 import Image from 'next/image';
 import { IconSchool } from '@tabler/icons-react';
 import { alumniEventsData } from '../../../data/alumniEventsData';
 
 export default function AlumniEventsPage() {
+    const { msg } = useLocale();
     const { breadcrumb, title, paragraphs, scholarshipTitle, students, photos } = alumniEventsData;
 
     const topPhotos = photos.slice(0, 2);
@@ -73,7 +75,7 @@ export default function AlumniEventsPage() {
                                     <Image src={photo.src} alt={photo.alt} fill className="object-cover" />
                                 ) : (
                                     <Text c="dimmed" size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-                                        Фото
+                                        {msg("Фото")}
                                     </Text>
                                 )}
                             </div>
@@ -91,7 +93,7 @@ export default function AlumniEventsPage() {
                                     <Image src={photo.src} alt={photo.alt} fill className="object-cover" />
                                 ) : (
                                     <Text c="dimmed" size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-                                        Фото
+                                        {msg("Фото")}
                                     </Text>
                                 )}
                             </div>

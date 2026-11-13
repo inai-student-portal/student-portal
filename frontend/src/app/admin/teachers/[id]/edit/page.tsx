@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { TextInput, Textarea, Select, Button, FileInput } from '@mantine/core';
@@ -15,6 +16,7 @@ const categories = [
 ];
 
 export default function EditTeacherPage() {
+  const { msg } = useLocale();
   const router = useRouter();
   const params = useParams();
   const teacherId = parseInt(params.id as string);
@@ -78,7 +80,7 @@ export default function EditTeacherPage() {
       }
     } catch (error) {
       console.error('Failed to load teacher:', error);
-      alert('Ошибка при загрузке данных');
+      alert(msg("Ошибка при загрузке данных"));
     } finally {
       setInitialLoading(false);
     }
@@ -93,7 +95,7 @@ export default function EditTeacherPage() {
       setPhoto(result.file_url);
     } catch (error) {
       console.error('Failed to upload photo:', error);
-      alert('Ошибка при загрузке фото');
+      alert(msg("Ошибка при загрузке фото"));
     } finally {
       setUploading(false);
     }
@@ -103,7 +105,7 @@ export default function EditTeacherPage() {
     e.preventDefault();
 
     if (!fullName || !category) {
-      alert('Заполните обязательные поля: ФИО и Категория');
+      alert(msg("Заполните обязательные поля: ФИО и Категория"));
       return;
     }
 
@@ -134,7 +136,7 @@ export default function EditTeacherPage() {
       router.push('/admin/teachers');
     } catch (error: any) {
       console.error('Failed to update teacher:', error);
-      alert('Ошибка при обновлении: ' + (error.message || 'Неизвестная ошибка'));
+      alert(msg("Ошибка при обновлении:") + " " + (error.message || msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -143,7 +145,7 @@ export default function EditTeacherPage() {
   if (initialLoading) {
     return (
       <div className="max-w-[900px] mx-auto py-20 text-center">
-        <p className="text-gray-500">Загрузка...</p>
+        <p className="text-gray-500">{msg("Загрузка...")}</p>
       </div>
     );
   }
@@ -154,8 +156,8 @@ export default function EditTeacherPage() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Редактировать</h1>
-          <p className="text-xs text-gray-400">Обновите информацию о сотруднике</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Редактировать")}</h1>
+          <p className="text-xs text-gray-400">{msg("Обновите информацию о сотруднике")}</p>
         </div>
 
         <Link
@@ -163,7 +165,7 @@ export default function EditTeacherPage() {
           className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-[#00c5b5] transition-colors"
         >
           <IconArrowLeft size={16} />
-          Назад
+          {msg("Назад")}
         </Link>
       </div>
 
@@ -171,11 +173,11 @@ export default function EditTeacherPage() {
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Основная информация</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Основная информация")}</h2>
 
           <TextInput
-            label="ФИО"
-            placeholder="Иванов Иван Иванович"
+            label={msg("ФИО")}
+            placeholder={msg("Иванов Иван Иванович")}
             value={fullName}
             onChange={(e) => setFullName(e.currentTarget.value)}
             required
@@ -183,16 +185,16 @@ export default function EditTeacherPage() {
           />
 
           <TextInput
-            label="Краткое имя (опционально)"
-            placeholder="И. Иванов"
+            label={msg("Краткое имя (опционально)")}
+            placeholder={msg("И. Иванов")}
             value={shortName}
             onChange={(e) => setShortName(e.currentTarget.value)}
             size="sm"
           />
 
           <TextInput
-            label="Должность"
-            placeholder="Преподаватель, Ректор, Секретарь..."
+            label={msg("Должность")}
+            placeholder={msg("Преподаватель, Ректор, Секретарь...")}
             value={role}
             onChange={(e) => setRole(e.currentTarget.value)}
             size="sm"
@@ -209,7 +211,7 @@ export default function EditTeacherPage() {
             />
 
             <TextInput
-              label="Телефон"
+              label={msg("Телефон")}
               placeholder="+996 555 123 456"
               value={phone}
               onChange={(e) => setPhone(e.currentTarget.value)}
@@ -219,9 +221,9 @@ export default function EditTeacherPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Select
-              label="Категория"
-              placeholder="Выберите категорию"
-              data={categories}
+              label={msg("Категория")}
+              placeholder={msg("Выберите категорию")}
+              data={categories.map(item => ({ ...item, label: msg(item.label) }))}
               value={category}
               onChange={(val) => setCategory(val || 'teacher')}
               required
@@ -229,7 +231,7 @@ export default function EditTeacherPage() {
             />
 
             <TextInput
-              label="Порядок сортировки"
+              label={msg("Порядок сортировки")}
               placeholder="0"
               type="number"
               value={order}
@@ -240,14 +242,14 @@ export default function EditTeacherPage() {
 
           {/* Photo Upload */}
           <div>
-            <label className="block text-sm font-medium mb-2">Фото</label>
+            <label className="block text-sm font-medium mb-2">{msg("Фото")}</label>
             {photo && (
               <div className="mb-3">
-                <img src={photo} alt="Current" className="w-24 h-24 rounded-lg object-cover border-2 border-gray-200" />
+                <img src={photo} alt={msg("Текущее изображение")} className="w-24 h-24 rounded-lg object-cover border-2 border-gray-200" />
               </div>
             )}
             <FileInput
-              placeholder="Выберите новое фото"
+              placeholder={msg("Выберите новое фото")}
               accept="image/*"
               onChange={handlePhotoUpload}
               leftSection={<IconUpload size={16} />}
@@ -259,19 +261,19 @@ export default function EditTeacherPage() {
 
         {/* Academic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Академическая информация</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Академическая информация")}</h2>
 
           <TextInput
-            label="Ученое звание"
-            placeholder="Доцент, Профессор..."
+            label={msg("Ученое звание")}
+            placeholder={msg("Доцент, Профессор...")}
             value={academicTitle}
             onChange={(e) => setAcademicTitle(e.currentTarget.value)}
             size="sm"
           />
 
           <TextInput
-            label="Ученая степень"
-            placeholder="Кандидат наук, Доктор наук..."
+            label={msg("Ученая степень")}
+            placeholder={msg("Кандидат наук, Доктор наук...")}
             value={degree}
             onChange={(e) => setDegree(e.currentTarget.value)}
             size="sm"
@@ -281,21 +283,21 @@ export default function EditTeacherPage() {
         {/* Education */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Образование</h2>
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Образование")}</h2>
             <Button
               size="xs"
               variant="light"
               leftSection={<IconPlus size={14} />}
               onClick={() => setEducation([...education, { year: '', institution: '', degree: '' }])}
             >
-              Добавить
+              {msg("Добавить")}
             </Button>
           </div>
 
           {education.map((edu, index) => (
             <div key={index} className="p-4 bg-gray-50 rounded-lg space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-500">Запись #{index + 1}</span>
+                <span className="text-xs font-bold text-gray-500">{msg("Запись #")}{index + 1}</span>
                 {education.length > 1 && (
                   <button
                     type="button"
@@ -308,7 +310,7 @@ export default function EditTeacherPage() {
               </div>
 
               <TextInput
-                label="Год"
+                label={msg("Год")}
                 placeholder="2020"
                 value={edu.year}
                 onChange={(e) => {
@@ -320,8 +322,8 @@ export default function EditTeacherPage() {
               />
 
               <TextInput
-                label="Учебное заведение"
-                placeholder="Название университета"
+                label={msg("Учебное заведение")}
+                placeholder={msg("Название университета")}
                 value={edu.institution}
                 onChange={(e) => {
                   const newEdu = [...education];
@@ -332,8 +334,8 @@ export default function EditTeacherPage() {
               />
 
               <TextInput
-                label="Специальность/Степень"
-                placeholder="Информатика"
+                label={msg("Специальность/Степень")}
+                placeholder={msg("Информатика")}
                 value={edu.degree}
                 onChange={(e) => {
                   const newEdu = [...education];
@@ -349,21 +351,21 @@ export default function EditTeacherPage() {
         {/* Qualifications */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Повышение квалификации</h2>
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Повышение квалификации")}</h2>
             <Button
               size="xs"
               variant="light"
               leftSection={<IconPlus size={14} />}
               onClick={() => setQualifications([...qualifications, { year: '', place: '', topic: '' }])}
             >
-              Добавить
+              {msg("Добавить")}
             </Button>
           </div>
 
           {qualifications.map((qual, index) => (
             <div key={index} className="p-4 bg-gray-50 rounded-lg space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-500">Запись #{index + 1}</span>
+                <span className="text-xs font-bold text-gray-500">{msg("Запись #")}{index + 1}</span>
                 {qualifications.length > 1 && (
                   <button
                     type="button"
@@ -376,7 +378,7 @@ export default function EditTeacherPage() {
               </div>
 
               <TextInput
-                label="Год"
+                label={msg("Год")}
                 placeholder="2022"
                 value={qual.year}
                 onChange={(e) => {
@@ -388,8 +390,8 @@ export default function EditTeacherPage() {
               />
 
               <TextInput
-                label="Место"
-                placeholder="Название организации"
+                label={msg("Место")}
+                placeholder={msg("Название организации")}
                 value={qual.place}
                 onChange={(e) => {
                   const newQual = [...qualifications];
@@ -400,8 +402,8 @@ export default function EditTeacherPage() {
               />
 
               <Textarea
-                label="Тема"
-                placeholder="Описание курса повышения квалификации"
+                label={msg("Тема")}
+                placeholder={msg("Описание курса повышения квалификации")}
                 value={qual.topic}
                 onChange={(e) => {
                   const newQual = [...qualifications];
@@ -418,21 +420,21 @@ export default function EditTeacherPage() {
         {/* Achievements */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Достижения и награды</h2>
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Достижения и награды")}</h2>
             <Button
               size="xs"
               variant="light"
               leftSection={<IconPlus size={14} />}
               onClick={() => setAchievements([...achievements, ''])}
             >
-              Добавить
+              {msg("Добавить")}
             </Button>
           </div>
 
           {achievements.map((achievement, index) => (
             <div key={index} className="flex gap-2">
               <Textarea
-                placeholder="Описание достижения или награды"
+                placeholder={msg("Описание достижения или награды")}
                 value={achievement}
                 onChange={(e) => {
                   const newAch = [...achievements];
@@ -462,7 +464,7 @@ export default function EditTeacherPage() {
             href="/admin/teachers"
             className="px-4 py-2.5 text-sm text-gray-600 hover:text-gray-800 transition-colors"
           >
-            Отмена
+            {msg("Отмена")}
           </Link>
           <Button
             type="submit"
@@ -470,7 +472,7 @@ export default function EditTeacherPage() {
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >
-            Сохранить изменения
+            {msg("Сохранить изменения")}
           </Button>
         </div>
       </form>

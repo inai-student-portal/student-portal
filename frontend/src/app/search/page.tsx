@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Badge, Container, Group, SimpleGrid, Text, Title } from "@mantine/core";
@@ -28,6 +29,7 @@ const staticPages: PublicSearchHit[] = [
 ];
 
 function SearchResults() {
+  const { msg, formatLocale } = useLocale();
   const params = useSearchParams();
   const router = useRouter();
   const rawQuery = params.get("q") || "";
@@ -68,24 +70,26 @@ function SearchResults() {
 
   const staticResults = useMemo(() => {
     if (!query || query.length > 120) return [];
-    const needle = query.toLocaleLowerCase("ru-RU");
-    return staticPages.filter(item =>
-      item.title.toLocaleLowerCase("ru-RU").includes(needle) ||
-      item.description.toLocaleLowerCase("ru-RU").includes(needle)
+    const needle = query.toLocaleLowerCase(formatLocale);
+    return staticPages.map(item => ({
+      ...item, title: msg(item.title), description: msg(item.description),
+    })).filter((item, index) =>
+      [item.title, item.description, staticPages[index].title, staticPages[index].description]
+        .some(text => text.toLocaleLowerCase(formatLocale).includes(needle))
     );
-  }, [query]);
+  }, [query, msg, formatLocale]);
 
   const results = [...cmsResults, ...staticResults];
   const category = (kind: PublicSearchHit["kind"]) =>
-    kind === "news" ? "Новость" : kind === "event" ? "Мероприятие" : "Страница сайта";
+    kind === "news" ? msg("Новость") : kind === "event" ? msg("Мероприятие") : msg("Страница сайта");
 
   return (
     <>
       <Group gap={8} mb={24}>
         <IconSearch size={20} color="#1A235E" />
-        <Text c="dimmed" fw={500} size="sm">Главная / Поиск</Text>
+        <Text c="dimmed" fw={500} size="sm">{msg("Главная / Поиск")}</Text>
       </Group>
-      <Title order={1} mb={24} c="#1A235E">Поиск по сайту</Title>
+      <Title order={1} mb={24} c="#1A235E">{msg("Поиск по сайту")}</Title>
       <form
         className="flex flex-col gap-3 sm:flex-row mb-8"
         onSubmit={event => {
@@ -94,9 +98,9 @@ function SearchResults() {
         }}
       >
         <input
-          aria-label="Поиск по сайту"
+          aria-label={msg("Поиск по сайту")}
           className="w-full rounded-lg border border-gray-300 px-4 py-3"
-          placeholder="Новости, мероприятия, страницы..."
+          placeholder={msg("Новости, мероприятия, страницы...")}
           value={input}
           onChange={event => setInput(event.target.value)}
           maxLength={120}
@@ -105,17 +109,17 @@ function SearchResults() {
           type="submit"
           className="rounded-lg bg-[#1A235E] px-7 py-3 text-white font-semibold"
         >
-          Найти
+          {msg("Найти")}
         </button>
       </form>
-      {!query && <Text c="dimmed">Введите запрос, чтобы найти опубликованные материалы и страницы института.</Text>}
+      {!query && <Text c="dimmed">{msg("Введите запрос, чтобы найти опубликованные материалы и страницы института.")}</Text>}
       {query && !error && (
         <Text c="dimmed" mb={28} role="status">
-          {loading ? "Поиск опубликованных материалов..." :
-            `По запросу «${query}» найдено: ${results.length}`}
+          {loading ? msg("Поиск опубликованных материалов...") :
+            msg("По запросу «{0}» найдено: {1}", query, results.length)}
         </Text>
       )}
-      {error && <Text c="red" mb={24} role="alert">{error}</Text>}
+      {error && <Text c="red" mb={24} role="alert">{msg(error)}</Text>}
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
         {results.map(item => (
           <Link
@@ -125,17 +129,17 @@ function SearchResults() {
           >
             <Badge color="indigo" variant="light" mb={14}>{category(item.kind)}</Badge>
             <Title order={3} size="lg" c="#1A235E" mb={10}>{item.title}</Title>
-            {item.date && <Text c="dimmed" size="xs" mb={10}>{item.date}</Text>}
+            {item.date && <Text c="dimmed" size="xs" mb={10}>{new Date(item.date).toLocaleDateString(formatLocale)}</Text>}
             <Text c="dimmed" size="sm" lineClamp={3}>
-              {item.description || "Открыть материал"}
+              {item.description || msg("Открыть материал")}
             </Text>
           </Link>
         ))}
       </SimpleGrid>
       {query && !loading && !error && results.length === 0 && (
         <div className="rounded-2xl bg-gray-50 py-14 text-center">
-          <Text fw={600}>Ничего не найдено</Text>
-          <Text c="dimmed" size="sm">Попробуйте другой запрос.</Text>
+          <Text fw={600}>{msg("Ничего не найдено")}</Text>
+          <Text c="dimmed" size="sm">{msg("Попробуйте другой запрос.")}</Text>
         </div>
       )}
     </>
@@ -143,10 +147,11 @@ function SearchResults() {
 }
 
 export default function SearchPage() {
+  const { msg, formatLocale } = useLocale();
   return (
     <main className="min-h-screen bg-white py-12 md:py-20">
       <Container size="lg">
-        <Suspense fallback={<Text c="dimmed">Загрузка поиска...</Text>}>
+        <Suspense fallback={<Text c="dimmed">{msg("Загрузка поиска...")}</Text>}>
           <SearchResults />
         </Suspense>
       </Container>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { TextInput, Textarea, Button, FileInput, Switch } from '@mantine/core';
@@ -8,6 +9,7 @@ import Link from 'next/link';
 import { partnersAPI, uploadAPI, getImageUrl } from '@/lib/api';
 
 export default function EditPartnerPage() {
+  const { msg } = useLocale();
   const router = useRouter();
   const params = useParams();
   const partnerId = parseInt(params.id as string);
@@ -43,7 +45,7 @@ export default function EditPartnerPage() {
       setDetails(data.details && data.details.length > 0 ? data.details : ['']);
     } catch (error) {
       console.error('Failed to load partner:', error);
-      alert('Ошибка при загрузке данных');
+      alert(msg("Ошибка при загрузке данных"));
     } finally {
       setInitialLoading(false);
     }
@@ -58,7 +60,7 @@ export default function EditPartnerPage() {
       setLogo(result.url);
     } catch (error: any) {
       console.error('Failed to upload logo:', error);
-      alert('Ошибка при загрузке логотипа: ' + (error.message || 'Неизвестная ошибка'));
+      alert(msg("Ошибка при загрузке логотипа:") + " " + (error.message || msg("Неизвестная ошибка")));
     } finally {
       setUploading(false);
     }
@@ -82,7 +84,7 @@ export default function EditPartnerPage() {
     e.preventDefault();
 
     if (!title) {
-      alert('Заполните обязательное поле: Название');
+      alert(msg("Заполните обязательное поле: Название"));
       return;
     }
 
@@ -105,7 +107,7 @@ export default function EditPartnerPage() {
       router.push('/admin/partners');
     } catch (error: any) {
       console.error('Failed to update partner:', error);
-      alert('Ошибка при обновлении: ' + (error.message || 'Неизвестная ошибка'));
+      alert(msg("Ошибка при обновлении:") + " " + (error.message || msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -114,7 +116,7 @@ export default function EditPartnerPage() {
   if (initialLoading) {
     return (
       <div className="max-w-[900px] mx-auto py-20 text-center">
-        <p className="text-gray-500">Загрузка...</p>
+        <p className="text-gray-500">{msg("Загрузка...")}</p>
       </div>
     );
   }
@@ -125,8 +127,8 @@ export default function EditPartnerPage() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Редактировать партнера</h1>
-          <p className="text-xs text-gray-400">Обновите информацию о партнере</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Редактировать партнера")}</h1>
+          <p className="text-xs text-gray-400">{msg("Обновите информацию о партнере")}</p>
         </div>
 
         <Link
@@ -134,7 +136,7 @@ export default function EditPartnerPage() {
           className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-[#00c5b5] transition-colors"
         >
           <IconArrowLeft size={16} />
-          Назад
+          {msg("Назад")}
         </Link>
       </div>
 
@@ -142,11 +144,11 @@ export default function EditPartnerPage() {
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Основная информация</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Основная информация")}</h2>
 
           <TextInput
-            label="Название партнера"
-            placeholder="Элдик Банк"
+            label={msg("Название партнера")}
+            placeholder={msg("Элдик Банк")}
             value={title}
             onChange={(e) => setTitle(e.currentTarget.value)}
             required
@@ -154,8 +156,8 @@ export default function EditPartnerPage() {
           />
 
           <Textarea
-            label="Краткое описание"
-            placeholder="Описание партнерства и сотрудничества"
+            label={msg("Краткое описание")}
+            placeholder={msg("Описание партнерства и сотрудничества")}
             value={shortDesc}
             onChange={(e) => setShortDesc(e.currentTarget.value)}
             size="sm"
@@ -163,7 +165,7 @@ export default function EditPartnerPage() {
           />
 
           <TextInput
-            label="Ссылка на сайт"
+            label={msg("Ссылка на сайт")}
             placeholder="https://example.com"
             value={link}
             onChange={(e) => setLink(e.currentTarget.value)}
@@ -171,7 +173,7 @@ export default function EditPartnerPage() {
           />
 
           <TextInput
-            label="Порядок сортировки"
+            label={msg("Порядок сортировки")}
             placeholder="0"
             type="number"
             value={order}
@@ -180,7 +182,7 @@ export default function EditPartnerPage() {
           />
 
           <Switch
-            label="Активен"
+            label={msg("Активен")}
             checked={isActive}
             onChange={(e) => setIsActive(e.currentTarget.checked)}
           />
@@ -188,14 +190,14 @@ export default function EditPartnerPage() {
 
         {/* Logo Upload */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Логотип</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Логотип")}</h2>
 
           {logo && (
             <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-800 font-medium">Текущий логотип:</p>
+              <p className="text-sm text-blue-800 font-medium">{msg("Текущий логотип:")}</p>
               <img
                 src={getImageUrl(logo)}
-                alt="Current logo"
+                alt={msg("Текущий логотип")}
                 className="mt-2 w-32 h-32 object-contain border border-gray-200 rounded-lg"
               />
             </div>
@@ -203,10 +205,10 @@ export default function EditPartnerPage() {
 
           <div>
             <label className="block text-sm font-medium mb-2">
-              Загрузить новый логотип (опционально)
+              {msg("Загрузить новый логотип (опционально)")}
             </label>
             <FileInput
-              placeholder="Выберите изображение (JPG, PNG, до 5MB)"
+              placeholder={msg("Выберите изображение (JPG, PNG, до 5MB)")}
               accept="image/*"
               onChange={handleLogoUpload}
               leftSection={<IconUpload size={16} />}
@@ -214,7 +216,7 @@ export default function EditPartnerPage() {
               size="sm"
             />
             {uploading && (
-              <p className="text-xs text-gray-500 mt-2">Загрузка изображения...</p>
+              <p className="text-xs text-gray-500 mt-2">{msg("Загрузка изображения...")}</p>
             )}
           </div>
         </div>
@@ -222,14 +224,14 @@ export default function EditPartnerPage() {
         {/* Details */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Преимущества сотрудничества</h2>
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Преимущества сотрудничества")}</h2>
             <button
               type="button"
               onClick={addDetail}
               className="text-xs text-[#00c5b5] hover:text-[#00b0a2] font-semibold flex items-center gap-1"
             >
               <IconPlus size={14} />
-              Добавить
+              {msg("Добавить")}
             </button>
           </div>
 
@@ -237,7 +239,7 @@ export default function EditPartnerPage() {
             {details.map((detail, index) => (
               <div key={index} className="flex gap-2">
                 <TextInput
-                  placeholder="Проходить стажировки и практику"
+                  placeholder={msg("Проходить стажировки и практику")}
                   value={detail}
                   onChange={(e) => updateDetail(index, e.currentTarget.value)}
                   size="sm"
@@ -247,7 +249,7 @@ export default function EditPartnerPage() {
                   type="button"
                   onClick={() => removeDetail(index)}
                   className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                  title="Удалить"
+                  title={msg("Удалить")}
                 >
                   <IconTrash size={16} />
                 </button>
@@ -262,7 +264,7 @@ export default function EditPartnerPage() {
             href="/admin/partners"
             className="px-4 py-2.5 text-sm text-gray-600 hover:text-gray-800 transition-colors"
           >
-            Отмена
+            {msg("Отмена")}
           </Link>
           <Button
             type="submit"
@@ -270,7 +272,7 @@ export default function EditPartnerPage() {
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >
-            Сохранить изменения
+            {msg("Сохранить изменения")}
           </Button>
         </div>
       </form>

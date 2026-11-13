@@ -167,7 +167,7 @@ export function Header() {
             <div className="max-w-7xl mx-auto bg-white border border-gray-200 rounded-xl shadow-sm">
 
                 <div className="flex items-center justify-between gap-3 py-3 px-4 sm:px-6">
-                    <Link href="/" className="flex items-center gap-2 no-underline" aria-label="INAI — home">
+                    <Link href="/" className="flex items-center gap-2 no-underline" aria-label={'INAI — ' + t('home')}>
                         <span className="text-[28px] sm:text-[32px] font-black tracking-[-0.08em] leading-none text-[#1A235E]">INAI<span className="text-[#00a6a0]">.</span></span>
                         <span className="hidden sm:block w-px h-9 bg-slate-200 mx-1" aria-hidden="true" />
                         <span className="hidden sm:block max-w-44 text-[10px] leading-tight font-semibold text-slate-500">{t('institute')}</span>

@@ -25,7 +25,7 @@ export function AboutSection() {
               <div className="absolute bottom-0 right-0 w-[65%] aspect-[4/5] overflow-hidden">
                 <Image
                     src="/images/photo_2.png"
-                    alt="Students at INAI booth"
+                    alt={t('heroAlt')}
                     fill
                     className="object-cover"
                 />

@@ -1,3 +1,5 @@
+import { apiMessageSource } from "./api-messages";
+
 // API Base URL
 // In production all browser API/media URLs are same-origin through Caddy.
  // The development fallback stays localhost:8000 for `next dev`.
@@ -10,7 +12,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL !== undefined
 export function apiErrorMessage(payload: unknown, status: number, fallback: string): string {
   const body = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
   const detail = body.detail;
-  if (typeof detail === 'string' && detail.trim()) return detail;
+  if (typeof detail === 'string' && detail.trim()) return apiMessageSource(detail);
   if (Array.isArray(detail)) {
     const fields = detail
       .filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object')
@@ -25,7 +27,7 @@ export function apiErrorMessage(payload: unknown, status: number, fallback: stri
     }
     return 'Проверьте введённые данные и попробуйте снова.';
   }
-  if (typeof body.message === 'string' && body.message.trim()) return body.message;
+  if (typeof body.message === 'string' && body.message.trim()) return apiMessageSource(body.message);
   return `${fallback} (HTTP ${status})`;
 }
 

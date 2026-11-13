@@ -150,3 +150,8 @@ export type TranslationKey = keyof typeof translation.ru;
 export function translate(locale: Locale, key: TranslationKey): string {
   return (translation[locale] as Record<string, string>)[key] || translation.ru[key];
 }
+
+export const localeCookie = 'inai_locale';
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === 'string' && (locales as readonly string[]).includes(value);
+}

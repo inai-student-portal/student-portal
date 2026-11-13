@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, Group, Paper, Stack, Switch, Table, Text, Textarea, TextInput, Title } from "@mantine/core";
 import { adminAPI, type ClubPayload, type ClubRecord } from "@/lib/api";
@@ -51,6 +52,7 @@ function toPayload(form: EditorState): ClubPayload {
 }
 
 export default function AdminClubsPage() {
+  const { msg } = useLocale();
   const [clubs, setClubs] = useState<ClubRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -117,7 +119,7 @@ export default function AdminClubsPage() {
   }
 
   async function archive(club: ClubRecord) {
-    if (!window.confirm("Скрыть клуб с сайта и сохранить его данные в архиве?")) return;
+    if (!window.confirm(msg("Скрыть клуб с сайта и сохранить его данные в архиве?"))) return;
     setError(""); setNotice("");
     try {
       await adminAPI.deactivateClub(club.id);
@@ -132,50 +134,50 @@ export default function AdminClubsPage() {
     <Stack gap="lg" className="max-w-[1100px] mx-auto">
       <Group justify="space-between" align="center">
         <div>
-          <Title order={1} size="h2">Студенческие клубы</Title>
-          <Text c="dimmed" size="sm">Управление карточками клубов, публикацией и контактами кураторов.</Text>
+          <Title order={1} size="h2">{msg("Студенческие клубы")}</Title>
+          <Text c="dimmed" size="sm">{msg("Управление карточками клубов, публикацией и контактами кураторов.")}</Text>
         </div>
-        <Button color="#141A51" onClick={startNew}>Добавить клуб</Button>
+        <Button color="#141A51" onClick={startNew}>{msg("Добавить клуб")}</Button>
       </Group>
-      {error && <Alert role="alert" color="red">{error}</Alert>}
-      {notice && <Text role="status" c="teal">{notice}</Text>}
+      {error && <Alert role="alert" color="red">{msg(error)}</Alert>}
+      {notice && <Text role="status" c="teal">{msg(notice)}</Text>}
       {editingId !== null && (
         <Paper withBorder p="lg" radius="md">
           <form onSubmit={submit}>
             <Stack gap="md">
-              <Title order={2} size="h3">{editingId === "new" ? "Новый клуб" : "Редактирование клуба"}</Title>
-              <TextInput label="Название клуба" required value={form.name}
+              <Title order={2} size="h3">{editingId === "new" ? msg("Новый клуб") : msg("Редактирование клуба")}</Title>
+              <TextInput label={msg("Название клуба")} required value={form.name}
                 onChange={event => update("name", event.currentTarget.value)} />
-              <TextInput label="URL (slug)" description="Оставьте пустым для автоматического создания из названия. Изменение URL существующего клуба сломает старые ссылки."
+              <TextInput label="URL (slug)" description={msg("Оставьте пустым для автоматического создания из названия. Изменение URL существующего клуба сломает старые ссылки.")}
                 value={form.slug} onChange={event => update("slug", event.currentTarget.value)} />
-              <TextInput label="Категория" value={form.category}
+              <TextInput label={msg("Категория")} value={form.category}
                 onChange={event => update("category", event.currentTarget.value)} />
-              <Textarea label="Описание" value={form.description} autosize minRows={2}
+              <Textarea label={msg("Описание")} value={form.description} autosize minRows={2}
                 onChange={event => update("description", event.currentTarget.value)} />
-              <Textarea label="Направления деятельности" description="По одному пункту на строку"
+              <Textarea label={msg("Направления деятельности")} description={msg("По одному пункту на строку")}
                 value={form.activities} autosize minRows={2}
                 onChange={event => update("activities", event.currentTarget.value)} />
-              <Textarea label="Преимущества" description="По одному пункту на строку"
+              <Textarea label={msg("Преимущества")} description={msg("По одному пункту на строку")}
                 value={form.benefits} autosize minRows={2}
                 onChange={event => update("benefits", event.currentTarget.value)} />
-              <Textarea label="Цитата или мотивация" value={form.quote}
+              <Textarea label={msg("Цитата или мотивация")} value={form.quote}
                 onChange={event => update("quote", event.currentTarget.value)} />
-              <TextInput label="Путь к изображению клуба" value={form.image_url}
+              <TextInput label={msg("Путь к изображению клуба")} value={form.image_url}
                 onChange={event => update("image_url", event.currentTarget.value)} />
-              <TextInput label="Имя руководителя" value={form.leader_name}
+              <TextInput label={msg("Имя руководителя")} value={form.leader_name}
                 onChange={event => update("leader_name", event.currentTarget.value)} />
-              <TextInput label="Должность руководителя" value={form.leader_role}
+              <TextInput label={msg("Должность руководителя")} value={form.leader_role}
                 onChange={event => update("leader_role", event.currentTarget.value)} />
-              <TextInput label="Email руководителя" value={form.leader_email} type="email"
+              <TextInput label={msg("Email руководителя")} value={form.leader_email} type="email"
                 onChange={event => update("leader_email", event.currentTarget.value)} />
-              <TextInput label="Путь к фото руководителя" value={form.leader_image}
+              <TextInput label={msg("Путь к фото руководителя")} value={form.leader_image}
                 onChange={event => update("leader_image", event.currentTarget.value)} />
-              <Switch label="Показывать клуб на сайте" checked={form.is_active}
+              <Switch label={msg("Показывать клуб на сайте")} checked={form.is_active}
                 onChange={event => update("is_active", event.currentTarget.checked)} />
-              <Text c="dimmed" size="xs">Новые клубы по умолчанию скрыты до проверки информации. В архиве сохраняются записи и заявки.</Text>
+              <Text c="dimmed" size="xs">{msg("Новые клубы по умолчанию скрыты до проверки информации. В архиве сохраняются записи и заявки.")}</Text>
               <Group justify="flex-end">
-                <Button variant="default" disabled={saving} onClick={() => { setEditingId(null); setError(""); }}>Отмена</Button>
-                <Button type="submit" loading={saving} color="#141A51">Сохранить клуб</Button>
+                <Button variant="default" disabled={saving} onClick={() => { setEditingId(null); setError(""); }}>{msg("Отмена")}</Button>
+                <Button type="submit" loading={saving} color="#141A51">{msg("Сохранить клуб")}</Button>
               </Group>
             </Stack>
           </form>
@@ -183,31 +185,31 @@ export default function AdminClubsPage() {
       )}
       <Paper withBorder radius="md" p="md">
         <Group justify="space-between" mb="md">
-          <Title order={2} size="h3">Все клубы</Title>
-          <Button variant="light" onClick={() => { void reload(); }} disabled={loading}>Обновить список</Button>
+          <Title order={2} size="h3">{msg("Все клубы")}</Title>
+          <Button variant="light" onClick={() => { void reload(); }} disabled={loading}>{msg("Обновить список")}</Button>
         </Group>
-        {loading ? <Text role="status">Загрузка клубов…</Text> : clubs.length === 0 ? (
-          <Text c="dimmed">Клубы пока не созданы.</Text>
+        {loading ? <Text role="status">{msg("Загрузка клубов…")}</Text> : clubs.length === 0 ? (
+          <Text c="dimmed">{msg("Клубы пока не созданы.")}</Text>
         ) : (
           <div className="overflow-x-auto">
             <Table striped highlightOnHover>
               <Table.Thead><Table.Tr>
-                <Table.Th>Название</Table.Th><Table.Th>URL</Table.Th>
-                <Table.Th>Публикация</Table.Th><Table.Th>Действия</Table.Th>
+                <Table.Th>{msg("Название")}</Table.Th><Table.Th>URL</Table.Th>
+                <Table.Th>{msg("Публикация")}</Table.Th><Table.Th>{msg("Действия")}</Table.Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>{clubs.map(club => (
                 <Table.Tr key={club.id}>
                   <Table.Td>{club.name}</Table.Td>
-                  <Table.Td>{club.slug || "Не задан"}</Table.Td>
+                  <Table.Td>{club.slug || msg("Не задан")}</Table.Td>
                   <Table.Td><Badge color={club.is_active ? "teal" : "gray"}>
-                    {club.is_active ? "На сайте" : "Скрыт"}
+                    {club.is_active ? msg("На сайте") : msg("Скрыт")}
                   </Badge></Table.Td>
                   <Table.Td><Group gap="xs">
                     <Button size="xs" variant="light" onClick={() => startEdit(club)}
-                      aria-label={"Редактировать " + club.name}>Редактировать</Button>
+                      aria-label={"Редактировать " + club.name}>{msg("Редактировать")}</Button>
                     {club.is_active && <Button size="xs" color="red" variant="light"
                       onClick={() => { void archive(club); }}
-                      aria-label={"В архив " + club.name}>В архив</Button>}
+                      aria-label={"В архив " + club.name}>{msg("В архив")}</Button>}
                   </Group></Table.Td>
                 </Table.Tr>
               ))}</Table.Tbody>

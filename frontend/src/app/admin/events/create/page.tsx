@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,6 +20,7 @@ const categories = ['Воркаут', 'Хакатоны', 'Гостевые ле
 const tags = ['IT', 'Программирование', 'DAAD', 'Студсовет', 'Карьера', 'Германия', 'Мастер-класс'];
 
 export default function CreateEventPage() {
+    const { msg } = useLocale();
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -58,7 +60,7 @@ export default function CreateEventPage() {
             setCoverImage(result.url);
         } catch (error) {
             console.error('Failed to upload image:', error);
-            alert('Ошибка загрузки изображения');
+            alert(msg("Ошибка загрузки изображения"));
         } finally {
             setUploading(false);
         }
@@ -66,7 +68,7 @@ export default function CreateEventPage() {
 
     const handleSubmit = async () => {
         if (!title || !content) {
-            alert('Заполните обязательные поля: название и описание мероприятия');
+            alert(msg("Заполните обязательные поля: название и описание мероприятия"));
             return;
         }
 
@@ -93,11 +95,11 @@ export default function CreateEventPage() {
             };
 
             await eventsAPI.create(eventData);
-            alert('Мероприятие успешно создано!');
+            alert(msg("Мероприятие успешно создано!"));
             router.push('/admin/events');
         } catch (error: any) {
             console.error('Failed to create event:', error);
-            alert(error.message || 'Ошибка при создании мероприятия');
+            alert(error.message || msg("Ошибка при создании мероприятия"));
         } finally {
             setLoading(false);
         }
@@ -111,15 +113,15 @@ export default function CreateEventPage() {
                 <div className="space-y-1">
                     <Link href="/admin/events" className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-[#00c5b5] transition-colors mb-1">
                         <IconArrowLeft size={14} />
-                        Назад к мероприятиям
+                        {msg("Назад к мероприятиям")}
                     </Link>
                     <div className="flex items-center gap-2.5">
-                        <h1 className="text-2xl font-bold text-[#1a2744]">Добавление мероприятия</h1>
+                        <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Добавление мероприятия")}</h1>
                         <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">
-                            Черновик
+                            {msg("Черновик")}
                         </Badge>
                     </div>
-                    <p className="text-xs text-gray-400">Создание нового события или лекции в календаре КГИИПИ</p>
+                    <p className="text-xs text-gray-400">{msg("Создание нового события или лекции в календаре КГИИПИ")}</p>
                 </div>
 
                 {/* Кнопки действий */}
@@ -131,7 +133,7 @@ export default function CreateEventPage() {
                         className="bg-[#00c5b5] hover:bg-[#00b0a2]"
                         radius="xl"
                     >
-                        Сохранить мероприятие
+                        {msg("Сохранить мероприятие")}
                     </Button>
                 </div>
             </div>
@@ -145,8 +147,8 @@ export default function CreateEventPage() {
                     {/* Блок ввода заголовка */}
                     <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-3">
                         <TextInput
-                            label="Название мероприятия"
-                            placeholder="Например: Осенний Хакатон КГИИПИ 2026..."
+                            label={msg("Название мероприятия")}
+                            placeholder={msg("Например: Осенний Хакатон КГИИПИ 2026...")}
                             value={title}
                             onChange={(e) => handleTitleChange(e.currentTarget.value)}
                             required
@@ -159,7 +161,7 @@ export default function CreateEventPage() {
                         <div className="flex items-center justify-between bg-[#f4f6fb] px-3 py-2 rounded-xl border border-[#e4e8f0]/40">
                             <div className="flex items-center gap-2 min-w-0">
                                 <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Slug:</span>
-                                <span className="text-xs font-mono text-gray-600 truncate">/{slug || 'авто-генерация'}</span>
+                                <span className="text-xs font-mono text-gray-600 truncate">/{slug || msg("авто-генерация")}</span>
                             </div>
                         </div>
                     </div>
@@ -176,7 +178,7 @@ export default function CreateEventPage() {
                                     activeTab === 'content' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                                 }`}
                             >
-                                Контент
+                                {msg("Контент")}
                             </button>
                             <button
                                 type="button"
@@ -193,8 +195,8 @@ export default function CreateEventPage() {
                         {activeTab === 'content' && (
                             <div className="space-y-5">
                                 <Textarea
-                                    label="Краткое описание"
-                                    placeholder="Краткая информация о мероприятии..."
+                                    label={msg("Краткое описание")}
+                                    placeholder={msg("Краткая информация о мероприятии...")}
                                     value={excerpt}
                                     onChange={(e) => setExcerpt(e.currentTarget.value)}
                                     minRows={3}
@@ -203,8 +205,8 @@ export default function CreateEventPage() {
                                 />
 
                                 <Textarea
-                                    label="Описание программы"
-                                    placeholder="Подробное описание мероприятия, программа, условия участия..."
+                                    label={msg("Описание программы")}
+                                    placeholder={msg("Подробное описание мероприятия, программа, условия участия...")}
                                     value={content}
                                     onChange={(e) => setContent(e.currentTarget.value)}
                                     minRows={12}
@@ -219,27 +221,27 @@ export default function CreateEventPage() {
                         {activeTab === 'seo' && (
                             <div className="space-y-4">
                                 <TextInput
-                                    label="SEO заголовок"
-                                    placeholder="Заголовок для поисковых систем..."
+                                    label={msg("SEO заголовок")}
+                                    placeholder={msg("Заголовок для поисковых систем...")}
                                     value={seoTitle}
                                     onChange={(e) => setSeoTitle(e.currentTarget.value)}
                                     radius="md"
-                                    description="Рекомендуется 50–60 символов"
+                                    description={msg("Рекомендуется 50–60 символов")}
                                     classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1' }}
                                 />
                                 <Textarea
                                     label="Meta description"
-                                    placeholder="Описание для выдачи в поисковиках..."
+                                    placeholder={msg("Описание для выдачи в поисковиках...")}
                                     value={seoDescription}
                                     onChange={(e) => setSeoDescription(e.currentTarget.value)}
                                     minRows={3}
                                     radius="md"
-                                    description="Рекомендуется 120–160 символов"
+                                    description={msg("Рекомендуется 120–160 символов")}
                                     classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1' }}
                                 />
                                 <TextInput
-                                    label="Ключевые слова"
-                                    placeholder="Через запятую..."
+                                    label={msg("Ключевые слова")}
+                                    placeholder={msg("Через запятую...")}
                                     value={seoKeywords}
                                     onChange={(e) => setSeoKeywords(e.currentTarget.value)}
                                     radius="md"
@@ -258,15 +260,15 @@ export default function CreateEventPage() {
                     <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
                         <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                             <IconSettings size={16} className="text-[#00c5b5]" />
-                            Публикация
+                            {msg("Публикация")}
                         </h3>
                         <div className="space-y-3">
                             <Select
-                                label="Статус"
+                                label={msg("Статус")}
                                 data={[
-                                    { value: 'draft', label: 'Черновик' },
-                                    { value: 'published', label: 'Опубликовано' },
-                                    { value: 'archived', label: 'Завершено' },
+                                    { value: 'draft', label: msg("Черновик") },
+                                    { value: 'published', label: msg("Опубликовано") },
+                                    { value: 'archived', label: msg("Завершено") },
                                 ]}
                                 value={status}
                                 onChange={setStatus}
@@ -281,11 +283,11 @@ export default function CreateEventPage() {
                     <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
                         <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                             <IconCalendar size={16} className="text-blue-500" />
-                            Детали мероприятия
+                            {msg("Детали мероприятия")}
                         </h3>
                         <div className="space-y-3">
                             <TextInput
-                                label="Дата проведения"
+                                label={msg("Дата проведения")}
                                 type="date"
                                 value={eventDate}
                                 onChange={(e) => setEventDate(e.currentTarget.value)}
@@ -295,7 +297,7 @@ export default function CreateEventPage() {
                                 classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                             />
                             <TextInput
-                                label="Время начала"
+                                label={msg("Время начала")}
                                 type="time"
                                 value={eventTime}
                                 onChange={(e) => setEventTime(e.currentTarget.value)}
@@ -305,8 +307,8 @@ export default function CreateEventPage() {
                                 classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                             />
                             <TextInput
-                                label="Место проведения"
-                                placeholder="Например: Конференц-зал (3 этаж)"
+                                label={msg("Место проведения")}
+                                placeholder={msg("Например: Конференц-зал (3 этаж)")}
                                 value={location}
                                 onChange={(e) => setLocation(e.currentTarget.value)}
                                 leftSection={<IconMapPin size={15} />}
@@ -315,8 +317,8 @@ export default function CreateEventPage() {
                                 classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                             />
                             <TextInput
-                                label="Организатор"
-                                placeholder="Например: Студсовет"
+                                label={msg("Организатор")}
+                                placeholder={msg("Например: Студсовет")}
                                 value={organizer}
                                 onChange={(e) => setOrganizer(e.currentTarget.value)}
                                 leftSection={<IconUser size={15} />}
@@ -331,13 +333,13 @@ export default function CreateEventPage() {
                     <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
                         <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                             <IconTag size={16} className="text-purple-500" />
-                            Классификация
+                            {msg("Классификация")}
                         </h3>
                         <div className="space-y-3">
                             <Select
-                                label="Категория"
-                                placeholder="Выберите категорию"
-                                data={categories}
+                                label={msg("Категория")}
+                                placeholder={msg("Выберите категорию")}
+                                data={categories.map(value => ({ value, label: msg(value) }))}
                                 value={category}
                                 onChange={setCategory}
                                 radius="md"
@@ -345,9 +347,9 @@ export default function CreateEventPage() {
                                 classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                             />
                             <MultiSelect
-                                label="Теги"
-                                placeholder="Выберите теги"
-                                data={tags}
+                                label={msg("Теги")}
+                                placeholder={msg("Выберите теги")}
+                                data={tags.map(value => ({ value, label: msg(value) }))}
                                 value={selTags}
                                 onChange={setSelTags}
                                 radius="md"
@@ -363,11 +365,11 @@ export default function CreateEventPage() {
                     <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
                         <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                             <IconPhoto size={16} className="text-amber-500" />
-                            Обложка мероприятия
+                            {msg("Обложка мероприятия")}
                         </h3>
                         <div className="space-y-3">
                             <FileInput
-                                placeholder={uploading ? "Загрузка..." : "Загрузить изображение"}
+                                placeholder={uploading ? msg("Загрузка...") : msg("Загрузить изображение")}
                                 accept="image/*"
                                 onChange={handleImageUpload}
                                 disabled={uploading}
@@ -379,7 +381,7 @@ export default function CreateEventPage() {
                                 <div className="mt-2">
                                     <img
                                         src={`http://localhost:8000${coverImage}`}
-                                        alt="Preview"
+                                        alt={msg("Предпросмотр")}
                                         className="w-full rounded-lg"
                                     />
                                 </div>
@@ -391,14 +393,14 @@ export default function CreateEventPage() {
                     <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-3">
                         <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                             <IconFileText size={16} className="text-rose-500" />
-                            Дополнительно
+                            {msg("Дополнительно")}
                         </h3>
 
                         <div className="space-y-3.5 pt-1">
                             <div className="flex items-center justify-between gap-4">
                                 <div>
-                                    <span className="block text-xs font-semibold text-[#1a2744]">Рекомендуемое</span>
-                                    <span className="block text-[11px] text-gray-400">Показывать в топе</span>
+                                    <span className="block text-xs font-semibold text-[#1a2744]">{msg("Рекомендуемое")}</span>
+                                    <span className="block text-[11px] text-gray-400">{msg("Показывать в топе")}</span>
                                 </div>
                                 <Switch
                                     checked={isFeatured}

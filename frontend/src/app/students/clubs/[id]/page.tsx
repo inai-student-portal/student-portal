@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Grid, List, TextInput, Button } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -16,6 +17,7 @@ const validateContact = (value: string): boolean => {
 };
 
 export default function ClubDetailsPage() {
+  const { msg } = useLocale();
   const params = useParams();
   const currentId = params?.id as string;
 
@@ -73,8 +75,8 @@ export default function ClubDetailsPage() {
   if (loadError || !club) {
     return (
       <Container size="lg" py={80}>
-        <Text role="alert" mb="md">Не удалось загрузить сведения о клубе. Возможно, он больше не опубликован или сервис недоступен.</Text>
-        <Button onClick={() => void loadClubData()}>Попробовать снова</Button>
+        <Text role="alert" mb="md">{msg("Не удалось загрузить сведения о клубе. Возможно, он больше не опубликован или сервис недоступен.")}</Text>
+        <Button onClick={() => void loadClubData()}>{msg("Попробовать снова")}</Button>
       </Container>
     );
   }
@@ -100,7 +102,7 @@ export default function ClubDetailsPage() {
       await loadMyClubs();
       setIsSuccess(true);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Не удалось отправить заявку');
+      setActionError(error instanceof Error ? error.message : "Не удалось отправить заявку");
     } finally {
       setSubmitting(false);
     }
@@ -119,7 +121,7 @@ export default function ClubDetailsPage() {
       setIsSuccess(false);
       await loadMyClubs();
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Не удалось обновить заявку');
+      setActionError(error instanceof Error ? error.message : "Не удалось обновить заявку");
     } finally {
       setSubmitting(false);
     }
@@ -143,11 +145,11 @@ export default function ClubDetailsPage() {
           <Group gap={8} mb={40}>
             <IconSchool size={20} color="#1A235E" stroke={1.5} />
             <Group gap={6}>
-              <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>Студентам</Text>
+              <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>{msg("Студентам")}</Text>
               <Text c="dimmed" fw={500} size="sm" tt="uppercase"> / </Text>
               <Text component={Link} href="/students/senate" c="dimmed" fw={500} size="sm" tt="uppercase"
                     style={{ letterSpacing: '1px' }} className="hover:text-[#1A235E]">
-                Студенческий сенат
+                {msg("Студенческий сенат")}
               </Text>
               <Text c="dimmed" fw={500} size="sm" tt="uppercase"> / </Text>
               <Text c="#1A235E" fw={600} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
@@ -169,7 +171,7 @@ export default function ClubDetailsPage() {
           )}
 
           {/* Основные направления */}
-          <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>Основные направления деятельности</Title>
+          <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>{msg("Основные направления деятельности")}</Title>
           <List spacing="sm" size="md" c="#495057" mb={60} style={{ paddingLeft: '20px' }}>
             {club.activities?.map((act: string, idx: number) => <List.Item key={idx}>{act}</List.Item>)}
           </List>
@@ -177,20 +179,20 @@ export default function ClubDetailsPage() {
           {/* Почему стоит вступить */}
           <Grid gutter={60} align="center" mb={60}>
             <Grid.Col span={{ base: 12, md: 7 }}>
-              <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>Почему стоит вступить в клуб?</Title>
+              <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>{msg("Почему стоит вступить в клуб?")}</Title>
               <Box style={{ borderLeft: '4px solid #1A235E', paddingLeft: '20px' }}>
                 <Text c="#495057" size="md" lh={1.7}>{club.quote}</Text>
               </Box>
             </Grid.Col>
             <Grid.Col span={{ base: 12, md: 5 }}>
               <Box style={{ position: 'relative', width: '100%', height: '250px' }}>
-                {club.image_url ? <Image src={getImageUrl(club.image_url)} alt={`Изображение клуба ${club.name}`} fill style={{ objectFit: 'contain' }} unoptimized /> : <Box className="h-full flex items-center justify-center bg-gray-50 rounded-lg"><Text c="dimmed">Фото клуба пока не добавлено</Text></Box>}
+                {club.image_url ? <Image src={getImageUrl(club.image_url)} alt={msg("Изображение клуба {0}", club.name)} fill style={{ objectFit: 'contain' }} unoptimized /> : <Box className="h-full flex items-center justify-center bg-gray-50 rounded-lg"><Text c="dimmed">{msg("Фото клуба пока не добавлено")}</Text></Box>}
               </Box>
             </Grid.Col>
           </Grid>
 
           {/* Что это дает */}
-          <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>Что это дает студенту?</Title>
+          <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>{msg("Что это дает студенту?")}</Title>
           <List spacing="sm" size="md" c="#495057" mb={80} style={{ paddingLeft: '20px' }}>
             {club.benefits?.map((ben: string, idx: number) => <List.Item key={idx}>{ben}</List.Item>)}
           </List>
@@ -203,7 +205,7 @@ export default function ClubDetailsPage() {
           }}>
             <Box style={{ position: 'relative', width: '120px', height: '140px', backgroundColor: '#1A235E', borderRadius: '12px' }}>
               <Box style={{ position: 'absolute', top: 0, left: '15px', right: 0, bottom: 0, overflow: 'hidden', borderRadius: '0 12px 12px 0' }}>
-                {club.leader_image ? <Image src={getImageUrl(club.leader_image)} alt={club.leader_name || 'Представитель клуба'} fill style={{ objectFit: 'cover' }} unoptimized /> : <Box className="h-full flex items-center justify-center text-white"><IconSchool size={36} /></Box>}
+                {club.leader_image ? <Image src={getImageUrl(club.leader_image)} alt={club.leader_name || msg("Представитель клуба")} fill style={{ objectFit: 'cover' }} unoptimized /> : <Box className="h-full flex items-center justify-center text-white"><IconSchool size={36} /></Box>}
               </Box>
             </Box>
             <Box flex={1}>
@@ -216,43 +218,42 @@ export default function ClubDetailsPage() {
           {/* A club application saves only the selected club and a contact method. */}
           <Box style={{ maxWidth: '700px', margin: '0 auto', backgroundColor: 'white', borderRadius: '24px', padding: '40px 32px', boxShadow: '0 20px 50px rgba(0,0,0,0.05)', border: '1px solid #f1f3f5' }}>
             <Title order={2} ta="center" c="#212529" style={{ fontSize: '30px' }} mb={24}>
-              Вступить в клуб
+              {msg("Вступить в клуб")}
             </Title>
             {actionError && <Text role="alert" c="red" mb="md">{actionError}</Text>}
             {membershipError && (
               <Box role="alert" ta="center" mb="md">
                 <Text c="red" size="sm" mb="sm">
-                  Статус ваших заявок недоступен. Для подачи заявки войдите в личный кабинет
-                  или повторите проверку статуса.
+                  {msg("Статус ваших заявок недоступен. Для подачи заявки войдите в личный кабинет или повторите проверку статуса.")}
                 </Text>
                 <Group justify="center">
-                  <Button component={Link} href="/login" variant="outline">Войти</Button>
-                  <Button variant="light" onClick={() => void loadMyClubs()}>Повторить проверку</Button>
+                  <Button component={Link} href="/login" variant="outline">{msg("Войти")}</Button>
+                  <Button variant="light" onClick={() => void loadMyClubs()}>{msg("Повторить проверку")}</Button>
                 </Group>
               </Box>
             )}
             {membershipError ? null : isSuccess ? (
-              <Text role="status" ta="center" c="teal">Заявка сохранена и ожидает решения администратора. Проверить её статус можно в личном кабинете.</Text>
+              <Text role="status" ta="center" c="teal">{msg("Заявка сохранена и ожидает решения администратора. Проверить её статус можно в личном кабинете.")}</Text>
             ) : membership ? (
               <Box ta="center">
                 <Text fw={600} c="#1A235E" mb="md">
-                  {membership.status === 'pending' ? 'Заявка на рассмотрении' : 'Вы состоите в этом клубе'}
+                  {membership.status === 'pending' ? msg("Заявка на рассмотрении") : msg("Вы состоите в этом клубе")}
                 </Text>
                 <Group justify="center">
-                  <Button component={Link} href="/students/profile" variant="outline" color="#1A235E">Личный кабинет</Button>
+                  <Button component={Link} href="/students/profile" variant="outline" color="#1A235E">{msg("Личный кабинет")}</Button>
                   <Button variant="outline" color="red" loading={submitting} onClick={handleCancelOrLeave}>
-                    {membership.status === 'pending' ? 'Отменить заявку' : 'Покинуть клуб'}
+                    {membership.status === 'pending' ? msg("Отменить заявку") : msg("Покинуть клуб")}
                   </Button>
                 </Group>
               </Box>
             ) : (
               <Box>
-                <Text mb="sm" c="dimmed" size="sm">Для заявки требуется только контакт. Имя и учебная группа берутся из вашей учётной записи.</Text>
-                <TextInput label="Контакт в Telegram или WhatsApp" placeholder="@username или +996XXXXXXXXX"
+                <Text mb="sm" c="dimmed" size="sm">{msg("Для заявки требуется только контакт. Имя и учебная группа берутся из вашей учётной записи.")}</Text>
+                <TextInput label={msg("Контакт в Telegram или WhatsApp")} placeholder={msg("@username или +996XXXXXXXXX")}
                   value={contact} onChange={event => { setContact(event.currentTarget.value); setContactError(''); }}
                   error={contactError} styles={inputStyles(!!contactError)} mb="lg" />
                 <Button fullWidth size="lg" color="#141A51" loading={submitting || loadingClubs}
-                  disabled={submitting || loadingClubs || membershipError} onClick={handleSubmit}>Отправить заявку</Button>
+                  disabled={submitting || loadingClubs || membershipError} onClick={handleSubmit}>{msg("Отправить заявку")}</Button>
               </Box>
             )}
           </Box>

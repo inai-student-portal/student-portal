@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/components/layout/LocaleProvider";
 import Image from 'next/image';
 
 interface PartnerProps {
@@ -12,16 +15,17 @@ interface PartnerProps {
 }
 
 export function PartnerTab({ data }: PartnerProps) {
+    const { msg } = useLocale();
     return (
         <div className="flex flex-col">
             <h2 className="text-[24px] font-bold text-[#1A235E] mb-8">
-                {data.title || "Ассоциированный партнер"}
+                {data.title || msg("Ассоциированный партнер")}
             </h2>
 
             <div className="mb-10">
                 <Image
                     src={data.image}
-                    alt="Partner Logo"
+                    alt={msg("Логотип партнёра")}
                     width={450}
                     height={150}
                     style={{ height: 'auto' }}
@@ -33,7 +37,7 @@ export function PartnerTab({ data }: PartnerProps) {
                 <p>{data.description}</p>
 
                 <div className="mt-2">
-                    <p className="font-bold mb-4 text-[#1A235E]">Ассоциированный партнер:</p>
+                    <p className="font-bold mb-4 text-[#1A235E]">{msg("Ассоциированный партнер:")}</p>
                     <ul className="list-none p-0 space-y-3">
                         {data.tasks.map((task, index) => (
                             <li key={index} className="flex gap-2">

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState } from 'react';
 import { Button, Select, Textarea, TextInput } from '@mantine/core';
 import { IconDeviceFloppy, IconPlus, IconTrash } from '@tabler/icons-react';
@@ -23,6 +24,7 @@ const categories = [
 const editableCategories = categories.filter(item => item.value !== 'all');
 
 export default function SettingsPage() {
+  const { msg } = useLocale();
   const [settings, setSettings] = useState<SettingRecord[]>([]);
   const [category, setCategory] = useState('all');
   const [reloadKey, setReloadKey] = useState(0);
@@ -52,7 +54,7 @@ export default function SettingsPage() {
       .catch((cause: unknown) => {
         if (!active) return;
         setSettings([]);
-        setLoadError(cause instanceof Error ? cause.message : 'Не удалось загрузить настройки.');
+        setLoadError(cause instanceof Error ? cause.message : "Не удалось загрузить настройки.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -64,7 +66,7 @@ export default function SettingsPage() {
 
   const changeCategory = (next: string | null) => {
     if (!next || next === category) return;
-    if (dirty && !window.confirm('Несохранённые изменения будут потеряны. Продолжить?')) return;
+    if (dirty && !window.confirm(msg("Несохранённые изменения будут потеряны. Продолжить?"))) return;
     setCategory(next);
     if (next !== 'all') setNewCategory(next);
     setError('');
@@ -88,7 +90,7 @@ export default function SettingsPage() {
       setNotice('Изменения сохранены на сервере.');
       refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось сохранить настройки.');
+      setError(cause instanceof Error ? cause.message : "Не удалось сохранить настройки.");
     } finally {
       setSaving(false);
     }
@@ -120,14 +122,14 @@ export default function SettingsPage() {
       setNotice('Настройка создана на сервере.');
       refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось создать настройку.');
+      setError(cause instanceof Error ? cause.message : "Не удалось создать настройку.");
     } finally {
       setCreating(false);
     }
   };
 
   const handleDelete = async (setting: SettingRecord) => {
-    if (!window.confirm('Удалить настройку «' + setting.key + '»? Это может повлиять на публичный сайт.')) return;
+    if (!window.confirm(msg("Удалить настройку «{0}»? Это может повлиять на публичный сайт.", setting.key))) return;
     setDeletingId(setting.id);
     setError('');
     setNotice('');
@@ -136,7 +138,7 @@ export default function SettingsPage() {
       setNotice('Настройка удалена на сервере.');
       refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось удалить настройку.');
+      setError(cause instanceof Error ? cause.message : "Не удалось удалить настройку.");
     } finally {
       setDeletingId(null);
     }
@@ -148,39 +150,38 @@ export default function SettingsPage() {
     <div className="max-w-[1000px] mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#1a2744]">Настройки сайта</h1>
-          <p className="text-sm text-gray-500">Управление сохранёнными настройками портала.</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Настройки сайта")}</h1>
+          <p className="text-sm text-gray-500">{msg("Управление сохранёнными настройками портала.")}</p>
         </div>
         <Button onClick={() => void handleSave()} loading={saving}
           disabled={!dirty || loading || !!loadError || busy}
           leftSection={<IconDeviceFloppy size={16} />} radius="xl" size="sm">
-          Сохранить изменения
+          {msg("Сохранить изменения")}
         </Button>
       </div>
 
       <p className="text-sm text-gray-600">
-        Изменения сохраняются в базе данных. Публичные страницы обновляются только там,
-        где контент подключён к API настроек; статические разделы пока требуют отдельного обновления.
+        {msg("Изменения сохраняются в базе данных. Публичные страницы обновляются только там, где контент подключён к API настроек; статические разделы пока требуют отдельного обновления.")}
       </p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="text-sm text-teal-700">{notice}</p>}
+      {error && <p role="alert" className="text-sm text-red-700">{msg(error)}</p>}
+      {notice && <p role="status" className="text-sm text-teal-700">{msg(notice)}</p>}
 
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
-        <Select label="Категория" data={categories} value={category}
+        <Select label={msg("Категория")} data={categories.map(item => ({ ...item, label: msg(item.label) }))} value={category}
           onChange={changeCategory} disabled={busy} allowDeselect={false}
           radius="md" size="sm" />
       </div>
 
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
         {loading ? (
-          <p role="status" className="text-center py-10 text-sm text-gray-500">Загрузка настроек…</p>
+          <p role="status" className="text-center py-10 text-sm text-gray-500">{msg("Загрузка настроек…")}</p>
         ) : loadError ? (
           <div role="alert" className="text-center py-10 text-red-700">
-            <p>Не удалось загрузить настройки. {loadError}</p>
-            <Button variant="light" onClick={refresh} mt="md">Повторить загрузку</Button>
+            <p>{msg("Не удалось загрузить настройки.") + " "}{msg(loadError)}</p>
+            <Button variant="light" onClick={refresh} mt="md">{msg("Повторить загрузку")}</Button>
           </div>
         ) : settings.length === 0 ? (
-          <p className="text-center py-10 text-sm text-gray-500">В этой категории настроек пока нет.</p>
+          <p className="text-center py-10 text-sm text-gray-500">{msg("В этой категории настроек пока нет.")}</p>
         ) : settings.map(setting => (
           <div key={setting.id} className="flex items-end gap-3">
             <TextInput className="flex-1" label={setting.key}
@@ -198,20 +199,20 @@ export default function SettingsPage() {
       </div>
 
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-        <h2 className="text-lg font-semibold text-[#1a2744]">Добавить настройку</h2>
-        <TextInput label="Ключ" placeholder="contact_email" value={newKey}
+        <h2 className="text-lg font-semibold text-[#1a2744]">{msg("Добавить настройку")}</h2>
+        <TextInput label={msg("Ключ")} placeholder="contact_email" value={newKey}
           onChange={event => setNewKey(event.currentTarget.value)} disabled={busy} required />
-        <TextInput label="Значение" value={newValue}
+        <TextInput label={msg("Значение")} value={newValue}
           onChange={event => setNewValue(event.currentTarget.value)} disabled={busy} />
-        <Select label="Категория новой настройки" data={editableCategories}
+        <Select label={msg("Категория новой настройки")} data={editableCategories.map(item => ({ ...item, label: msg(item.label) }))}
           value={newCategory} onChange={value => { if (value) setNewCategory(value); }}
           disabled={busy} allowDeselect={false} />
-        <Textarea label="Описание" value={newDescription}
+        <Textarea label={msg("Описание")} value={newDescription}
           onChange={event => setNewDescription(event.currentTarget.value)} disabled={busy} />
         <Button leftSection={<IconPlus size={16} />} loading={creating}
           disabled={busy || loading || !!loadError || dirty}
           onClick={() => void handleCreate()}>
-          Создать настройку
+          {msg("Создать настройку")}
         </Button>
       </div>
     </div>

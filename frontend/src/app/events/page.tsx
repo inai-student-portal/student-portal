@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, SimpleGrid, TextInput, Pagination, UnstyledButton } from '@mantine/core';
 import { IconSchool, IconSearch } from '@tabler/icons-react';
@@ -8,6 +9,7 @@ import Link from 'next/link';
 import { newsAPI, eventsAPI, getImageUrl } from '@/lib/api';
 
 export default function EventsPage() {
+  const { msg, formatLocale } = useLocale();
   const [activeMainTab, setActiveMainTab] = useState<'Мероприятия' | 'Новости'>('Мероприятия');
   const [activeCategory, setActiveCategory] = useState('Все');
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,7 +94,7 @@ export default function EventsPage() {
         <Group gap={8} mb={40}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Новости/Мероприятие
+            {msg("Новости/Мероприятие")}
           </Text>
         </Group>
 
@@ -106,7 +108,7 @@ export default function EventsPage() {
             }}
           >
             <Title order={1} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', color: activeMainTab === 'Мероприятия' ? '#1A235E' : '#85BDBF', transition: 'color 0.2s ease' }}>
-              Мероприятия
+              {msg("Мероприятия")}
             </Title>
           </UnstyledButton>
 
@@ -119,13 +121,13 @@ export default function EventsPage() {
             }}
           >
             <Title order={1} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', color: activeMainTab === 'Новости' ? '#1A235E' : '#85BDBF', transition: 'color 0.2s ease' }}>
-              Новости
+              {msg("Новости")}
             </Title>
           </UnstyledButton>
         </Group>
 
         <TextInput
-          placeholder="Поиск"
+          placeholder={msg("Поиск")}
           leftSection={<IconSearch size={18} color="#adb5bd" />}
           value={searchQuery}
           onChange={(event) => handleSearchChange(event.currentTarget.value)}
@@ -152,21 +154,21 @@ export default function EventsPage() {
                 transition: 'all 0.2s ease'
               }}
             >
-              {category}
+              {msg(category)}
             </UnstyledButton>
           ))}
         </Group>
 
         {loading ? (
-          <Text ta="center" py={40}>Загрузка...</Text>
+          <Text ta="center" py={40}>{msg("Загрузка...")}</Text>
         ) : loadError ? (
           <div role="alert" className="py-10 text-center">
-            <Text c="red" mb="md">Не удалось загрузить публикации. Проверьте подключение и попробуйте снова.</Text>
+            <Text c="red" mb="md">{msg("Не удалось загрузить публикации. Проверьте подключение и попробуйте снова.")}</Text>
             <UnstyledButton
               onClick={() => loadData()}
               className="rounded-lg border border-[#1A235E] px-5 py-2 text-[#1A235E]"
             >
-              Повторить загрузку
+              {msg("Повторить загрузку")}
             </UnstyledButton>
           </div>
         ) : (
@@ -175,8 +177,8 @@ export default function EventsPage() {
               {visibleItems.map((item: any) => {
                 const linkHref = activeMainTab === 'Мероприятия' ? `/events/${item.id}` : `/news/${item.id}`;
                 const dateText = activeMainTab === 'Мероприятия'
-                  ? (item.event_date ? new Date(item.event_date).toLocaleDateString('ru') : '')
-                  : (item.publish_date ? new Date(item.publish_date).toLocaleDateString('ru') : '');
+                  ? (item.event_date ? new Date(item.event_date).toLocaleDateString(formatLocale) : '')
+                  : (item.publish_date ? new Date(item.publish_date).toLocaleDateString(formatLocale) : '');
 
                 return (
                   <Box
@@ -209,7 +211,7 @@ export default function EventsPage() {
                         />
                       ) : (
                         <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                          <Text size="sm" c="dimmed">Нет изображения</Text>
+                          <Text size="sm" c="dimmed">{msg("Нет изображения")}</Text>
                         </div>
                       )}
                     </Box>
@@ -228,7 +230,7 @@ export default function EventsPage() {
                         {item.title}
                       </Title>
                       <Text c="dimmed" size="14px" lh={1.6} style={{ display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        {item.excerpt || 'Описание отсутствует'}
+                        {item.excerpt || msg("Описание отсутствует")}
                       </Text>
                     </Box>
                   </Box>
@@ -237,7 +239,7 @@ export default function EventsPage() {
 
               {total === 0 && (
                 <Text c="dimmed" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px 0' }}>
-                  По вашему запросу ничего не найдено.
+                  {msg("По вашему запросу ничего не найдено.")}
                 </Text>
               )}
             </SimpleGrid>
@@ -245,6 +247,8 @@ export default function EventsPage() {
             {totalPages > 1 && (
               <Box style={{ display: 'flex', justifyContent: 'center' }}>
                 <Pagination
+              getControlProps={control => ({ 'aria-label': msg(({ first: 'Первая страница', last: 'Последняя страница', next: 'Следующая страница', previous: 'Предыдущая страница' })[control]) })}
+              getItemProps={pageNumber => ({ 'aria-label': msg('Страница {0}', pageNumber) })}
                   total={totalPages}
                   value={activePage}
                   onChange={setPage}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -13,6 +14,7 @@ type UserForm = {
 };
 
 export default function EditUserPage() {
+  const { msg } = useLocale();
   const params = useParams();
   const id = Number(params?.id);
   const router = useRouter();
@@ -47,7 +49,7 @@ export default function EditUserPage() {
           direction: user.direction ?? '',
         });
       }).catch(cause => {
-        if (active) setError(cause instanceof Error ? cause.message : 'Не удалось загрузить профиль.');
+        if (active) setError(cause instanceof Error ? cause.message : "Не удалось загрузить профиль.");
       }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [id]);
@@ -84,7 +86,7 @@ export default function EditUserPage() {
       router.push('/admin/users');
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось сохранить пользователя.');
+      setError(cause instanceof Error ? cause.message : "Не удалось сохранить пользователя.");
     } finally {
       setSaving(false);
     }
@@ -104,7 +106,7 @@ export default function EditUserPage() {
       setResetError('Подтвердите свой пароль и убедитесь, что новые пароли совпадают.');
       return;
     }
-    if (!window.confirm('Сбросить пароль пользователя? Все его текущие сессии будут завершены.')) return;
+    if (!window.confirm(msg("Сбросить пароль пользователя? Все его текущие сессии будут завершены."))) return;
     setResetBusy(true);
     try {
       await adminAPI.resetUserPassword(id, resetOperatorPassword, resetPassword);
@@ -113,44 +115,44 @@ export default function EditUserPage() {
       setResetConfirm('');
       setResetSuccess(true);
     } catch (cause) {
-      setResetError(cause instanceof Error ? cause.message : 'Не удалось восстановить доступ.');
+      setResetError(cause instanceof Error ? cause.message : "Не удалось восстановить доступ.");
     } finally {
       setResetBusy(false);
     }
   }
 
-  if (loading) return <div role="status" className="p-8"><Loader size="sm" /> Загрузка пользователя…</div>;
-  if (!form) return <Alert color="red" role="alert">{error || 'Пользователь не найден.'}</Alert>;
+  if (loading) return <div role="status" className="p-8"><Loader size="sm" />{" " + msg("Загрузка пользователя…")}</div>;
+  if (!form) return <Alert color="red" role="alert">{msg(error) || msg("Пользователь не найден.")}</Alert>;
 
   return (
     <div className="max-w-[800px] mx-auto space-y-6">
-      <Title order={1} size="h2">Редактировать пользователя</Title>
-      <Text c="dimmed" size="sm">Текущая роль: {displayUserRole(form.role).label}</Text>
+      <Title order={1} size="h2">{msg("Редактировать пользователя")}</Title>
+      <Text c="dimmed" size="sm">{msg("Текущая роль:") + " "}{msg(displayUserRole(form.role).label)}</Text>
       {!mayEdit && <Alert color="yellow" role="alert">
-        Редактировать сотрудников с привилегиями может только суперадминистратор.
+        {msg("Редактировать сотрудников с привилегиями может только суперадминистратор.")}
       </Alert>}
       <Paper withBorder p="xl" radius="md">
         <form onSubmit={submit}>
           <Stack gap="md">
-            {error && <Alert color="red" role="alert">{error}</Alert>}
+            {error && <Alert color="red" role="alert">{msg(error)}</Alert>}
             <TextInput label="Email" required type="email" disabled={!mayEdit}
               value={form.email} onChange={event => update('email', event.currentTarget.value)} />
-            <TextInput label="ФИО" required disabled={!mayEdit}
+            <TextInput label={msg("ФИО")} required disabled={!mayEdit}
               value={form.full_name} onChange={event => update('full_name', event.currentTarget.value)} />
-            <TextInput label="Краткое имя" disabled={!mayEdit}
+            <TextInput label={msg("Краткое имя")} disabled={!mayEdit}
               value={form.short_name} onChange={event => update('short_name', event.currentTarget.value)} />
-            <Select label="Роль" data={options} value={form.role} disabled={!mayEdit}
+            <Select label={msg("Роль")} data={options.map(item => ({ ...item, label: msg(item.label) }))} value={form.role} disabled={!mayEdit}
               onChange={value => update('role', value || form.role)} />
-            <TextInput label="Курс" disabled={!mayEdit}
+            <TextInput label={msg("Курс")} disabled={!mayEdit}
               value={form.course} onChange={event => update('course', event.currentTarget.value)} />
-            <TextInput label="Группа" disabled={!mayEdit}
+            <TextInput label={msg("Группа")} disabled={!mayEdit}
               value={form.group} onChange={event => update('group', event.currentTarget.value)} />
-            <TextInput label="Направление" disabled={!mayEdit}
+            <TextInput label={msg("Направление")} disabled={!mayEdit}
               value={form.direction} onChange={event => update('direction', event.currentTarget.value)} />
             <Group justify="flex-end">
-              <Button component={Link} href="/admin/users" variant="default">Назад</Button>
+              <Button component={Link} href="/admin/users" variant="default">{msg("Назад")}</Button>
               <Button type="submit" disabled={!mayEdit} loading={saving} color="#141A51">
-                Сохранить изменения
+                {msg("Сохранить изменения")}
               </Button>
             </Group>
           </Stack>
@@ -159,30 +161,28 @@ export default function EditUserPage() {
       {mayEdit && (
         <Paper withBorder p="xl" radius="md">
           <Stack gap="sm">
-            <Title order={2} size="h3">Восстановить доступ к аккаунту</Title>
+            <Title order={2} size="h3">{msg("Восстановить доступ к аккаунту")}</Title>
             <Text size="sm" c="dimmed">
-              Только после проверки личности по правилам INAI. Восстановление завершит
-              все существующие сеансы пользователя; подключённая MFA останется активной.
+              {msg("Только после проверки личности по правилам INAI. Восстановление завершит все существующие сеансы пользователя; подключённая MFA останется активной.")}
             </Text>
             {resetError && <Alert role="alert" color="red">{resetError}</Alert>}
             {resetSuccess && <Alert role="status" color="teal">
-              Пароль изменён и старые сессии отозваны. Передайте новый пароль
-              пользователю по безопасному каналу и попросите сменить после входа.
+              {msg("Пароль изменён и старые сессии отозваны. Передайте новый пароль пользователю по безопасному каналу и попросите сменить после входа.")}
             </Alert>}
             <form onSubmit={handleResetPassword}>
               <Stack gap="md">
-                <PasswordInput label="Ваш текущий пароль администратора" required
+                <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }} label={msg("Ваш текущий пароль администратора")} required
                   value={resetOperatorPassword} onChange={event => setResetOperatorPassword(event.currentTarget.value)}
                   autoComplete="current-password" />
-                <PasswordInput label="Новый пароль пользователя" required minLength={12} maxLength={72}
+                <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }} label={msg("Новый пароль пользователя")} required minLength={12} maxLength={72}
                   value={resetPassword} onChange={event => setResetPassword(event.currentTarget.value)}
                   autoComplete="new-password" />
-                <PasswordInput label="Подтвердите новый пароль пользователя" required
+                <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }} label={msg("Подтвердите новый пароль пользователя")} required
                   value={resetConfirm} onChange={event => setResetConfirm(event.currentTarget.value)}
                   autoComplete="new-password" />
                 <Group justify="flex-end">
                   <Button type="submit" loading={resetBusy} color="red">
-                    Сбросить пароль пользователя
+                    {msg("Сбросить пароль пользователя")}
                   </Button>
                 </Group>
               </Stack>

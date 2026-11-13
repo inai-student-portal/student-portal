@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, Group, Select, Stack, Text, Textarea, Title } from "@mantine/core";
 import { moderationAPI, type ResumeRecord } from "@/lib/api";
@@ -7,6 +8,7 @@ import { moderationAPI, type ResumeRecord } from "@/lib/api";
 type ResumeFilter = "pending" | "approved" | "rejected" | "withdrawn";
 
 export default function ResumeModerationPage() {
+  const { msg } = useLocale();
   const [filter, setFilter] = useState<ResumeFilter>("pending");
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
   const [working, setWorking] = useState<number | null>(null);
@@ -45,7 +47,7 @@ export default function ResumeModerationPage() {
     setNotice("");
     try {
       await moderationAPI.reviewResume(resume.id, decision, notes[resume.id] || "");
-      setNotice(decision === "approve" ? "Резюме одобрено" : "Резюме отклонено");
+      setNotice(decision === "approve" ? "Резюме одобрено" : msg("Резюме отклонено"));
       await reload();
     } catch (cause: any) {
       setError(cause.message || "Не удалось обработать резюме");
@@ -56,16 +58,16 @@ export default function ResumeModerationPage() {
 
   return (
     <Stack gap="lg" p="xl">
-      <Title order={2}>Проверка резюме студентов</Title>
-      <Text c="dimmed">Резюме доступны только автору и администраторам. Одобрение не публикует данные автоматически.</Text>
+      <Title order={2}>{msg("Проверка резюме студентов")}</Title>
+      <Text c="dimmed">{msg("Резюме доступны только автору и администраторам. Одобрение не публикует данные автоматически.")}</Text>
       <Group justify="space-between">
         <Select
-          label="Статус" value={filter} w={220}
+          label={msg("Статус")} value={filter} w={220}
           data={[
-            { value: "pending", label: "На проверке" },
-            { value: "approved", label: "Одобрены" },
-            { value: "rejected", label: "Отклонены" },
-            { value: "withdrawn", label: "Отозваны" },
+            { value: "pending", label: msg("На проверке") },
+            { value: "approved", label: msg("Одобрены") },
+            { value: "rejected", label: msg("Отклонены") },
+            { value: "withdrawn", label: msg("Отозваны") },
           ]}
           onChange={value => {
             setLoading(true);
@@ -73,43 +75,43 @@ export default function ResumeModerationPage() {
             setFilter((value as ResumeFilter) || "pending");
           }}
         />
-        <Button variant="light" disabled={working !== null || loading} onClick={() => { void reload(); }}>Обновить</Button>
+        <Button variant="light" disabled={working !== null || loading} onClick={() => { void reload(); }}>{msg("Обновить")}</Button>
       </Group>
-      {error && <Text c="red" role="alert">{error}</Text>}
-      {notice && <Text c="teal" role="status">{notice}</Text>}
-      {loading ? <Text>Загрузка резюме…</Text> : error ? (
-        <Card withBorder><Text c="red">Не удалось проверить актуальное состояние резюме.</Text></Card>
+      {error && <Text c="red" role="alert">{msg(error)}</Text>}
+      {notice && <Text c="teal" role="status">{msg(notice)}</Text>}
+      {loading ? <Text>{msg("Загрузка резюме…")}</Text> : error ? (
+        <Card withBorder><Text c="red">{msg("Не удалось проверить актуальное состояние резюме.")}</Text></Card>
       ) : resumes.length === 0 ? (
-        <Card withBorder><Text c="dimmed">Резюме с таким статусом не найдены.</Text></Card>
+        <Card withBorder><Text c="dimmed">{msg("Резюме с таким статусом не найдены.")}</Text></Card>
       ) : resumes.map(resume => (
         <Card withBorder radius="md" key={resume.id}>
           <Stack gap="sm">
             <Group justify="space-between">
               <Title order={4}>{resume.full_name}</Title>
               <Badge color={resume.status === "pending" ? "yellow" : resume.status === "approved" ? "teal" : "gray"}>
-                {resume.status}
+                {msg(({ pending: "На проверке", approved: "Одобрено", rejected: "Отклонено", withdrawn: "Отозвано" })[resume.status] ?? resume.status)}
               </Badge>
             </Group>
-            <Text size="sm">Город: {resume.city} · Студент #{resume.user_id}</Text>
+            <Text size="sm">{msg("Город:") + " "}{resume.city}{" " + msg("· Студент #")}{resume.user_id}</Text>
             {resume.linkedin && <Text size="sm">LinkedIn: {resume.linkedin}</Text>}
             {resume.github && <Text size="sm">GitHub: {resume.github}</Text>}
-            <Text size="sm">Образование: {resume.education.map(e => e.institution || "").filter(Boolean).join(", ") || "Не указано"}</Text>
-            <Text size="sm">Проекты: {resume.projects.map(p => p.title || "").filter(Boolean).join(", ") || "Не указано"}</Text>
-            <Text size="sm">Опыт: {resume.experience.map(e => e.organization || "").filter(Boolean).join(", ") || "Не указан"}</Text>
-            <Text size="sm">Навыки: {Object.values(resume.skills).filter(Boolean).join("; ") || "Не указаны"}</Text>
-            <Text size="sm">Согласие на возможную публикацию: {resume.consent_to_publish ? "Да" : "Нет"}</Text>
-            {resume.review_note && <Text c="dimmed" size="sm">Комментарий: {resume.review_note}</Text>}
+            <Text size="sm">{msg("Образование:") + " "}{resume.education.map(e => e.institution || "").filter(Boolean).join(", ") || msg("Не указано")}</Text>
+            <Text size="sm">{msg("Проекты:") + " "}{resume.projects.map(p => p.title || "").filter(Boolean).join(", ") || msg("Не указано")}</Text>
+            <Text size="sm">{msg("Опыт:") + " "}{resume.experience.map(e => e.organization || "").filter(Boolean).join(", ") || msg("Не указан")}</Text>
+            <Text size="sm">{msg("Навыки:") + " "}{Object.values(resume.skills).filter(Boolean).join("; ") || msg("Не указаны")}</Text>
+            <Text size="sm">{msg("Согласие на возможную публикацию:") + " "}{resume.consent_to_publish ? msg("Да") : msg("Нет")}</Text>
+            {resume.review_note && <Text c="dimmed" size="sm">{msg("Комментарий:") + " "}{resume.review_note}</Text>}
             {resume.status === "pending" && (
               <>
-                <Textarea label="Комментарий модератора" maxLength={1500}
+                <Textarea label={msg("Комментарий модератора")} maxLength={1500}
                   value={notes[resume.id] || ""}
                   onChange={event => setNotes(prev => ({ ...prev, [resume.id]: event.currentTarget.value }))}
                 />
                 <Group>
                   <Button color="teal" disabled={working !== null || loading || !!error} loading={working === resume.id}
-                    onClick={() => { void decide(resume, "approve"); }}>Одобрить</Button>
+                    onClick={() => { void decide(resume, "approve"); }}>{msg("Одобрить")}</Button>
                   <Button color="red" variant="outline" disabled={working !== null || loading || !!error}
-                    onClick={() => { void decide(resume, "reject"); }}>Отклонить</Button>
+                    onClick={() => { void decide(resume, "reject"); }}>{msg("Отклонить")}</Button>
                 </Group>
               </>
             )}

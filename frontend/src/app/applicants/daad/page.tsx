@@ -1,5 +1,7 @@
 "use client";
 
+import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { Container, Title, Text, Group, Button, Box } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -8,23 +10,25 @@ import { IconSchool } from '@tabler/icons-react';
 import { daadData } from '../../../data/daadData';
 
 export default function DaadPage() {
+  const { msg } = useLocale();
   const [activeTab, setActiveTab] = useState<'bachelor' | 'master'>('bachelor');
 
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
       <Container size="lg">
         
+        <OriginalLanguageNotice />
         {/* Хлебные крошки */}
         <Group gap={8} mb={32}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Абитуриентам / ДААД
+            {msg("Абитуриентам / ДААД")}
           </Text>
         </Group>
 
         {/* Заголовок страницы */}
         <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase' }}>
-          Стипендия ДААД
+          {msg("Стипендия ДААД")}
         </Title>
 
         {/* ВЕРХНИЕ ВКЛАДКИ */}
@@ -41,7 +45,7 @@ export default function DaadPage() {
               borderColor: '#1A235E'
             }}
           >
-            Бакалавриат
+            {msg("Бакалавриат")}
           </Button>
           <Button 
             onClick={() => setActiveTab('master')}
@@ -55,7 +59,7 @@ export default function DaadPage() {
               borderColor: '#1A235E'
             }}
           >
-            Магистратура
+            {msg("Магистратура")}
           </Button>
         </Group>
 
@@ -66,7 +70,7 @@ export default function DaadPage() {
           {activeTab === 'bachelor' && (
             <Box>
               <Title order={2} c="#1A235E" mb={32} style={{ fontSize: '28px' }}>
-                Бакалавриат
+                {msg("Бакалавриат")}
               </Title>
               {daadData.bachelor.map((text, index) => (
                 <Text key={index} c="#495057" lh={1.7} mb={24} size="16px">
@@ -80,7 +84,7 @@ export default function DaadPage() {
           {activeTab === 'master' && (
             <Box>
               <Title order={2} c="#1A235E" mb={24} style={{ fontSize: '28px' }}>
-                Магистратура
+                {msg("Магистратура")}
               </Title>
               <Text c="#495057" lh={1.7} mb={40} size="16px">
                 {daadData.master.description}

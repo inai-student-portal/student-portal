@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { PasswordInput, Button, SimpleGrid, Text, Stack, Group, Transition, Paper } from "@mantine/core";
 import { useState } from "react";
 import { IconCheck } from "@tabler/icons-react";
@@ -7,6 +8,7 @@ import { authAPI } from "@/lib/api";
 import Link from "next/link";
 
 export const ChangePassword = () => {
+    const { msg } = useLocale();
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -84,37 +86,37 @@ export const ChangePassword = () => {
         <Stack gap={25}>
             <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
                 <Stack gap={4}>
-                    <PasswordInput
-                        label="Введите текущий пароль"
+                    <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }}
+                        label={msg("Введите текущий пароль")}
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.currentTarget.value)}
-                        error={errors.current}
+                        error={msg(errors.current)}
                         styles={inputStyles}
                         maxLength={128}
                     />
                     <Text component={Link} href="/account-recovery" size="xs"
                         style={{ color: '#141A51', fontWeight: 600 }}>
-                        Забыли пароль?
+                        {msg("Забыли пароль?")}
                     </Text>
                 </Stack>
 
                 <Stack gap={4}>
-                    <PasswordInput
-                        label="Введите новый пароль"
+                    <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }}
+                        label={msg("Введите новый пароль")}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.currentTarget.value)}
-                        error={errors.new}
+                        error={msg(errors.new)}
                         styles={inputStyles}
                         maxLength={72}
                     />
-                    <Text size="xs" c="dimmed">Минимум 12 символов, максимум 72 байта.</Text>
+                    <Text size="xs" c="dimmed">{msg("Минимум 12 символов, максимум 72 байта.")}</Text>
                 </Stack>
 
-                <PasswordInput
-                    label="Подтвердите пароль"
+                <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }}
+                    label={msg("Подтвердите пароль")}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.currentTarget.value)}
-                    error={errors.confirm}
+                    error={msg(errors.confirm)}
                     styles={inputStyles}
                     maxLength={128}
                 />
@@ -137,7 +139,7 @@ export const ChangePassword = () => {
                         >
                             <IconCheck size={16} color="#1DB4AD" />
                             <Text size="sm" style={{ color: '#1DB4AD', fontWeight: 600 }}>
-                                Пароль успешно изменён
+                                {msg("Пароль успешно изменён")}
                             </Text>
                         </Paper>
                     )}
@@ -152,7 +154,7 @@ export const ChangePassword = () => {
                     loading={loading}
                     disabled={loading}
                 >
-                    Изменить пароль
+                    {msg("Изменить пароль")}
                 </Button>
             </Group>
         </Stack>

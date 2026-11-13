@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Button, Grid } from '@mantine/core';
 import { IconArrowRight } from '@tabler/icons-react';
@@ -9,6 +10,7 @@ import { useParams, notFound } from 'next/navigation';
 import { eventsAPI, getImageUrl } from '@/lib/api';
 
 export default function EventDetailsPage() {
+  const { msg, formatLocale } = useLocale();
   const params = useParams();
   const currentId = params?.id;
 
@@ -56,7 +58,7 @@ export default function EventDetailsPage() {
     return (
       <div className="bg-white py-12 md:py-20 min-h-screen">
         <Container size="lg">
-          <Text ta="center">Загрузка...</Text>
+          <Text ta="center">{msg("Загрузка...")}</Text>
         </Container>
       </div>
     );
@@ -65,8 +67,8 @@ export default function EventDetailsPage() {
   if (loadError) {
     return (
       <Container size="lg" py={80} ta="center">
-        <Text role="alert" c="red" mb="md">Не удалось загрузить мероприятие. Проверьте подключение и попробуйте снова.</Text>
-        <Button onClick={() => void loadEventData()}>Повторить загрузку</Button>
+        <Text role="alert" c="red" mb="md">{msg("Не удалось загрузить мероприятие. Проверьте подключение и попробуйте снова.")}</Text>
+        <Button onClick={() => void loadEventData()}>{msg("Повторить загрузку")}</Button>
       </Container>
     );
   }
@@ -92,7 +94,7 @@ export default function EventDetailsPage() {
             style={{ letterSpacing: '1px', textDecoration: 'none' }}
             className="hover:text-[#1A235E] transition-colors"
           >
-            Главная
+            {msg("Главная")}
           </Text>
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
             /
@@ -107,12 +109,12 @@ export default function EventDetailsPage() {
             style={{ letterSpacing: '1px', textDecoration: 'none' }}
             className="hover:text-[#1A235E] transition-colors"
           >
-            Мероприятия
+            {msg("Мероприятия")}
           </Text>
         </Group>
 
         <Text c="dimmed" size="sm" mb={40}>
-          {event.event_date ? new Date(event.event_date).toLocaleDateString('ru') : 'Дата не указана'}
+          {event.event_date ? new Date(event.event_date).toLocaleDateString(formatLocale) : msg("Дата не указана")}
           {event.event_time && ` • ${event.event_time}`}
           {event.location && ` • ${event.location}`}
         </Text>
@@ -148,7 +150,7 @@ export default function EventDetailsPage() {
             mb={30}
             className="text-[22px] text-[#1A235E] inline-block border-b-2 border-[#1A235E] pb-2"
           >
-            О событии
+            {msg("О событии")}
           </Title>
 
           <Box className="flex flex-col gap-5 text-gray-700 leading-relaxed text-[16px] md:text-[17px]">
@@ -158,7 +160,7 @@ export default function EventDetailsPage() {
           {/* Информация об организаторе */}
           {event.organizer && (
             <Box mt={30}>
-              <Text fw={600} c="#1A235E" mb={8}>Организатор:</Text>
+              <Text fw={600} c="#1A235E" mb={8}>{msg("Организатор:")}</Text>
               <Text c="dimmed">{event.organizer}</Text>
             </Box>
           )}
@@ -169,7 +171,7 @@ export default function EventDetailsPage() {
         {relatedEvents.length > 0 && (
           <Box>
             <Title order={3} mb={50} className="text-[24px] text-[#2E2E2E]">
-              Другие мероприятия:
+              {msg("Другие мероприятия:")}
             </Title>
 
             <Grid gutter={40}>
@@ -208,7 +210,7 @@ export default function EventDetailsPage() {
                     <Box p={32} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                       {related.event_date && (
                         <Text c="dimmed" size="13px" fw={600} mb={8} tt="uppercase">
-                          {new Date(related.event_date).toLocaleDateString('ru')}
+                          {new Date(related.event_date).toLocaleDateString(formatLocale)}
                         </Text>
                       )}
                       <Title
@@ -222,7 +224,7 @@ export default function EventDetailsPage() {
                         {related.title}
                       </Title>
                       <Text c="dimmed" size="14px" lh={1.6} style={{ display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        {related.excerpt || 'Описание отсутствует'}
+                        {related.excerpt || msg("Описание отсутствует")}
                       </Text>
                     </Box>
                   </Box>

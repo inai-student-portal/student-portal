@@ -1,5 +1,7 @@
 "use client";
 
+import { LocalePicker } from "@/components/layout/LocalePicker";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { TextInput, PasswordInput, Button, Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,6 +10,7 @@ import Link from "next/link";
 
 
 export default function LoginPage() {
+    const { msg, locale } = useLocale();
     const router = useRouter();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -94,6 +97,7 @@ export default function LoginPage() {
                 }}
             >
                 <Stack align="center" gap="xs" mb="xl">
+                    <LocalePicker />
                     <div
                         style={{
                             fontSize: "22px",
@@ -102,35 +106,35 @@ export default function LoginPage() {
                             marginTop: "8px",
                         }}
                     >
-                        Вход в аккаунт INAI
+                        {msg("Вход в аккаунт INAI")}
                     </div>
                 </Stack>
 
                 <form onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
                 <Stack gap="md">
                     {error && (
-                        <Text c="red" size="sm" ta="center">
-                            {error}
+                        <Text c="red" size="sm" ta="center" role="alert">
+                            {msg(error)}
                         </Text>
                     )}
                     <TextInput
-                        label="Email"
+                        label={msg("Электронная почта")}
                         type="email"
                         name="email"
                         autoComplete="username"
                         required
-                        placeholder="E-mail"
+                        placeholder={locale === "ru" ? "E-mail" : msg("Электронная почта")}
                         value={email}
                         onChange={(e) => setEmail(e.currentTarget.value)}
                         styles={inputStyles}
                         disabled={loading}
                     />
-                    <PasswordInput
-                        label="Пароль"
+                    <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }}
+                        label={msg("Пароль")}
                         name="password"
                         autoComplete="current-password"
                         required
-                        placeholder="Пароль"
+                        placeholder={msg("Пароль")}
                         value={password}
                         onChange={(e) => setPassword(e.currentTarget.value)}
                         styles={{ input: inputStyles.input }}
@@ -139,11 +143,11 @@ export default function LoginPage() {
                     {twoFactorRequired && (
                         <>
                             <Text size="sm" c="dimmed">
-                                Для этого аккаунта включена двухфакторная аутентификация.
+                                {msg("Для этого аккаунта включена двухфакторная аутентификация.")}
                             </Text>
                             {useRecovery ? (
                                 <TextInput
-                                    label="Одноразовый резервный код"
+                                    label={msg("Одноразовый резервный код")}
                                     placeholder="XXXX-XXXX-XXXX-XXXX"
                                     value={recoveryCode}
                                     onChange={(e) => setRecoveryCode(e.currentTarget.value)}
@@ -152,8 +156,8 @@ export default function LoginPage() {
                                 />
                             ) : (
                                 <TextInput
-                                    label="Код из приложения"
-                                    placeholder="6 цифр"
+                                    label={msg("Код из приложения")}
+                                    placeholder={msg("6 цифр")}
                                     value={otpCode}
                                     onChange={(e) => setOtpCode(e.currentTarget.value)}
                                     disabled={loading}
@@ -164,12 +168,12 @@ export default function LoginPage() {
                             )}
                             <Button variant="subtle" size="xs" disabled={loading}
                                 onClick={() => setUseRecovery(!useRecovery)}>
-                                {useRecovery ? "Использовать код из приложения" : "Использовать резервный код"}
+                                {useRecovery ? msg("Использовать код из приложения") : msg("Использовать резервный код")}
                             </Button>
                         </>
                     )}
                     <Text component={Link} href="/account-recovery" ta="right" size="sm" c="#141A51" fw={600}>
-                        Забыли пароль?
+                        {msg("Забыли пароль?")}
                     </Text>
                     <Button
                         fullWidth
@@ -184,7 +188,7 @@ export default function LoginPage() {
                         type="submit"
                         loading={loading}
                     >
-                        Войти
+                        {msg("Войти")}
                     </Button>
                 </Stack>
                 </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState } from "react";
 import {
     ActionIcon, Button, Card, Checkbox, Divider, Group,
@@ -52,6 +53,7 @@ function RepeatableSection({
     values: Entry[];
     onChange: (next: Entry[]) => void;
 }) {
+    const { msg } = useLocale();
     return (
         <Stack gap="md">
             <Text fw={700} size="lg" c="#141A51">{title}</Text>
@@ -60,10 +62,10 @@ function RepeatableSection({
                 <Card key={index} radius="md" padding="md" withBorder>
                     <Stack gap="sm">
                         <Group justify="space-between">
-                            <Text fw={600} size="sm">Запись {index + 1}</Text>
+                            <Text fw={600} size="sm">{msg("Запись") + " "}{index + 1}</Text>
                             <ActionIcon
                                 variant="light" color="red"
-                                aria-label={`Удалить запись ${index + 1}`}
+                                aria-label={msg("Удалить запись {0}", index + 1)}
                                 onClick={() => onChange(values.filter((_, j) => j !== index))}
                             ><IconTrash size={16} /></ActionIcon>
                         </Group>
@@ -72,13 +74,13 @@ function RepeatableSection({
                                 onChange(values.map((entry, j) => j === index
                                     ? { ...entry, [field.name]: value } : entry));
                             return field.kind === "select"
-                                ? <Select key={field.name} label={field.label} data={field.choices ?? []}
+                                ? <Select key={field.name} label={msg(field.label)} data={(field.choices ?? []).map(value => ({ value, label: msg(value) }))}
                                     value={item[field.name] || null} onChange={value => onValue(value || "")} />
                                 : field.kind === "area"
-                                ? <Textarea key={field.name} label={field.label}
+                                ? <Textarea key={field.name} label={msg(field.label)}
                                     value={item[field.name] || ""} minRows={3}
                                     onChange={event => onValue(event.currentTarget.value)} />
-                                : <TextInput key={field.name} label={field.label}
+                                : <TextInput key={field.name} label={msg(field.label)}
                                     value={item[field.name] || ""}
                                     onChange={event => onValue(event.currentTarget.value)} />;
                         })}
@@ -88,7 +90,7 @@ function RepeatableSection({
             <Group>
                 <Button variant="light" leftSection={<IconPlus size={16} />}
                     onClick={() => onChange([...values, {}])}>
-                    Добавить запись
+                    {msg("Добавить запись")}
                 </Button>
             </Group>
         </Stack>
@@ -100,6 +102,7 @@ const readyEntries = (values: Entry[]) => values
     .filter(row => Object.values(row).some(Boolean));
 
 export const ResumeForm = ({ onClose, onSubmit, initialResume }: Props) => {
+    const { msg } = useLocale();
     const [fullName, setFullName] = useState(initialResume?.full_name || "");
     const [city, setCity] = useState(initialResume?.city || "");
     const [linkedin, setLinkedin] = useState(initialResume?.linkedin || "");
@@ -162,51 +165,51 @@ export const ResumeForm = ({ onClose, onSubmit, initialResume }: Props) => {
     return (
         <Card shadow="sm" padding="xl" radius="md" withBorder>
             <Group justify="space-between" mb="xl">
-                <Text fw={700} size="xl" c="#141A51">Резюме студента</Text>
-                <ActionIcon variant="subtle" onClick={onClose} aria-label="Закрыть"><IconX size={20} /></ActionIcon>
+                <Text fw={700} size="xl" c="#141A51">{msg("Резюме студента")}</Text>
+                <ActionIcon variant="subtle" onClick={onClose} aria-label={msg("Закрыть")}><IconX size={20} /></ActionIcon>
             </Group>
             <Stack gap="xl">
                 <Stack gap="sm">
-                    <Text fw={700} size="lg" c="#141A51">Профиль</Text>
+                    <Text fw={700} size="lg" c="#141A51">{msg("Профиль")}</Text>
                     <Divider />
-                    <TextInput required label="ФИО" value={fullName}
+                    <TextInput required label={msg("ФИО")} value={fullName}
                         onChange={event => setFullName(event.currentTarget.value)} />
-                    <TextInput required label="Город" value={city}
+                    <TextInput required label={msg("Город")} value={city}
                         onChange={event => setCity(event.currentTarget.value)} />
                     <TextInput label="LinkedIn (https://…)" value={linkedin}
                         onChange={event => setLinkedin(event.currentTarget.value)} />
                     <TextInput label="GitHub (https://…)" value={github}
                         onChange={event => setGithub(event.currentTarget.value)} />
                 </Stack>
-                <RepeatableSection title="Образование" fields={schoolFields} values={education} onChange={setEducation} />
-                <RepeatableSection title="Проекты" fields={projectFields} values={projects} onChange={setProjects} />
-                <RepeatableSection title="Опыт и лидерство" fields={experienceFields} values={experience} onChange={setExperience} />
+                <RepeatableSection title={msg("Образование")} fields={schoolFields} values={education} onChange={setEducation} />
+                <RepeatableSection title={msg("Проекты")} fields={projectFields} values={projects} onChange={setProjects} />
+                <RepeatableSection title={msg("Опыт и лидерство")} fields={experienceFields} values={experience} onChange={setExperience} />
                 <Stack gap="sm">
-                    <Text fw={700} size="lg" c="#141A51">Навыки</Text>
+                    <Text fw={700} size="lg" c="#141A51">{msg("Навыки")}</Text>
                     <Divider />
                     {[
                         ["programming", "Программирование"],
                         ["tools", "Инструменты / технологии"],
                         ["languages", "Языки"],
                     ].map(([key, label]) => (
-                        <TextInput key={key} label={label} value={skills[key] || ""}
+                        <TextInput key={key} label={msg(label)} value={skills[key] || ""}
                             onChange={event => setSkills(prev => ({ ...prev, [key]: event.currentTarget.value }))} />
                     ))}
                 </Stack>
                 <Checkbox
                     checked={consent} onChange={event => setConsent(event.currentTarget.checked)}
-                    label="Я согласен на рассмотрение резюме для возможной публикации. Автоматической публикации нет."
+                    label={msg("Я согласен на рассмотрение резюме для возможной публикации. Автоматической публикации нет.")}
                 />
                 {initialResume?.review_note && (
-                    <Text size="sm" c="orange">Комментарий модератора: {initialResume.review_note}</Text>
+                    <Text size="sm" c="orange">{msg("Комментарий модератора:") + " "}{initialResume.review_note}</Text>
                 )}
-                {error && <Text role="alert" c="red" size="sm">{error}</Text>}
-                {saved && <Text role="status" c="teal" size="sm">Резюме сохранено в базе и ожидает проверки.</Text>}
+                {error && <Text role="alert" c="red" size="sm">{msg(error)}</Text>}
+                {saved && <Text role="status" c="teal" size="sm">{msg("Резюме сохранено в базе и ожидает проверки.")}</Text>}
                 <Group justify="flex-end">
                     <Button loading={saving} disabled={saving} radius="xl"
                         style={{ backgroundColor: "#F5C842", color: "#141A51", fontWeight: 600 }}
                         onClick={save}>
-                        {initialResume ? "Отправить изменения на проверку" : "Создать резюме"}
+                        {initialResume ? msg("Отправить изменения на проверку") : msg("Создать резюме")}
                     </Button>
                 </Group>
             </Stack>

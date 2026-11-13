@@ -1,5 +1,7 @@
 "use client";
 
+import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { Container, Title, Text, Group, Button, Grid, UnstyledButton, Box } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -7,6 +9,7 @@ import Link from 'next/link';
 import { bachelorSidebarMenu, masterSidebarMenu, admissionRulesData } from '../../../data/admissionData';
 
 export default function AdmissionRulesPage() {
+  const { msg } = useLocale();
   const [degree, setDegree] = useState<'bachelor' | 'master'>('bachelor');
   const [activeTab, setActiveTab] = useState('Правила приема студентов');
 
@@ -24,16 +27,17 @@ export default function AdmissionRulesPage() {
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
       <Container size="lg">
         
+        <OriginalLanguageNotice />
         {/* Хлебные крошки */}
         <Group gap={8} mb={32}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Абитуриентам / Правила приема студентов
+            {msg("Абитуриентам / Правила приема студентов")}
           </Text>
         </Group>
 
         <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase' }}>
-          Правила приема студентов
+          {msg("Правила приема студентов")}
         </Title>
 
         {/* Переключатель степени */}
@@ -50,7 +54,7 @@ export default function AdmissionRulesPage() {
               borderColor: '#1A235E'
             }}
           >
-            Бакалавриат
+            {msg("Бакалавриат")}
           </Button>
           <Button 
             onClick={() => handleDegreeChange('master')}
@@ -64,7 +68,7 @@ export default function AdmissionRulesPage() {
               borderColor: '#1A235E'
             }}
           >
-            Магистратура
+            {msg("Магистратура")}
           </Button>
         </Group>
 
@@ -88,7 +92,7 @@ export default function AdmissionRulesPage() {
                       transition: 'all 0.2s ease',
                     }}
                   >
-                    {item}
+                    {msg(item)}
                   </UnstyledButton>
                 );
               })}
@@ -120,15 +124,15 @@ export default function AdmissionRulesPage() {
                 ))}
 
                 <Text fw={500} size="sm" c="dimmed" mb="sm">
-                  Информацию о действующих сроках и документах можно уточнить у сотрудников института.
+                  {msg("Информацию о действующих сроках и документах можно уточнить у сотрудников института.")}
                 </Text>
                 <Button component={Link} href="/contacts" color="#1A235E" variant="outline">
-                  Контакты института
+                  {msg("Контакты института")}
                 </Button>
               </Box>
             ) : (
               <Box py={40} ta="center">
-                <Text c="dimmed" fs="italic">Раздел «{activeTab}» находится в процессе наполнения.</Text>
+                <Text c="dimmed" fs="italic">{msg("Раздел «{0}» находится в процессе наполнения.", msg(activeTab))}</Text>
               </Box>
             )}
           </Grid.Col>

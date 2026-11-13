@@ -20,7 +20,7 @@ function externalHttps(value: string | undefined, fallback: string): string | nu
 }
 
 export function Footer() {
-  const { t } = useLocale();
+  const { msg, t } = useLocale();
   const [settings, setSettings] = useState<PublicConfig>({});
   useEffect(() => {
     let active = true;
@@ -59,7 +59,7 @@ export function Footer() {
               {settings.site_description || t('institute')}
             </Text>
             <Text size="sm" className="text-gray-400">
-              {settings.contact_address || 'Анкара 1/5, Бишкек'}
+              {settings.contact_address || msg("Анкара 1/5, Бишкек")}
             </Text>
           </div>
           <div className="md:ml-[70px]">

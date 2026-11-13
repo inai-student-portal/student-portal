@@ -1,5 +1,7 @@
 "use client";
 
+import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { Container, Title, Text, Group } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -16,17 +18,19 @@ const menuTabs = [
 ];
 
 export default function InternationalPage() {
+    const { msg } = useLocale();
     const [activeTab, setActiveTab] = useState('Ассоциированный партнер');
 
     return (
         <div className="bg-white py-16 md:py-24 min-h-screen w-full">
             <Container size="lg" className="w-full max-w-[1200px] mx-auto">
 
+              <OriginalLanguageNotice />
                 {/* ИСПРАВЛЕННЫЕ ХЛЕБНЫЕ КРОШКИ */}
                 <Group gap={8} mb={24}>
                     <IconSchool size={20} className="text-[#1A235E]" stroke={1.5} />
                     <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-                        Международное сотрудничество / {activeTab}
+                        {msg("Международное сотрудничество /") + " "}{msg(activeTab)}
                     </Text>
                 </Group>
 
@@ -35,7 +39,7 @@ export default function InternationalPage() {
                     className="text-[32px] md:text-[42px] text-[#1A235E] uppercase tracking-wider mb-16"
                     style={{ fontFamily: "Georgia, 'Times New Roman', Times, serif" }}
                 >
-                    Международное сотрудничество
+                    {msg("Международное сотрудничество")}
                 </Title>
 
                 <div className="relative pl-8 md:pl-12 mt-[50px]">
@@ -48,7 +52,7 @@ export default function InternationalPage() {
                             const isActive = activeTab === tab;
                             return (
                                 <button
-                                    key={tab}
+                                    key={msg(tab)}
                                     onClick={() => setActiveTab(tab)}
                                     className={`w-fit flex text-left py-3 relative outline-none bg-transparent transition-all ${
                                         isActive
@@ -60,7 +64,7 @@ export default function InternationalPage() {
                                     {isActive && (
                                         <div className="absolute -left-8 md:-left-12 top-0 bottom-0 w-[3px] bg-[#1A235E] z-10" />
                                     )}
-                                    {tab}
+                                    {msg(tab)}
                                 </button>
                             );
                         })}

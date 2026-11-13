@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { Container, Title, Text, Group, Grid, UnstyledButton } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -13,6 +14,7 @@ const menuTabs = [
 ];
 
 export default function NormativeDocumentsPage() {
+  const { msg } = useLocale();
   const [activeTab, setActiveTab] = useState('НПА МОН КР');
 
   return (
@@ -23,7 +25,7 @@ export default function NormativeDocumentsPage() {
         <Group gap={8} mb={24}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Нормативные документы / {activeTab}
+            {msg("Нормативные документы /") + " "}{msg(activeTab)}
           </Text>
         </Group>
 
@@ -34,7 +36,7 @@ export default function NormativeDocumentsPage() {
           mb={60} 
           style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '38px', textTransform: 'uppercase' }}
         >
-          Нормативные документы
+          {msg("Нормативные документы")}
         </Title>
 
         {/* НАДЕЖНАЯ СЕТКА */}
@@ -60,7 +62,7 @@ export default function NormativeDocumentsPage() {
                       transition: 'all 0.2s ease',
                     }}
                   >
-                    {tab}
+                    {msg(tab)}
                   </UnstyledButton>
                 );
               })}
@@ -70,11 +72,11 @@ export default function NormativeDocumentsPage() {
           {/* ПРАВАЯ ЧАСТЬ: КОНТЕНТ */}
           <Grid.Col span={{ base: 12, md: 8, lg: 9 }}>
             {activeTab === 'НПА МОН КР' && (
-              <MonKrTab data={monKrDocuments} title="НПА МОН КР" />
+              <MonKrTab data={monKrDocuments} title={msg("НПА МОН КР")} />
             )}
             
             {activeTab === 'НПА КГИПИ' && (
-              <MonKrTab data={kgipiDocuments} title="НПА КГИПИ" />
+              <MonKrTab data={kgipiDocuments} title={msg("НПА КГИПИ")} />
             )}
           </Grid.Col>
 

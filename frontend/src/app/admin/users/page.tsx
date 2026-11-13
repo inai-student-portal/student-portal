@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect, useRef } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
@@ -10,6 +11,7 @@ import { adminAPI } from '@/lib/api';
 import { USER_ROLE_OPTIONS, displayUserRole } from '@/lib/user-roles';
 
 export default function UsersListPage() {
+  const { msg } = useLocale();
   const PAGE_SIZE = 50;
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -73,7 +75,7 @@ export default function UsersListPage() {
       setHasMore(data.length === PAGE_SIZE);
     } catch (error) {
       if (request === requestId.current) {
-        setMoreError(error instanceof Error ? error.message : 'Не удалось загрузить следующую страницу.');
+        setMoreError(error instanceof Error ? error.message : "Не удалось загрузить следующую страницу.");
       }
     } finally {
       if (request === requestId.current) setLoadingMore(false);
@@ -81,24 +83,24 @@ export default function UsersListPage() {
   }
 
   async function handleDeactivate(userId: number) {
-    if (!confirm('Деактивировать пользователя? Все его текущие сессии будут завершены.')) return;
+    if (!confirm(msg("Деактивировать пользователя? Все его текущие сессии будут завершены."))) return;
     try {
       await adminAPI.deactivateUser(userId);
       await loadUsers();
     } catch (error) {
       console.error('Failed to deactivate user:', error);
-      alert(error instanceof Error ? error.message : 'Ошибка при деактивации пользователя');
+      alert(error instanceof Error ? error.message : msg("Ошибка при деактивации пользователя"));
     }
   }
 
   async function handleReactivate(userId: number) {
-    if (!confirm('Восстановить учётную запись? Старые сессии останутся недействительными. Если аккаунт блокировали из-за подозрения на компрометацию, сначала сбросьте пароль.')) return;
+    if (!confirm(msg("Восстановить учётную запись? Старые сессии останутся недействительными. Если аккаунт блокировали из-за подозрения на компрометацию, сначала сбросьте пароль."))) return;
     try {
       await adminAPI.updateUser(userId, { is_active: true });
       await loadUsers();
     } catch (error) {
       console.error('Failed to reactivate user:', error);
-      alert(error instanceof Error ? error.message : 'Ошибка при восстановлении пользователя');
+      alert(error instanceof Error ? error.message : msg("Ошибка при восстановлении пользователя"));
     }
   }
 
@@ -106,11 +108,11 @@ export default function UsersListPage() {
     <div className="max-w-[1400px] mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Пользователи</h1>
-          <p className="text-xs text-gray-400">Управление пользователями системы</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Пользователи")}</h1>
+          <p className="text-xs text-gray-400">{msg("Управление пользователями системы")}</p>
         </div>
         <Link href="/admin/users/create" className="inline-flex items-center gap-2 rounded-lg bg-[#141A51] px-4 py-2 text-sm font-semibold text-white hover:bg-[#224983]">
-          <IconPlus size={16} /> Создать пользователя
+          <IconPlus size={16} />{" " + msg("Создать пользователя")}
         </Link>
       </div>
 
@@ -118,7 +120,7 @@ export default function UsersListPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
             <TextInput
-              placeholder="Поиск по имени или email..."
+              placeholder={msg("Поиск по имени или email...")}
               leftSection={<IconSearch size={16} className="text-gray-400" />}
               value={search}
               onChange={(e) => setSearch(e.currentTarget.value)}
@@ -128,7 +130,7 @@ export default function UsersListPage() {
           </div>
           <div>
             <Select
-              data={[{ value: 'all', label: 'Все роли' }, ...USER_ROLE_OPTIONS.map(({ value, label }) => ({ value, label }))]}
+              data={[{ value: 'all', label: msg("Все роли") }, ...USER_ROLE_OPTIONS.map(({ value, label }) => ({ value, label: msg(label) }))]}
               value={role}
               onChange={setRole}
               leftSection={<IconFilter size={15} className="text-gray-400" />}
@@ -144,26 +146,26 @@ export default function UsersListPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Имя</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Имя")}</th>
                 <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Email</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Роль</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Группа</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Роль")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Группа")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Статус")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">{msg("Действия")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e4e8f0]/60">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    Загрузка...
+                    {msg("Загрузка...")}
                   </td>
                 </tr>
               ) : loadError ? (
                 <tr><td colSpan={6} className="text-center p-10 text-red-700" role="alert">
-                  Не удалось загрузить пользователей.
+                  {msg("Не удалось загрузить пользователей.")}
                   <button type="button" className="ml-3 underline" onClick={() => void loadUsers()}>
-                    Повторить загрузку
+                    {msg("Повторить загрузку")}
                   </button>
                 </td></tr>
               ) : users.length > 0 ? (
@@ -188,7 +190,7 @@ export default function UsersListPage() {
                         radius="sm"
                         className="font-bold"
                       >
-                        {displayUserRole(user.role).label}
+                        {msg(displayUserRole(user.role).label)}
                       </Badge>
                     </td>
                     <td className="p-4 text-xs text-gray-600">
@@ -197,11 +199,11 @@ export default function UsersListPage() {
                     <td className="p-4">
                       {user.is_active ? (
                         <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">
-                          Активен
+                          {msg("Активен")}
                         </Badge>
                       ) : (
                         <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">
-                          Неактивен
+                          {msg("Неактивен")}
                         </Badge>
                       )}
                     </td>
@@ -210,15 +212,15 @@ export default function UsersListPage() {
                         <Link
                           href={`/admin/users/${user.id}/edit`}
                           className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"
-                          aria-label={`Редактировать ${user.full_name}`}
-                          title="Редактировать"
+                          aria-label={msg("Редактировать {0}", user.full_name)}
+                          title={msg("Редактировать")}
                         ><IconEdit size={16} /></Link>
                         <button
                           type="button"
                           onClick={() => void (user.is_active ? handleDeactivate(user.id) : handleReactivate(user.id))}
-                          aria-label={(user.is_active ? 'Деактивировать ' : 'Восстановить ') + user.full_name}
+                          aria-label={user.is_active ? msg("Деактивировать {0}", user.full_name) : msg("Восстановить {0}", user.full_name)}
                           className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title={user.is_active ? 'Деактивировать' : 'Восстановить'}
+                          title={user.is_active ? msg("Деактивировать") : msg("Восстановить")}
                         >
                           {user.is_active ? <IconUserX size={16} /> : <IconUserCheck size={16} />}
                         </button>
@@ -229,7 +231,7 @@ export default function UsersListPage() {
               ) : (
                 <tr>
                   <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    Пользователи не найдены.
+                    {msg("Пользователи не найдены.")}
                   </td>
                 </tr>
               )}
@@ -239,18 +241,17 @@ export default function UsersListPage() {
         {!loading && !loadError && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t px-5 py-4">
             <p role="status" className="text-sm text-gray-600">
-              Загружено пользователей: {users.length}{hasMore ? ' (есть ещё)' : ''}.
-              Поиск и фильтр применяются ко всей базе на сервере.
+              {msg("Загружено пользователей:") + " "}{users.length}{hasMore ? msg("(есть ещё)") : ''}{msg(". Поиск и фильтр применяются ко всей базе на сервере.")}
             </p>
             {hasMore && (
               <button type="button" disabled={loadingMore}
                 onClick={() => void loadMore()}
                 className="rounded-lg bg-[#141A51] px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+                {loadingMore ? msg("Загрузка…") : msg("Загрузить ещё")}
               </button>
             )}
             {moreError && <p role="alert" className="text-sm text-red-700">
-              {moreError} <button type="button" className="underline" onClick={() => void loadMore()}>Повторить</button>
+              {msg(moreError)} <button type="button" className="underline" onClick={() => void loadMore()}>{msg("Повторить")}</button>
             </p>}
           </div>
         )}

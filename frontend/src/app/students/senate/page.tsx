@@ -1,5 +1,7 @@
 "use client";
 
+import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { Container, Title, Text, Group, Box, Button, Grid, SimpleGrid } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { IconSchool, IconChevronRight } from '@tabler/icons-react';
@@ -11,6 +13,7 @@ import { senateInfo, senateDirections, senateTeam } from '../../../data/senateDa
 import { clubsAPI } from '@/lib/api';
 
 export default function StudentSenatePage() {
+  const { msg } = useLocale();
   const [publicClubSlugs, setPublicClubSlugs] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -29,17 +32,18 @@ export default function StudentSenatePage() {
     <div style={{ backgroundColor: '#f8f9fa', padding: '80px 0', minHeight: '100vh' }}>
       <Container size="lg">
         
+        <OriginalLanguageNotice />
         {/* Хлебные крошки */}
         <Group gap={8} mb={32}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Студентам / Студенческий сенат
+            {msg("Студентам / Студенческий сенат")}
           </Text>
         </Group>
 
         {/* Заголовок и интро */}
         <Title order={1} c="#1A235E" mb={24} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase' }}>
-          Студенческий сенат
+          {msg("Студенческий сенат")}
         </Title>
         <Text fw={600} size="18px" c="#212529" mb={16}>
           {senateInfo.intro}
@@ -50,7 +54,7 @@ export default function StudentSenatePage() {
 
         {/* НАШИ НАПРАВЛЕНИЯ */}
         <Title order={2} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
-          Наши направления
+          {msg("Наши направления")}
         </Title>
 
         <Box style={{ display: 'flex', flexDirection: 'column', gap: '32px', marginBottom: '80px' }}>
@@ -90,7 +94,7 @@ export default function StudentSenatePage() {
                           {direction.buttonText}
                         </Button>
                       ) : (
-                        <Text size="sm" c="dimmed">Страница клуба пока недоступна.</Text>
+                        <Text size="sm" c="dimmed">{msg("Страница клуба пока недоступна.")}</Text>
                       )}
                     </Box>
                   </Grid.Col>
@@ -102,10 +106,10 @@ export default function StudentSenatePage() {
 
         {/* НАША КОМАНДА */}
         <Title order={2} c="#1A235E" mb={16} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
-          Наша команда
+          {msg("Наша команда")}
         </Title>
         <Text c="#495057" mb={40} size="16px">
-          Присоединяйтесь к Студенческому Сенату INAI.KG — вместе мы делаем студенческую жизнь ярче, интереснее и полезнее!
+          {msg("Присоединяйтесь к Студенческому Сенату INAI.KG — вместе мы делаем студенческую жизнь ярче, интереснее и полезнее!")}
         </Text>
 
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing={32}>
@@ -152,7 +156,7 @@ export default function StudentSenatePage() {
                       size="xs"
                       style={{ borderWidth: '1.5px' }}
                     >
-                      Узнать о клубе
+                      {msg("Узнать о клубе")}
                     </Button>
                   </Link>
                 )}

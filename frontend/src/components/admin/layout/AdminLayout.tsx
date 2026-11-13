@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
@@ -26,6 +27,7 @@ function canOpen(role: string, path: string) {
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+    const { msg } = useLocale();
     const pathname = usePathname();
     const [identity, setIdentity] = useState<{ role: StaffRole; fullName: string } | null>(null);
     const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
@@ -48,7 +50,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 window.location.assign(landing[user.role as StaffRole]);
                 return;
             }
-            setIdentity({ role: user.role as StaffRole, fullName: user.full_name || 'Сотрудник' });
+            setIdentity({ role: user.role as StaffRole, fullName: user.full_name || msg("Сотрудник") });
         }).catch(() => {
             if (active) window.location.assign('/login');
         });
@@ -56,7 +58,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }, [pathname]);
 
     if (!identity) {
-        return <div role="status" className="p-8 text-gray-600">Проверка доступа…</div>;
+        return <div role="status" className="p-8 text-gray-600">{msg("Проверка доступа…")}</div>;
     }
 
     return (
@@ -68,7 +70,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <div className="fixed inset-0 z-[100] lg:hidden">
                     <button
                         type="button"
-                        aria-label="Закрыть меню"
+                        aria-label={msg("Закрыть меню")}
                         className="absolute inset-0 w-full bg-black/50"
                         onClick={() => setMobileNavigationOpen(false)}
                     />

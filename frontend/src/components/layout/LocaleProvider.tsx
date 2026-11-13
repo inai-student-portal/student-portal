@@ -1,44 +1,52 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { locales, translate, type Locale, type TranslationKey } from '@/lib/i18n';
+import { isLocale, localeCookie, translate, type Locale, type TranslationKey } from '@/lib/i18n';
+import { formatLocale, uiMessage, type UiMessage } from '@/lib/ui-messages';
 
 type LocaleContextValue = {
   locale: Locale;
+  formatLocale: string;
   setLocale: (locale: Locale) => void;
   t: (key: TranslationKey) => string;
+  msg: UiMessage;
 };
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
-const STORAGE_KEY = 'inai-public-language';
+const legacyStorageKey = 'inai-public-language';
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  // The same initial locale is rendered on the server and client to avoid
-  // hydration mismatches. The saved preference is applied after hydration.
-  const [locale, setLocale] = useState<Locale>('ru');
+export function LocaleProvider({ children, initialLocale }: { children: ReactNode; initialLocale?: Locale }) {
+  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'ru');
 
+  // Retain choices made before the public-only switcher moved to the root layout.
   useEffect(() => {
+    if (initialLocale) return;
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved && locales.includes(saved as Locale)) setLocale(saved as Locale);
+      const saved = window.localStorage.getItem(legacyStorageKey);
+      if (isLocale(saved)) setLocale(saved);
     } catch {
-      // Private browsing can make localStorage unavailable.
+      // The site remains usable without browser storage.
     }
-  }, []);
+  }, [initialLocale]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = localeCookie + '=' + locale + '; Path=/; Max-Age=31536000; SameSite=Lax' + secure;
     try {
-      window.localStorage.setItem(STORAGE_KEY, locale);
+      window.localStorage.setItem(legacyStorageKey, locale);
     } catch {
-      // Language selection still works for the current session.
+      // Language selection still works when localStorage is unavailable.
     }
   }, [locale]);
 
-  const value = useMemo<LocaleContextValue>(
-    () => ({ locale, setLocale, t: key => translate(locale, key) }),
-    [locale],
-  );
+  const value = useMemo<LocaleContextValue>(() => ({
+    locale,
+    formatLocale: formatLocale(locale),
+    setLocale,
+    t: key => translate(locale, key),
+    msg: (source, ...args) => uiMessage(locale, source, ...args),
+  }), [locale]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

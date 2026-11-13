@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Grid, Button } from '@mantine/core';
 import Image from 'next/image';
@@ -8,6 +9,7 @@ import { useParams, notFound } from 'next/navigation';
 import { newsAPI, getImageUrl } from '@/lib/api';
 
 export default function NewsDetailsPage() {
+  const { msg, formatLocale } = useLocale();
   const params = useParams();
   const currentId = params?.id;
 
@@ -55,7 +57,7 @@ export default function NewsDetailsPage() {
     return (
       <div className="bg-white py-12 md:py-20 min-h-screen">
         <Container size="lg">
-          <Text ta="center">Загрузка...</Text>
+          <Text ta="center">{msg("Загрузка...")}</Text>
         </Container>
       </div>
     );
@@ -64,8 +66,8 @@ export default function NewsDetailsPage() {
   if (loadError) {
     return (
       <Container size="lg" py={80} ta="center">
-        <Text role="alert" c="red" mb="md">Не удалось загрузить новость. Проверьте подключение и попробуйте снова.</Text>
-        <Button onClick={() => void loadNewsData()}>Повторить загрузку</Button>
+        <Text role="alert" c="red" mb="md">{msg("Не удалось загрузить новость. Проверьте подключение и попробуйте снова.")}</Text>
+        <Button onClick={() => void loadNewsData()}>{msg("Повторить загрузку")}</Button>
       </Container>
     );
   }
@@ -91,7 +93,7 @@ export default function NewsDetailsPage() {
             style={{ letterSpacing: '1px', textDecoration: 'none' }}
             className="hover:text-[#1A235E] transition-colors"
           >
-            Главная
+            {msg("Главная")}
           </Text>
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
             /
@@ -106,12 +108,12 @@ export default function NewsDetailsPage() {
             style={{ letterSpacing: '1px', textDecoration: 'none' }}
             className="hover:text-[#1A235E] transition-colors"
           >
-            Новости
+            {msg("Новости")}
           </Text>
         </Group>
 
         <Text c="dimmed" size="sm" mb={40}>
-          {newsItem.publish_date ? new Date(newsItem.publish_date).toLocaleDateString('ru') : 'Дата не указана'}
+          {newsItem.publish_date ? new Date(newsItem.publish_date).toLocaleDateString(formatLocale) : msg("Дата не указана")}
         </Text>
 
         {/* Главный заголовок */}
@@ -145,7 +147,7 @@ export default function NewsDetailsPage() {
             mb={40}
             className="text-[22px] text-[#1A235E] inline-block border-b-2 border-[#1A235E] pb-2"
           >
-            Подробности
+            {msg("Подробности")}
           </Title>
 
           <Box className="flex flex-col gap-5 text-gray-700 leading-relaxed text-[16px] md:text-[17px]">
@@ -157,7 +159,7 @@ export default function NewsDetailsPage() {
         {relatedNews.length > 0 && (
           <Box>
             <Title order={3} mb={50} className="text-[24px] text-[#2E2E2E]">
-              Читайте также:
+              {msg("Читайте также:")}
             </Title>
 
             <Grid gutter={40}>
@@ -196,7 +198,7 @@ export default function NewsDetailsPage() {
                     <Box p={32} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                       {related.publish_date && (
                         <Text c="dimmed" size="13px" fw={600} mb={8} tt="uppercase">
-                          {new Date(related.publish_date).toLocaleDateString('ru')}
+                          {new Date(related.publish_date).toLocaleDateString(formatLocale)}
                         </Text>
                       )}
                       <Title

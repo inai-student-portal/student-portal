@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
@@ -23,6 +24,7 @@ const categories = [
 ];
 
 export default function DocumentsListPage() {
+  const { msg } = useLocale();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState('all');
@@ -42,26 +44,26 @@ export default function DocumentsListPage() {
   }));
 
   async function handleArchive(id: number) {
-    if (deleting !== null || !confirm('Архивировать документ? Публичная загрузка станет недоступной.')) return;
+    if (deleting !== null || !confirm(msg("Архивировать документ? Публичная загрузка станет недоступной."))) return;
     setDeleting(id);
     try {
       await documentsAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Не удалось архивировать документ');
+      alert(cause instanceof Error ? cause.message : msg("Не удалось архивировать документ"));
     } finally {
       setDeleting(null);
     }
   }
 
   async function handleRestore(id: number) {
-    if (deleting !== null || !confirm('Восстановить документ как черновик без публичного доступа?')) return;
+    if (deleting !== null || !confirm(msg("Восстановить документ как черновик без публичного доступа?"))) return;
     setDeleting(id);
     try {
       await documentsAPI.update(id, { is_active: true, is_published: false });
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Не удалось восстановить документ');
+      alert(cause instanceof Error ? cause.message : msg("Не удалось восстановить документ"));
     } finally {
       setDeleting(null);
     }
@@ -71,7 +73,7 @@ export default function DocumentsListPage() {
 
   const getCategoryLabel = (cat: string) => {
     const found = categories.find(c => c.value === cat);
-    return found ? found.label : cat;
+    return found ? msg(found.label) : cat;
   };
 
   const getCategoryColor = (cat: string) => {
@@ -100,8 +102,8 @@ export default function DocumentsListPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Документы</h1>
-          <p className="text-xs text-gray-400">Управление документами, формами и файлами</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Документы")}</h1>
+          <p className="text-xs text-gray-400">{msg("Управление документами, формами и файлами")}</p>
         </div>
 
         <Link
@@ -109,7 +111,7 @@ export default function DocumentsListPage() {
           className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm"
         >
           <IconPlus size={16} />
-          Добавить документ
+          {msg("Добавить документ")}
         </Link>
       </div>
 
@@ -128,7 +130,7 @@ export default function DocumentsListPage() {
                   category === cat.value ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                {cat.label}
+                {msg(cat.label)}
               </button>
             );
           })}
@@ -136,7 +138,7 @@ export default function DocumentsListPage() {
 
         {/* Search */}
         <TextInput
-          placeholder="Поиск по названию..."
+          placeholder={msg("Поиск по названию...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
@@ -152,24 +154,24 @@ export default function DocumentsListPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Название</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Категория</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Файл</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Размер</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Загрузок</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Название")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Категория")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Файл")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Размер")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Загрузок")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Статус")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">{msg("Действия")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e4e8f0]/60">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    Загрузка...
+                    {msg("Загрузка...")}
                   </td>
                 </tr>
               ) : error ? (
-                <tr><td colSpan={7} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
+                <tr><td colSpan={7} role="alert" className="p-8 text-center text-red-700">{msg("Ошибка загрузки:") + " "}{msg(error)} <button type="button" className="underline" onClick={reload}>{msg("Повторить")}</button></td></tr>
               ) : filteredDocuments.length > 0 ? (
                 filteredDocuments.map((doc) => (
                   <tr key={doc.id} className="hover:bg-gray-50/60 transition-colors">
@@ -221,11 +223,11 @@ export default function DocumentsListPage() {
                           color={doc.is_published ? 'green' : 'gray'}
                           radius="sm"
                         >
-                          {doc.is_published ? 'Опубликовано' : 'Черновик'}
+                          {doc.is_published ? msg("Опубликовано") : msg("Черновик")}
                         </Badge>
                         {!doc.is_active && (
                           <Badge size="sm" variant="light" color="red" radius="sm">
-                            Неактивно
+                            {msg("Неактивно")}
                           </Badge>
                         )}
                       </div>
@@ -235,7 +237,7 @@ export default function DocumentsListPage() {
                         <Link
                           href={`/admin/documents/${doc.id}/edit`}
                           className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title="Редактировать"
+                          title={msg("Редактировать")}
                         >
                           <IconEdit size={16} />
                         </Link>
@@ -244,8 +246,8 @@ export default function DocumentsListPage() {
                           disabled={deleting !== null}
                           onClick={() => void (doc.is_active ? handleArchive(doc.id) : handleRestore(doc.id))}
                           className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
-                          title={doc.is_active ? "В архив" : "Восстановить"}
-                          aria-label={doc.is_active ? "В архив" : "Восстановить"}
+                          title={doc.is_active ? msg("В архив") : msg("Восстановить")}
+                          aria-label={doc.is_active ? msg("В архив") : msg("Восстановить")}
                         >
                           {doc.is_active ? <IconArchive size={16} /> : <IconRefresh size={16} />}
                         </button>
@@ -256,7 +258,7 @@ export default function DocumentsListPage() {
               ) : (
                 <tr>
                   <td colSpan={7} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    {search ? 'Ничего не найдено.' : 'Нет документов.'}
+                    {search ? msg("Ничего не найдено.") : msg("Нет документов.")}
                   </td>
                 </tr>
               )}
@@ -266,14 +268,14 @@ export default function DocumentsListPage() {
         {!loading && !error && (
           <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
             <span role="status" className="text-xs text-gray-500">
-              Загружено {documents.length} документов{hasMore ? ' — есть ещё' : ''}.
+              {msg("Загружено") + " "}{documents.length}{" " + msg("документов")}{hasMore ? msg("— есть ещё") : ''}.
             </span>
             {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
               onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] px-4 py-2 text-xs text-white disabled:opacity-50">
-              {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+              {loadingMore ? msg("Загрузка…") : msg("Загрузить ещё")}
             </button>}
-            {moreError && <p role="alert" className="text-xs text-red-700">{moreError}
-              <button type="button" className="underline ml-2" onClick={() => void loadMore()}>Повторить</button>
+            {moreError && <p role="alert" className="text-xs text-red-700">{msg(moreError)}
+              <button type="button" className="underline ml-2" onClick={() => void loadMore()}>{msg("Повторить")}</button>
             </p>}
           </div>
         )}

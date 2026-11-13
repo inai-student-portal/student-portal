@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { TextInput, Textarea, Select, Button, Switch, FileInput } from '@mantine/core';
@@ -39,6 +40,7 @@ interface ContentBlock {
 }
 
 export default function CreatePagePage() {
+  const { msg } = useLocale();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -101,7 +103,7 @@ export default function CreatePagePage() {
       updateBlock(blockId, 'image_url', result.url);
     } catch (error: any) {
       console.error('Failed to upload image:', error);
-      alert('Ошибка при загрузке изображения: ' + (error.message || 'Неизвестная ошибка'));
+      alert(msg("Ошибка при загрузке изображения:") + " " + (error.message || msg("Неизвестная ошибка")));
     }
   }
 
@@ -109,14 +111,14 @@ export default function CreatePagePage() {
     e.preventDefault();
 
     if (!title || !slug) {
-      alert('Заполните обязательные поля: Название и Slug');
+      alert(msg("Заполните обязательные поля: Название и Slug"));
       return;
     }
 
     // Validate blocks
     const hasContent = blocks.some(b => b.content.trim() || b.image_url);
     if (!hasContent) {
-      alert('Добавьте хотя бы один блок с содержимым');
+      alert(msg("Добавьте хотя бы один блок с содержимым"));
       return;
     }
 
@@ -141,7 +143,7 @@ export default function CreatePagePage() {
       router.push('/admin/pages');
     } catch (error: any) {
       console.error('Failed to create page:', error);
-      alert('Ошибка при создании: ' + (error.message || 'Неизвестная ошибка'));
+      alert(msg("Ошибка при создании:") + " " + (error.message || msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -153,8 +155,8 @@ export default function CreatePagePage() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Добавить страницу</h1>
-          <p className="text-xs text-gray-400">Создайте новую страницу с блоками контента</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Добавить страницу")}</h1>
+          <p className="text-xs text-gray-400">{msg("Создайте новую страницу с блоками контента")}</p>
         </div>
 
         <Link
@@ -162,7 +164,7 @@ export default function CreatePagePage() {
           className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-[#00c5b5] transition-colors"
         >
           <IconArrowLeft size={16} />
-          Назад
+          {msg("Назад")}
         </Link>
       </div>
 
@@ -170,11 +172,11 @@ export default function CreatePagePage() {
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Основная информация</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Основная информация")}</h2>
 
           <TextInput
-            label="Название страницы"
-            placeholder="О нас"
+            label={msg("Название страницы")}
+            placeholder={msg("О нас")}
             value={title}
             onChange={(e) => handleTitleChange(e.currentTarget.value)}
             required
@@ -188,20 +190,20 @@ export default function CreatePagePage() {
             onChange={(e) => handleSlugChange(e.currentTarget.value)}
             required
             size="sm"
-            description="Используется в URL: /pages/slug"
+            description={msg("Используется в URL: /pages/slug")}
           />
 
           <Select
-            label="Тип шаблона"
-            placeholder="Выберите шаблон"
-            data={templateTypes}
+            label={msg("Тип шаблона")}
+            placeholder={msg("Выберите шаблон")}
+            data={templateTypes.map(item => ({ ...item, label: msg(item.label) }))}
             value={templateType}
             onChange={(val) => setTemplateType(val || 'default')}
             size="sm"
           />
 
           <Switch
-            label="Опубликовать страницу"
+            label={msg("Опубликовать страницу")}
             checked={isPublished}
             onChange={(e) => setIsPublished(e.currentTarget.checked)}
           />
@@ -209,11 +211,11 @@ export default function CreatePagePage() {
 
         {/* Menu Settings */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Настройки меню</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Настройки меню")}</h2>
 
           <Switch
-            label="Показывать в меню навигации"
-            description="Страница будет отображаться в выбранном разделе меню"
+            label={msg("Показывать в меню навигации")}
+            description={msg("Страница будет отображаться в выбранном разделе меню")}
             checked={showInMenu}
             onChange={(e) => setShowInMenu(e.currentTarget.checked)}
           />
@@ -221,23 +223,23 @@ export default function CreatePagePage() {
           {showInMenu && (
             <>
               <Select
-                label="Расположение в меню"
-                placeholder="Выберите раздел"
-                data={menuLocations}
+                label={msg("Расположение в меню")}
+                placeholder={msg("Выберите раздел")}
+                data={menuLocations.map(item => ({ ...item, label: msg(item.label) }))}
                 value={menuLocation}
                 onChange={(val) => setMenuLocation(val || 'none')}
                 size="sm"
               />
 
               <TextInput
-                label="Порядок в меню"
+                label={msg("Порядок в меню")}
                 placeholder="0"
                 type="number"
                 min="0"
                 value={menuOrder}
                 onChange={(e) => setMenuOrder(e.currentTarget.value)}
                 size="sm"
-                description="Меньшее число = выше в списке"
+                description={msg("Меньшее число = выше в списке")}
               />
             </>
           )}
@@ -246,14 +248,14 @@ export default function CreatePagePage() {
         {/* Content Blocks */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Блоки контента</h2>
+            <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Блоки контента")}</h2>
             <button
               type="button"
               onClick={addBlock}
               className="inline-flex items-center gap-2 text-xs text-[#00c5b5] hover:text-[#00b0a2] font-semibold"
             >
               <IconPlus size={14} />
-              Добавить блок
+              {msg("Добавить блок")}
             </button>
           </div>
 
@@ -263,11 +265,11 @@ export default function CreatePagePage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <IconGripVertical size={16} className="text-gray-400" />
-                    <span className="text-xs font-semibold text-gray-600">Блок {index + 1}</span>
+                    <span className="text-xs font-semibold text-gray-600">{msg("Блок") + " "}{index + 1}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
-                      data={blockTypes}
+                      data={blockTypes.map(item => ({ ...item, label: msg(item.label) }))}
                       value={block.type}
                       onChange={(val) => updateBlock(block.id, 'type', val || 'text')}
                       size="xs"
@@ -287,7 +289,7 @@ export default function CreatePagePage() {
 
                 {(block.type === 'text' || block.type === 'text-image') && (
                   <Textarea
-                    placeholder="Введите текст блока..."
+                    placeholder={msg("Введите текст блока...")}
                     value={block.content}
                     onChange={(e) => updateBlock(block.id, 'content', e.currentTarget.value)}
                     size="sm"
@@ -298,7 +300,7 @@ export default function CreatePagePage() {
                 {(block.type === 'image' || block.type === 'text-image') && (
                   <div className="space-y-2">
                     <FileInput
-                      placeholder="Выберите изображение"
+                      placeholder={msg("Выберите изображение")}
                       accept="image/*"
                       onChange={(file) => handleImageUpload(block.id, file)}
                       leftSection={<IconUpload size={16} />}
@@ -308,7 +310,7 @@ export default function CreatePagePage() {
                       <div className="mt-2">
                         <img
                           src={getImageUrl(block.image_url)}
-                          alt="Preview"
+                          alt={msg("Предпросмотр")}
                           className="w-full max-w-md h-48 object-cover rounded-lg border border-gray-200"
                         />
                       </div>
@@ -318,10 +320,10 @@ export default function CreatePagePage() {
 
                 {block.type === 'text-image' && (
                   <Select
-                    label="Расположение изображения"
+                    label={msg("Расположение изображения")}
                     data={[
-                      { value: 'left', label: 'Слева' },
-                      { value: 'right', label: 'Справа' },
+                      { value: 'left', label: msg("Слева") },
+                      { value: 'right', label: msg("Справа") },
                     ]}
                     value={block.layout}
                     onChange={(val) => updateBlock(block.id, 'layout', val || 'left')}
@@ -335,11 +337,11 @@ export default function CreatePagePage() {
 
         {/* SEO */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">SEO настройки</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("SEO настройки")}</h2>
 
           <TextInput
             label="Meta Title"
-            placeholder="Заголовок для поисковых систем"
+            placeholder={msg("Заголовок для поисковых систем")}
             value={metaTitle}
             onChange={(e) => setMetaTitle(e.currentTarget.value)}
             size="sm"
@@ -347,7 +349,7 @@ export default function CreatePagePage() {
 
           <Textarea
             label="Meta Description"
-            placeholder="Описание для поисковых систем"
+            placeholder={msg("Описание для поисковых систем")}
             value={metaDescription}
             onChange={(e) => setMetaDescription(e.currentTarget.value)}
             size="sm"
@@ -356,7 +358,7 @@ export default function CreatePagePage() {
 
           <TextInput
             label="Meta Keywords"
-            placeholder="ключевые, слова, через, запятую"
+            placeholder={msg("ключевые, слова, через, запятую")}
             value={metaKeywords}
             onChange={(e) => setMetaKeywords(e.currentTarget.value)}
             size="sm"
@@ -369,7 +371,7 @@ export default function CreatePagePage() {
             href="/admin/pages"
             className="px-4 py-2.5 text-sm text-gray-600 hover:text-gray-800 transition-colors"
           >
-            Отмена
+            {msg("Отмена")}
           </Link>
           <Button
             type="submit"
@@ -377,7 +379,7 @@ export default function CreatePagePage() {
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >
-            Сохранить
+            {msg("Сохранить")}
           </Button>
         </div>
       </form>

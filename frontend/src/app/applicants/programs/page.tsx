@@ -1,5 +1,7 @@
 "use client";
 
+import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Button, Grid } from '@mantine/core';
 import { IconSchool, IconArrowRight } from '@tabler/icons-react';
@@ -9,6 +11,7 @@ import { programsAPI, getImageUrl } from '@/lib/api';
 import { bachelorData, masterData } from '@/data/programsData';
 
 export default function ProgramsPage() {
+  const { msg } = useLocale();
   const [activeTab, setActiveTab] = useState<'bachelor' | 'master'>('bachelor');
   const [programs, setPrograms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,17 +52,18 @@ export default function ProgramsPage() {
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
       <Container size="lg">
+        <OriginalLanguageNotice />
 
         {/* Хлебные крошки */}
         <Group gap={8} mb={24}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Абитуриентам / Программы
+            {msg("Абитуриентам / Программы")}
           </Text>
         </Group>
 
         <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase' }}>
-          Программы
+          {msg("Программы")}
         </Title>
 
         {/* НАВИГАЦИОННОЕ МЕНЮ (ВКЛАДКИ) */}
@@ -76,7 +80,7 @@ export default function ProgramsPage() {
               borderColor: '#1A235E'
             }}
           >
-            Бакалавриат
+            {msg("Бакалавриат")}
           </Button>
           <Button
             onClick={() => setActiveTab('master')}
@@ -90,7 +94,7 @@ export default function ProgramsPage() {
               borderColor: '#1A235E'
             }}
           >
-            Магистратура
+            {msg("Магистратура")}
           </Button>
           <Button
             onClick={scrollToRules}
@@ -100,23 +104,23 @@ export default function ProgramsPage() {
             radius="xs"
             style={{ borderColor: '#ced4da', color: '#495057' }}
           >
-            Правила приема студентов
+            {msg("Правила приема студентов")}
           </Button>
         </Group>
 
         {/* СПИСОК ПРОГРАММ */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '48px', marginBottom: '80px' }}>
           {loading ? (
-            <Text ta="center" c="dimmed" py={40}>Загрузка программ...</Text>
+            <Text ta="center" c="dimmed" py={40}>{msg("Загрузка программ...")}</Text>
           ) : loadError ? (
             <Box role="alert" ta="center" py={40}>
-              <Text c="red" mb="md">Не удалось загрузить программы. Попробуйте повторить запрос.</Text>
+              <Text c="red" mb="md">{msg("Не удалось загрузить программы. Попробуйте повторить запрос.")}</Text>
               <Button variant="outline" color="#1A235E" onClick={() => void loadPrograms()}>
-                Повторить загрузку
+                {msg("Повторить загрузку")}
               </Button>
             </Box>
           ) : programs.length === 0 ? (
-            <Text ta="center" c="dimmed" py={40}>Программы не найдены</Text>
+            <Text ta="center" c="dimmed" py={40}>{msg("Программы не найдены")}</Text>
           ) : (
             programs.map((program) => (
               <Box key={program.id} className="flex flex-col lg:flex-row gap-6 lg:gap-10 items-stretch">
@@ -167,7 +171,7 @@ export default function ProgramsPage() {
                           <IconArrowRight size={18} color="white" />
                         </Box>
                         <Text fw={600} size="15px" c="#212529" style={{ transition: 'color 0.2s' }} className="group-hover:text-[#1A235E]">
-                          Узнать больше
+                          {msg("Узнать больше")}
                         </Text>
                       </Group>
                     </Link>
@@ -180,7 +184,7 @@ export default function ProgramsPage() {
 
         {/* ОБЩЕЕ СВЕДЕНИЕ (Таблица-карточка) */}
         <Title order={2} ta="center" c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
-          Общее сведение {activeTab === 'bachelor' ? 'бакалавриата' : 'магистратуры'}
+          {activeTab === "bachelor" ? msg("Общие сведения о бакалавриате") : msg("Общие сведения о магистратуре")}
         </Title>
 
         <Box style={{
@@ -194,14 +198,14 @@ export default function ProgramsPage() {
           <Grid gutter={0}>
             {/* Рендерим строки таблицы */}
             {[
-              { label: 'Степень', value: currentData.generalInfo.degree },
-              { label: 'Форма обучения', value: currentData.generalInfo.format },
-              { label: 'Срок обучения', value: currentData.generalInfo.duration },
-              { label: 'Длительность / ECTS', value: currentData.generalInfo.credits },
-              ...((currentData.generalInfo as any).practice ? [{ label: 'Практика', value: (currentData.generalInfo as any).practice }] : []),
-              ...((currentData.generalInfo as any).thesis ? [{ label: 'Выпускная работа', value: (currentData.generalInfo as any).thesis }] : []),
-              { label: 'Условия поступления', value: currentData.generalInfo.admission.map((item, i) => <div key={i} style={{ marginBottom: '8px' }}>— {item}</div>) },
-              { label: 'Плата за обучение', value: currentData.generalInfo.fee }
+              { label: msg("Степень"), value: currentData.generalInfo.degree },
+              { label: msg("Форма обучения"), value: currentData.generalInfo.format },
+              { label: msg("Срок обучения"), value: currentData.generalInfo.duration },
+              { label: msg("Длительность / ECTS"), value: currentData.generalInfo.credits },
+              ...((currentData.generalInfo as any).practice ? [{ label: msg("Практика"), value: (currentData.generalInfo as any).practice }] : []),
+              ...((currentData.generalInfo as any).thesis ? [{ label: msg("Выпускная работа"), value: (currentData.generalInfo as any).thesis }] : []),
+              { label: msg("Условия поступления"), value: currentData.generalInfo.admission.map((item, i) => <div key={i} style={{ marginBottom: '8px' }}>— {item}</div>) },
+              { label: msg("Плата за обучение"), value: currentData.generalInfo.fee }
             ].map((row, index, array) => (
               <Grid.Col span={12} key={index} style={{
                 padding: '20px 0',
@@ -223,7 +227,7 @@ export default function ProgramsPage() {
 
           <Box mt={40} style={{ display: 'flex', justifyContent: 'center' }}>
             <Button component={Link} href="/contacts" color="#FFD700" c="#212529" size="lg" radius="xl" style={{ padding: '0 40px' }}>
-              Контакты института
+              {msg("Контакты института")}
             </Button>
           </Box>
         </Box>
@@ -231,44 +235,32 @@ export default function ProgramsPage() {
         {/* ЯКОРЬ: ПРАВИЛА ПРИЕМА */}
         <div id="admission-rules" style={{ paddingTop: '40px' }}>
           <Title order={2} c="#1A235E" mb={32} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
-            Правила приема студентов
+            {msg("Правила приема студентов")}
           </Title>
 
           {activeTab === 'bachelor' ? (
             <Box>
-              <Title order={3} size="20px" c="#212529" mb={16}>1. Общие положения</Title>
+              <Title order={3} size="20px" c="#212529" mb={16}>{msg("1. Общие положения")}</Title>
               <Text c="dimmed" mb={24} lh={1.6}>
-                Настоящие Правила регламентируют прием граждан Кыргызской Республики и граждан других государств в Кыргызско-Германский институт прикладной информатики (далее – КГИПИ) для обучения по образовательным программам высшего профессионального образования по договорам с оплатой стоимости обучения с юридическими и (или) физическими лицами (далее - договор с оплатой стоимости обучения).
-
-                На первый курс в КГИПИ принимаются лица, имеющие среднее общее и среднее профессиональное образование.
-
-                На последующие курсы принимаются лица, имеющие академическую справку установленного образца о незаконченном высшем профессиональном образовании или диплом государственного образца о высшем профессиональном образовании различных уровней.
-
-                КГИПИ объявляет прием после согласования с МОиН КР перечня направлений подготовки и их плана приема.
+                {msg("Настоящие Правила регламентируют прием граждан Кыргызской Республики и граждан других государств в Кыргызско-Германский институт прикладной информатики (далее – КГИПИ) для обучения по образовательным программам высшего профессионального образования по договорам с оплатой стоимости обучения с юридическими и (или) физическими лицами (далее - договор с оплатой стоимости обучения). На первый курс в КГИПИ принимаются лица, имеющие среднее общее и среднее профессиональное образование. На последующие курсы принимаются лица, имеющие академическую справку установленного образца о незаконченном высшем профессиональном образовании или диплом государственного образца о высшем профессиональном образовании различных уровней. КГИПИ объявляет прием после согласования с МОиН КР перечня направлений подготовки и их плана приема.")}
               </Text>
 
-              <Title order={3} size="20px" c="#212529" mb={16}>2. Организация приема в КГИПИ</Title>
+              <Title order={3} size="20px" c="#212529" mb={16}>{msg("2. Организация приема в КГИПИ")}</Title>
               <Text c="dimmed" mb={24} lh={1.6}>
-                Для организации приема студентов на очную форму обучения по договору с оплатой стоимости обучения приказом руководителя вуза создается приемная комиссия, председателем которой является ректор КГИПИ.
-
-                Председатель приемной комиссии несет ответственность за выполнение плана приема, соблюдение предельного контингента, установленного лицензией, а также требований нормативно-правовых актов по приему в вузы, определяет обязанности членов приемной и апелляционной комиссий, утверждает порядок их работы, график приема граждан приемной и апелляционной комиссиями.
-
-                Состав, полномочия и порядок деятельности приемной комиссии определяется положением, утверждаемым ректором КГИПИ. Срок полномочий приемной комиссии составляет один год.
-
-                Приемная комиссия обязана осуществлять контроль за достоверностью сведений об участии абитуриента в ОРТ, а также имеет право осуществлять проверку иных документов об образовании, представляемых абитуриентом.
+                {msg("Для организации приема студентов на очную форму обучения по договору с оплатой стоимости обучения приказом руководителя вуза создается приемная комиссия, председателем которой является ректор КГИПИ. Председатель приемной комиссии несет ответственность за выполнение плана приема, соблюдение предельного контингента, установленного лицензией, а также требований нормативно-правовых актов по приему в вузы, определяет обязанности членов приемной и апелляционной комиссий, утверждает порядок их работы, график приема граждан приемной и апелляционной комиссиями. Состав, полномочия и порядок деятельности приемной комиссии определяется положением, утверждаемым ректором КГИПИ. Срок полномочий приемной комиссии составляет один год. Приемная комиссия обязана осуществлять контроль за достоверностью сведений об участии абитуриента в ОРТ, а также имеет право осуществлять проверку иных документов об образовании, представляемых абитуриентом.")}
               </Text>
 
               <Title order={3} size="20px" c="#212529" style={{ textDecoration: 'underline' }}>
-                3. ПРАВИЛА ПРИЕМА в INAI.kg
+                {msg("3. ПРАВИЛА ПРИЕМА в INAI.kg")}
               </Title>
             </Box>
           ) : (
             <Box>
               <Text c="dimmed" mb={24} lh={1.6}>
-                Актуальные условия поступления в магистратуру уточняйте в официальных правилах приема.
+                {msg("Актуальные условия поступления в магистратуру уточняйте в официальных правилах приема.")}
               </Text>
               <Button component={Link} href="/applicants/rules" variant="outline" color="#1A235E">
-                Открыть правила приема
+                {msg("Открыть правила приема")}
               </Button>
             </Box>
           )}

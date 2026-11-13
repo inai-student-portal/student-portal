@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { Card, Text, Button, Stack } from "@mantine/core";
 import { IconClock, IconCheck, IconX } from "@tabler/icons-react";
 
@@ -39,6 +40,7 @@ export const ProfileActions = ({
                                    onRevokeResume,
                                    onLogout,
                                }: Props) => {
+    const { msg } = useLocale();
     const statusInfo = resumeStatus !== "none" ? resumeStatusConfig[resumeStatus] : null;
 
     const getResumeButtons = () => {
@@ -50,7 +52,7 @@ export const ProfileActions = ({
                             disabled={resumeUnavailable}
                             onClick={onAddResume}
                     >
-                        Добавить резюме
+                        {msg("Добавить резюме")}
                     </Button>
                 );
             case "pending":
@@ -62,14 +64,14 @@ export const ProfileActions = ({
                                 disabled={resumeUnavailable}
                                 onClick={onEditResume}
                         >
-                            Изменить резюме
+                            {msg("Изменить резюме")}
                         </Button>
                         <Button radius="xl" fullWidth
                                 style={{ backgroundColor: "#A42B2B", color: "#fff", height: 48 }}
                                 disabled={resumeUnavailable}
                                 onClick={onRevokeResume}
                         >
-                            Отозвать резюме
+                            {msg("Отозвать резюме")}
                         </Button>
                     </>
                 );
@@ -79,7 +81,7 @@ export const ProfileActions = ({
                             style={{ backgroundColor: "#A42B2B", color: "#fff", height: 48 }}
                             onClick={onAddResume}
                     >
-                        Исправить ошибки в резюме
+                        {msg("Исправить ошибки в резюме")}
                     </Button>
                 );
         }
@@ -88,30 +90,30 @@ export const ProfileActions = ({
     return (
         <Card shadow="sm" padding="lg" radius="md" withBorder>
             <Text fw={700} size="xl" mb="md" style={{ color: "#141A51" }}>
-                Активности
+                {msg("Активности")}
             </Text>
             <Stack gap="sm">
                 <Button radius="xl" fullWidth
                     style={{ backgroundColor: "#F5C842", color: "#141A51", fontWeight: 600, minHeight: 48 }}
                     disabled={clubUnavailable} onClick={onJoinClub}>
-                    Подать заявку на вступление в клуб
+                    {msg("Подать заявку на вступление в клуб")}
                 </Button>
                 {clubMemberships.map(membership => (
                     <div key={membership.club_id} className="rounded-lg border border-gray-200 p-3">
                         <Text size="sm" fw={700} c="#141A51">{membership.club_name}</Text>
                         <Text size="xs" c="dimmed" mb="xs">
-                            {membership.status === "pending" ? "Заявка на рассмотрении" : "Вы состоите в клубе"}
+                            {membership.status === "pending" ? msg("Заявка на рассмотрении") : msg("Вы состоите в клубе")}
                         </Text>
                         <Button size="xs" fullWidth variant="outline"
                             color={membership.status === "pending" ? "orange" : "red"}
                             disabled={clubUnavailable}
                             aria-label={membership.status === "pending"
-                                ? "Отменить заявку в клуб " + membership.club_name
-                                : "Покинуть клуб " + membership.club_name}
+                                ? msg("Отменить заявку в клуб {0}", membership.club_name)
+                                : msg("Покинуть клуб {0}", membership.club_name)}
                             onClick={() => membership.status === "pending"
                                 ? onCancelApplication(membership.club_id)
                                 : onLeaveClub(membership.club_id)}>
-                            {membership.status === "pending" ? "Отменить заявку" : "Покинуть клуб"}
+                            {membership.status === "pending" ? msg("Отменить заявку") : msg("Покинуть клуб")}
                         </Button>
                     </div>
                 ))}
@@ -131,14 +133,14 @@ export const ProfileActions = ({
                             {statusInfo.icon}
                         </span>
                         <Text size="sm" fw={600} style={{ color: statusInfo.color }}>
-                            Резюме: {statusInfo.label}
+                            {msg("Резюме:") + " "}{msg(statusInfo.label)}
                         </Text>
                     </div>
                 )}
 
                 {getResumeButtons()}
                 <Button radius="xl" fullWidth color="red" variant="outline" onClick={onLogout}>
-                    Выйти из аккаунта
+                    {msg("Выйти из аккаунта")}
                 </Button>
             </Stack>
         </Card>

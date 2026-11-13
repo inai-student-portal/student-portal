@@ -1,4 +1,5 @@
 'use client';
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import Image from 'next/image';
 import { getImageUrl } from '@/lib/api';
@@ -16,6 +17,7 @@ export function PartnersTab({ data }: { data: any[] }) {
 }
 
 function PartnerCard({ item }: { item: any }) {
+    const { msg } = useLocale();
     const [isExpanded, setIsExpanded] = useState(false);
 
     return (
@@ -24,7 +26,7 @@ function PartnerCard({ item }: { item: any }) {
             className="bg-white rounded-[20px] p-6 shadow-md transition-all border border-gray-50 cursor-pointer hover:shadow-lg"
         >
             <div className="text-gray-400 text-xs mb-4 flex items-center gap-1">
-                {isExpanded ? '✕ Свернуть' : '+ Узнать больше'}
+                {isExpanded ? msg("✕ Свернуть") : msg("+ Узнать больше")}
             </div>
             <div className="flex flex-col gap-4">
                 {item.logo && (
@@ -57,7 +59,7 @@ function PartnerCard({ item }: { item: any }) {
                                 className="text-[#1A235E] text-xs mt-4 block underline font-medium"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                Перейти на сайт организации
+                                {msg("Перейти на сайт организации")}
                             </a>
                         )}
                     </div>

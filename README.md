@@ -34,6 +34,10 @@ The public frontend is at `http://localhost:3000` and FastAPI at `http://localho
 
 For local code changes without Docker see [frontend/README.md](frontend/README.md) and [backend/README.md](backend/README.md).
 
+## Local demo
+
+For a disposable, loopback-only rehearsal with fictional content and a PDF publication walkthrough, see the [local demo guide](docs/demo-guide.md).
+
 ## Automated checks
 
 ```bash

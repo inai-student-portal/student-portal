@@ -1,0 +1,61 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 1313 >>
+stream
+0.07 0.10 0.29 rg 0 606 612 186 re f
+1 1 1 rg
+BT /F2 11 Tf 1 0 0 1 54 749 Tm (DEMO / NOT AN OFFICIAL INAI DOCUMENT) Tj ET
+BT /F2 34 Tf 1 0 0 1 54 702 Tm (Campus Projects Lab) Tj ET
+BT /F1 25 Tf 1 0 0 1 54 665 Tm (Workshop brief) Tj ET
+0.33 0.89 0.85 rg
+BT /F2 10 Tf 1 0 0 1 54 633 Tm (FICTIONAL CONTENT FOR THE STUDENT PORTAL DEMO) Tj ET
+0.07 0.10 0.29 rg
+BT /F2 18 Tf 1 0 0 1 54 556 Tm (Goal) Tj ET
+BT /F1 12 Tf 1 0 0 1 54 528 Tm (Sketch a simple campus navigation prototype in a small team.) Tj ET
+BT /F1 12 Tf 1 0 0 1 54 508 Tm (Use fictional rooms, names and locations throughout the exercise.) Tj ET
+BT /F2 18 Tf 1 0 0 1 54 451 Tm (Workshop outline) Tj ET
+BT /F1 12 Tf 1 0 0 1 54 419 Tm (01   Choose one campus navigation problem.) Tj ET
+BT /F1 12 Tf 1 0 0 1 54 390 Tm (02   Draw a route and identify confusing points.) Tj ET
+BT /F1 12 Tf 1 0 0 1 54 361 Tm (03   Show your prototype and explain one design decision.) Tj ET
+BT /F2 18 Tf 1 0 0 1 54 283 Tm (About this file) Tj ET
+BT /F1 12 Tf 1 0 0 1 54 255 Tm (This PDF demonstrates publication and archive in the portal.) Tj ET
+BT /F1 12 Tf 1 0 0 1 54 235 Tm (It is not a policy, admissions notice or real event announcement.) Tj ET
+0.85 0.88 0.93 RG 54 124 m 558 124 l S
+0.07 0.10 0.29 rg
+BT /F1 10 Tf 1 0 0 1 54 99 Tm (STUDENT PORTAL / DEMO FIXTURE) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Title (Campus Projects Lab - Workshop Brief) /Subject (Fictional Student Portal demo fixture) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000000327 00000 n 
+0000000402 00000 n 
+0000001766 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+1882
+%%EOF

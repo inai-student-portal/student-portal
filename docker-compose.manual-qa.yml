@@ -1,0 +1,6 @@
+# Optional loopback-only gateway for a teammate doing manual functional QA.
+# Use with docker-compose.e2e.yml and a dedicated Compose project name.
+services:
+  gateway:
+    ports:
+      - "127.0.0.1:13000:13000"

@@ -222,3 +222,10 @@ New changes in PR #82:
 - After scoping the assertion to the search result card, the **full Chromium suite passed 92/92** (2.9 minutes), including admin deactivation and restoration, student/club/resume flows and the public search regression.
 - The integration candidate preserves the four manual-only GitHub Actions workflows from `develop` at `8a2e86b`. No workflow was started to obtain these results.
 - Environment: Python 3.12 and Node 24 on Linux, Playwright 1.65 with its Chromium headless shell, standalone Next.js and FastAPI behind a loopback same-origin proxy. Large decorative assets absent from the test snapshot were not assessed. This was not a Docker/Caddy production smoke, backup/restore exercise, human visual audit or staging sign-off. The PR remains draft for independent functional acceptance and release checks.
+
+
+## Independent functional handoff — 13 November 2026
+
+- Added two live browser scenarios without mocked API responses: operator password recovery with session revocation and mandatory rotation, and student resume rejection, correction, resubmission, approval, and withdrawal of consent. Each creates its own disposable student.
+- Both targeted scenarios passed. The complete isolated Linux Chromium run passed **94/94** in 3.6 minutes. TypeScript `tsc --noEmit` also passed. No application source, backend, or workflow files changed in this follow-up.
+- [Manual functional acceptance checklist](manual-functional-acceptance.md) includes 10 scenarios and a separate localhost-only Compose overlay. The YAML and shell instructions were checked, but the Docker launch itself was not run in the Linux QA workspace. Independent teammate results are still pending. This is not staging or visual sign-off.

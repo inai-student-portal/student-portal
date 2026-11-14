@@ -80,3 +80,43 @@ Fixes should be separate pull requests into `develop` and linked to the manual Q
 **Merging into develop ≠ deploying production.** The release workflow only runs for annotated `portal-vX.Y.Z` tags and requires successful exact-commit checks. GitHub Actions is currently blocked by the private organization’s exhausted included compute and $0 budget (issue #80). Do not claim that any automatic test passed while runners execute zero steps.
 
 Before approving actual university production: resolve critical/high manual test failures, verify original requirements with INAI, confirm safe deployment environment, database migration and backups, restore and rollback, real content ownership, privacy decisions, and operational responsibility.
+## 5. Automated browser E2E audit (Playwright)
+
+Run from the **host machine** against `http://localhost:3000` and `http://localhost:8000` (both reachable from the host and matching real-user browser behaviour). The Alpine frontend container cannot run Firefox/WebKit binaries, so do not run the audit from inside the container.
+
+```bash
+# Ensure the stack is running
+docker compose up -d
+docker compose logs --tail=20 frontend backend
+
+# Install Playwright browsers once on the host (Chromium/Firefox/WebKit)
+npx playwright install --with-deps chromium firefox webkit
+
+# Run the audit for a single engine + desktop viewport
+node frontend/scripts/browser-e2e-audit.mjs chromium
+
+# Or run all engines sequentially
+for engine in chromium firefox webkit; do
+  node frontend/scripts/browser-e2e-audit.mjs "$engine"
+done
+```
+
+> **NixOS note:** Playwright-downloaded binaries require glibc and fail with stub-ld under NixOS. Run the audit inside an FHS-compatible environment (e.g. `nix-shell` with `chromium`), or use a non-NixOS host / VM.
+
+### Expected pass criteria
+- Zero console errors
+- Zero `pageerror` events  
+- Zero network errors (no 5xx, no `net::ERR_*`)
+- Zero broken images (`naturalWidth === 0`)
+- Zero horizontal overflow (`scrollWidth > innerWidth + 1`)
+
+### Artifact locations
+- Test script: `frontend/scripts/browser-e2e-audit.mjs`
+- The script uses the container's pre-installed Chromium at `/usr/bin/chromium` (or Firefox/WebKit from `~/.cache/ms-playwright/`).
+
+### Seeded test accounts
+| Role | Email | Password |
+|---|---|---|
+| Student | `test@inai.kg` | `password123` |
+| Superadmin | `admin@inai.kg` | `AdminPass12345!` |
+

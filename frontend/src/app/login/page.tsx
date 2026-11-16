@@ -4,8 +4,9 @@ import { LocalePicker } from "@/components/layout/LocalePicker";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { TextInput, PasswordInput, Button, Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { authAPI } from "@/lib/api";
+import { accountDestination, PASSWORD_CHANGED_NOTICE, readClubReturnPath, withClubReturnPath } from "@/lib/account-navigation";
 import Link from "next/link";
 
 
@@ -20,6 +21,16 @@ export default function LoginPage() {
     const [useRecovery, setUseRecovery] = useState(false);
     const [otpCode, setOtpCode] = useState("");
     const [recoveryCode, setRecoveryCode] = useState("");
+    const [passwordChanged, setPasswordChanged] = useState(false);
+
+    useEffect(() => {
+        try {
+            if (sessionStorage.getItem(PASSWORD_CHANGED_NOTICE) === "1") {
+                setPasswordChanged(true);
+                sessionStorage.removeItem(PASSWORD_CHANGED_NOTICE);
+            }
+        } catch { /* Sign-in still works when storage is blocked. */ }
+    }, []);
 
     const inputStyles = {
         input: {
@@ -46,23 +57,13 @@ export default function LoginPage() {
             // Get user info to check role
             const userInfo = await authAPI.getMe();
 
+            const next = readClubReturnPath(window.location.search);
             if (userInfo.must_change_password) {
-                router.push("/change-password");
+                router.replace(withClubReturnPath("/change-password", next));
                 return;
             }
 
-            // Redirect based on role
-            if (userInfo.role === "admin" || userInfo.role === "superadmin") {
-                router.push("/admin/dashboard");
-            } else if (userInfo.role === "news_editor") {
-                router.push("/admin/news");
-            } else if (userInfo.role === "events_editor") {
-                router.push("/admin/events");
-            } else if (userInfo.role === "resume_moderator") {
-                router.push("/admin/resumes");
-            } else {
-                router.push("/students/profile");
-            }
+            router.replace(next ?? accountDestination(userInfo.role));
         } catch (err: any) {
             if (typeof err.message === "string" && err.message.includes("Two-factor code required")) {
                 setTwoFactorRequired(true);
@@ -112,6 +113,11 @@ export default function LoginPage() {
 
                 <form onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
                 <Stack gap="md">
+                    {passwordChanged && (
+                        <Text c="teal" size="sm" ta="center" role="status">
+                            {msg("Пароль изменён. Войдите с новым паролем.")}
+                        </Text>
+                    )}
                     {error && (
                         <Text c="red" size="sm" ta="center" role="alert">
                             {msg(error)}

@@ -1082,5 +1082,13 @@
   "Все нормативные документы на сайте INAI": "All official documents on the INAI website",
   "Стоимость обучения": "Tuition fees",
   "Открыть PDF на сайте INAI": "Open PDF on the INAI website",
-  "Дни открытых дверей": "Open days"
+  "Дни открытых дверей": "Open days",
+  "Пароль изменён. Войдите с новым паролем.": "Your password was changed. Sign in with your new password.",
+  "Используйте временный пароль, с которым вы только что вошли.": "Use the temporary password you just signed in with.",
+  "Войдите в аккаунт, чтобы подать заявку в клуб.": "Sign in to apply to join the club.",
+  "Подать заявку в клуб могут только студенты.": "Only students can apply to join clubs.",
+  "Чтобы продолжить, смените временный пароль.": "Change your temporary password to continue.",
+  "Прошедшие": "Past",
+  "Изображение повреждено или не читается.": "The image is damaged or unreadable.",
+  "Этот формат файла не поддерживается.": "This file format is not supported."
 }

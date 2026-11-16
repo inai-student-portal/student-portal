@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from src.utils.cms_slugs import canonical_slug
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
-from typing import List, Optional
+from typing import List, Literal, Optional
 from datetime import datetime, timedelta, timezone
 from src.config.database import get_db
 from src.models.user import User
@@ -265,14 +265,20 @@ def catalog_public_events(
     limit: int = Query(10, ge=1, le=50),
     category: Optional[str] = Query(None, max_length=120),
     search: Optional[str] = Query(None, max_length=120),
+    period: Literal["all", "upcoming", "past"] = "all",
     db: Session = Depends(get_db),
 ):
     """Paginated archive over the entire public dataset, never draft/archived rows."""
     visible = db.query(Event).filter(Event.is_active.is_(True), Event.status == 'published')
+    # Keep the date boundary consistent with the home page calendar.
+    today = datetime.now(timezone(timedelta(hours=6))).date()
+    if period == "past":
+        visible = visible.filter(Event.event_date < today)
+    elif period == "upcoming":
+        visible = visible.filter(Event.event_date >= today)
     categories = sorted({
-        name for (name,) in db.query(Event.category)
-            .filter(Event.is_active.is_(True), Event.status == 'published', Event.category.isnot(None))
-            .distinct().all() if name and name.strip()
+        name for (name,) in visible.with_entities(Event.category)
+            .filter(Event.category.isnot(None)).distinct().all() if name and name.strip()
     })
     base = visible
     if category and category != "Все":
@@ -287,7 +293,11 @@ def catalog_public_events(
         ))
 
     total = base.count()
-    items = base.order_by(Event.is_featured.desc(), Event.event_date.desc(), Event.created_at.desc(), Event.id.desc()).offset(skip).limit(limit).all()
+    if period == "upcoming":
+        base = base.order_by(Event.event_date, Event.event_time, Event.id)
+    else:
+        base = base.order_by(Event.is_featured.desc(), Event.event_date.desc(), Event.created_at.desc(), Event.id.desc())
+    items = base.offset(skip).limit(limit).all()
     return {"items": items, "total": total, "categories": categories}
 
 

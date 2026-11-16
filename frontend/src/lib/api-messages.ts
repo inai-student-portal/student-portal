@@ -30,6 +30,8 @@ const detailSources: Readonly<Record<string, string>> = {
   'Page not found': 'Страница не найдена',
   'Partner not found': 'Партнёр не найден',
   'Club not found': 'Клуб не найден',
+  'Invalid or damaged image file': 'Изображение повреждено или не читается.',
+  'File extension is not permitted': 'Этот формат файла не поддерживается.',
   'File not found': 'Файл не найден.',
   'Failed to fetch': 'Не удалось связаться с сервером. Попробуйте ещё раз.',
 };

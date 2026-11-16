@@ -29,7 +29,7 @@ export default function RequiredPasswordChangePage() {
             <Text>
               {msg("После восстановления доступа администратором необходимо заменить временный пароль на свой. До этого остальные функции портала заблокированы. После смены потребуется войти повторно.")}
             </Text>
-            {authorized ? <ChangePassword /> : (
+            {authorized ? <ChangePassword temporary /> : (
               <Text role={error ? "alert" : "status"} c={error ? "red" : "dimmed"}>
                 {msg(error) || msg("Проверяем вашу учётную запись…")}
               </Text>

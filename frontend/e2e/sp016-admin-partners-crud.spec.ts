@@ -50,7 +50,7 @@ test("admin can publish, edit and unpublish a partner", async ({ page }) => {
     page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/partners/${created.id}` && r.request().method() === "DELETE"),
     row.getByTitle("В архив").click(),
   ]);
-  expect(archived.status(), await archived.text()).toBe(204);
+  expect(archived.status()).toBe(204);
   await expect(row).toContainText("Неактивен");
   expect(await available()).toBe(false);
 });

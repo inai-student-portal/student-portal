@@ -21,16 +21,20 @@ function safeSocialUrl(value: string | undefined, fallback: string): string | nu
 
 export default function ContactsPage() {
     const { msg } = useLocale();
-    const [social, setSocial] = useState<Record<string, string>>({});
+    const [settings, setSettings] = useState<{ contacts?: Record<string, string>; social?: Record<string, string> }>({});
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     useEffect(() => {
         let active = true;
         settingsAPI.getPublic()
-            .then((data: { social?: Record<string, string> }) => {
-                if (active) setSocial(data.social || {});
-            })
-            .catch(() => {});
+            .then((data) => { if (active) setSettings(data || {}); })
+            .catch(() => { if (active) setLoadError(true); })
+            .finally(() => { if (active) setLoading(false); });
         return () => { active = false; };
     }, []);
+    const social = settings.social || {};
+    const contacts = settings.contacts || {};
+    const address = contacts.contact_address || msg("Улица Анкара, 1/5, 720082");
     const instagram = safeSocialUrl(social.instagram_url, 'https://www.instagram.com/inai.kg?igsh=aTkxbDI4bWRtM204');
     const youtube = safeSocialUrl(social.youtube_url, 'https://youtube.com/@kgfiproject3728?si=zWGQz5UaAXCes_cE');
     return (
@@ -70,7 +74,7 @@ export default function ContactsPage() {
                             {msg("Если у вас есть вопросы о поступлении, обучении или сотрудничестве, вы можете связаться с нами любым удобным способом. Сотрудники института готовы предоставить необходимую информацию.")}
                         </Text>
 
-                        <ContactInfo />
+                        <ContactInfo address={address} settings={contacts} loading={loading} loadError={loadError} />
 
                         {/* Соцсети */}
                         <Stack gap="md" mt={100}>
@@ -112,7 +116,7 @@ export default function ContactsPage() {
                     </div>
 
                     <div className="lg:col-span-7 h-full min-h-[500px]">
-                        <ContactMap />
+                        {!loading && <ContactMap address={contacts.contact_address || "Анкара 1/5 Бишкек"} />}
                     </div>
 
                 </div>

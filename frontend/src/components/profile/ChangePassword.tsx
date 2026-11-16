@@ -1,19 +1,18 @@
 "use client";
 
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { PasswordInput, Button, SimpleGrid, Text, Stack, Group, Transition, Paper } from "@mantine/core";
+import { PasswordInput, Button, SimpleGrid, Text, Stack, Group } from "@mantine/core";
 import { useState } from "react";
-import { IconCheck } from "@tabler/icons-react";
 import { authAPI } from "@/lib/api";
+import { PASSWORD_CHANGED_NOTICE, readClubReturnPath, withClubReturnPath } from "@/lib/account-navigation";
 import Link from "next/link";
 
-export const ChangePassword = () => {
+export const ChangePassword = ({ temporary = false }: { temporary?: boolean }) => {
     const { msg } = useLocale();
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [errors, setErrors] = useState({ current: "", new: "", confirm: "" });
-    const [success, setSuccess] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const inputStyles = {
@@ -62,18 +61,16 @@ export const ChangePassword = () => {
     };
 
     const handleSubmit = async () => {
-        setSuccess(false);
         if (validate()) {
             setLoading(true);
             try {
                 await authAPI.changePassword(currentPassword, newPassword);
-                setSuccess(true);
-                // Password change revokes all previous sessions including this one.
-                window.location.assign("/login");
-                setCurrentPassword("");
-                setNewPassword("");
-                setConfirmPassword("");
-                setTimeout(() => setSuccess(false), 3000);
+                try {
+                    sessionStorage.setItem(PASSWORD_CHANGED_NOTICE, "1");
+                } catch { /* Renewal must not depend on browser storage. */ }
+                // All previous sessions, including this one, are revoked.
+                const next = temporary ? readClubReturnPath(window.location.search) : null;
+                window.location.replace(withClubReturnPath("/login", next));
             } catch (error: any) {
                 setErrors({ ...errors, current: error.message || "Неверный текущий пароль" });
             } finally {
@@ -88,6 +85,7 @@ export const ChangePassword = () => {
                 <Stack gap={4}>
                     <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }}
                         label={msg("Введите текущий пароль")}
+                        description={temporary ? msg("Используйте временный пароль, с которым вы только что вошли.") : undefined}
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.currentTarget.value)}
                         error={msg(errors.current)}
@@ -123,28 +121,6 @@ export const ChangePassword = () => {
             </SimpleGrid>
 
             <Group justify="flex-end" align="center" gap="md">
-                <Transition mounted={success} transition="slide-left" duration={300} timingFunction="ease">
-                    {(styles) => (
-                        <Paper
-                            style={{
-                                ...styles,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                backgroundColor: '#F0FDF9',
-                                border: '1px solid #1DB4AD',
-                                borderRadius: '50px',
-                                padding: '10px 18px',
-                            }}
-                        >
-                            <IconCheck size={16} color="#1DB4AD" />
-                            <Text size="sm" style={{ color: '#1DB4AD', fontWeight: 600 }}>
-                                {msg("Пароль успешно изменён")}
-                            </Text>
-                        </Paper>
-                    )}
-                </Transition>
-
                 <Button
                     radius="xl"
                     size="md"

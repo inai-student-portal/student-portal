@@ -2,7 +2,7 @@
 
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
-import { Container, Title, Text, Group, Box, SimpleGrid, TextInput, Pagination, UnstyledButton } from '@mantine/core';
+import { Container, Title, Text, Group, Box, SimpleGrid, TextInput, Pagination, UnstyledButton, Button } from '@mantine/core';
 import { IconSchool, IconSearch } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -12,6 +12,7 @@ export default function EventsPage() {
   const { msg, formatLocale } = useLocale();
   const [activeMainTab, setActiveMainTab] = useState<'Мероприятия' | 'Новости'>('Мероприятия');
   const [activeCategory, setActiveCategory] = useState('Все');
+  const [period, setPeriod] = useState<'all' | 'upcoming' | 'past'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [activePage, setPage] = useState(1);
@@ -45,7 +46,7 @@ export default function EventsPage() {
       search: debouncedSearch,
     };
     const request = activeMainTab === 'Мероприятия'
-      ? eventsAPI.getPublicCatalog(params)
+      ? eventsAPI.getPublicCatalog({ ...params, period })
       : newsAPI.getPublicCatalog(params);
     request.then((result: { items: any[]; total: number; categories: string[] }) => {
       if (!active) return;
@@ -62,7 +63,7 @@ export default function EventsPage() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [activeMainTab, activeCategory, debouncedSearch, activePage, retryKey]);
+  }, [activeMainTab, activeCategory, debouncedSearch, activePage, period, retryKey]);
 
   const loadData = () => setRetryKey(previous => previous + 1);
 
@@ -125,6 +126,24 @@ export default function EventsPage() {
             </Title>
           </UnstyledButton>
         </Group>
+
+        {activeMainTab === 'Мероприятия' && (
+          <Group gap="sm" mb="lg" wrap="wrap">
+            {([
+              ['all', msg("Все")],
+              ['upcoming', msg("Предстоящие")],
+              ['past', msg("Прошедшие")],
+            ] as const).map(([value, label]) => (
+              <Button key={value} variant={period === value ? 'filled' : 'light'} color="#1A235E"
+                aria-pressed={period === value} onClick={() => {
+                  setPeriod(value);
+                  setActiveCategory('Все');
+                  setPage(1);
+                }}
+              >{label}</Button>
+            ))}
+          </Group>
+        )}
 
         <TextInput
           placeholder={msg("Поиск")}

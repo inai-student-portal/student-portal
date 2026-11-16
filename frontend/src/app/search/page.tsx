@@ -21,7 +21,6 @@ const staticPages: PublicSearchHit[] = [
   { kind: "page", id: -8, title: "Учебные программы", description: "Программы для абитуриентов", link: "/applicants/programs", date: null },
   { kind: "page", id: -9, title: "Правила приёма", description: "Условия поступления", link: "/applicants/rules", date: null },
   { kind: "page", id: -10, title: "Стипендия DAAD", description: "Стипендии и программы обмена", link: "/applicants/daad", date: null },
-  { kind: "page", id: -11, title: "Каталог дисциплин", description: "Учебный каталог", link: "/applicants/catalog", date: null },
   { kind: "page", id: -12, title: "Мероприятия", description: "Мероприятия института", link: "/events", date: null },
   { kind: "page", id: -13, title: "Документы для студентов", description: "Документы и формы", link: "/students/documents", date: null },
   { kind: "page", id: -14, title: "Студенческий сенат", description: "Студенческая жизнь", link: "/students/senate", date: null },

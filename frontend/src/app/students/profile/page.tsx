@@ -2,14 +2,14 @@
 
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from "react";
-import { Tabs, Container, Grid } from "@mantine/core";
+import { Tabs, Container, Grid, Button } from "@mantine/core";
 import { ProfileCard } from "../../../components/profile/ProfileCard";
 import { ProfileInfo } from "../../../components/profile/ProfileInfo";
 import { ChangePassword } from "../../../components/profile/ChangePassword";
 import { ProfileActions } from "../../../components/profile/ProfileActions";
 import { ClubApplicationForm } from "../../../components/profile/ClubApplicationForm";
 import { ResumeForm } from "../../../components/profile/ResumeForm";
-import { profileAPI, clubsAPI, resumeAPI, authAPI, type ResumeRecord } from "@/lib/api";
+import { profileAPI, clubsAPI, resumeAPI, authAPI, APIRequestError, type ResumeRecord } from "@/lib/api";
 
 type ActiveView = "profile" | "club" | "resume";
 
@@ -23,6 +23,7 @@ export default function ProfilePage() {
     const [resumeError, setResumeError] = useState("");
     const [loading, setLoading] = useState(true);
     const [profileError, setProfileError] = useState("");
+    const [logoutError, setLogoutError] = useState("");
 
     useEffect(() => {
         // Browser JWT is HttpOnly; validate the session through the API.
@@ -37,6 +38,7 @@ export default function ProfilePage() {
             // make the entire profile unusable when one service is offline.
             const profile = await profileAPI.getProfile();
             setProfileData(profile);
+            if (profile.role !== "student") return;
             const [clubs, resume] = await Promise.allSettled([
                 clubsAPI.getMyClubs(),
                 resumeAPI.getMine(),
@@ -64,7 +66,7 @@ export default function ProfilePage() {
                 window.location.assign("/change-password");
                 return;
             }
-            if (message.includes("Not authenticated") || message.includes("401") || message.includes("Unauthorized")) {
+            if (error instanceof APIRequestError && error.status === 401) {
                 window.location.assign("/login");
                 return;
             }
@@ -99,12 +101,12 @@ export default function ProfilePage() {
     };
 
     const handleLogout = async () => {
-        setResumeError("");
+        setLogoutError("");
         try {
             await authAPI.logout();
             window.location.assign("/login");
         } catch (error: any) {
-            setResumeError(error.message || "Не удалось завершить сеанс");
+            setLogoutError(error.message || "Не удалось завершить сеанс");
         }
     };
 
@@ -134,13 +136,15 @@ export default function ProfilePage() {
         </Container>;
     }
 
+    const isStudent = profileData.role === "student";
+
     // Формируем строку клубов для ProfileInfo
     const organizationsText = myClubs.some(c => c.status === "active")
         ? myClubs.filter(c => c.status === "active").map(c => c.club_name).join(", ")
         : null;
 
     const renderRightBlock = () => {
-        if (activeView === "club") {
+        if (isStudent && activeView === "club") {
             return (
                 <ClubApplicationForm
                     onClose={() => { void loadProfileData(); setActiveView("profile"); }}
@@ -149,7 +153,7 @@ export default function ProfilePage() {
             );
         }
 
-        if (activeView === "resume") {
+        if (isStudent && activeView === "resume") {
             return (
                 <ResumeForm
                     onClose={() => setActiveView("profile")}
@@ -203,6 +207,7 @@ export default function ProfilePage() {
                         group={profileData.group || ""}
                         direction={profileData.direction || ""}
                         organizations={organizationsText}
+                        isStudent={isStudent}
                         onSaved={(updated) => setProfileData((previous: any) => ({
                             ...previous, full_name: updated.full_name,
                             short_name: updated.short_name,
@@ -224,17 +229,18 @@ export default function ProfilePage() {
                         <Grid.Col span={12}>
                             <ProfileCard
                                 name={profileData.short_name || profileData.full_name}
-                                role={profileData.role === "student" ? msg("Студент") : profileData.role}
+                                role={isStudent ? msg("Студент") : profileData.role === "teacher" ? msg("Преподаватель") : profileData.role}
                             />
                         </Grid.Col>
                         <Grid.Col span={12}>
+                            {logoutError && <p role="alert" style={{ color: "#A42B2B" }}>{msg(logoutError)}</p>}
                             {clubError && <p role="alert" style={{ color: "#A42B2B" }}>{msg(clubError)}</p>}
                             {resumeError && <p role="alert" style={{ color: "#A42B2B" }}>{msg(resumeError)}</p>}
                             {(clubError || resumeError) && (
                                 <button type="button" className="text-sm underline text-[#141A51]"
                                     onClick={() => void loadProfileData()}>{msg("Повторить загрузку данных")}</button>
                             )}
-                            <ProfileActions
+                            {isStudent ? <ProfileActions
                                 clubUnavailable={!!clubError}
                                 resumeUnavailable={!!resumeError}
                                 resumeStatus={resumeData && resumeData.status !== "withdrawn" ? resumeData.status : "none"}
@@ -247,7 +253,11 @@ export default function ProfilePage() {
                                 onEditResume={() => setActiveView("resume")}
                                 onRevokeResume={() => { void handleRevokeResume(); }}
                                 onLogout={() => { void handleLogout(); }}
-                            />
+                            /> : (
+                                <Button radius="xl" fullWidth color="red" variant="outline" onClick={() => void handleLogout()}>
+                                    {msg("Выйти из аккаунта")}
+                                </Button>
+                            )}
                         </Grid.Col>
                     </Grid>
                 </Grid.Col>

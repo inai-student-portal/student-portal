@@ -7,7 +7,7 @@ import { IconSchool, IconSchool as IconCap, IconSettings, IconCertificate, IconF
 import Image from 'next/image';
 import { notFound, useParams } from 'next/navigation';
 import { programsAPI, getImageUrl } from '@/lib/api';
-import { inaiSources } from '@/data/inaiSources';
+import { inaiModuleCatalogs, inaiProgramPages, inaiSources } from '@/data/inaiSources';
 
 const getFeatureIcon = (iconName: string) => {
   switch (iconName) {
@@ -85,14 +85,20 @@ export default function ProgramDetailsPage() {
   const introText     = pd ? pd.introText      : program.intro_text;
   const careerText    = pd ? pd.careerText     : program.career_text;
   const conclusionText= pd ? pd.conclusionText : program.conclusion_text;
-  const features      = pd ? pd.features       : program.features    || [];
-  const skills        = pd ? pd.skills         : program.skills      || [];
-  const curriculum    = pd ? pd.curriculum     : program.curriculum  || [];
+  const features      = pd?.features ?? program.features ?? [];
+  const skills        = pd?.skills ?? program.skills ?? [];
+  const curriculum    = pd?.curriculum ?? program.curriculum ?? [];
 
-  // Content comes exclusively from the published CMS API response.
-  const professions    = pd ? pd.professions    : program.professions    || [];
+  const degree = program.category === "bachelor" || program.category === "master"
+    ? program.category as "bachelor" | "master" : null;
+  const moduleUrl = Object.hasOwn(inaiModuleCatalogs, program.slug) ? inaiModuleCatalogs[program.slug] : null;
+  const officialProgram = Object.hasOwn(inaiProgramPages, program.slug)
+    ? inaiProgramPages[program.slug] : degree ? inaiSources.programs[degree] : null;
+
+  // Program content comes from the published CMS API response.
+  const professions    = pd?.professions ?? program.professions ?? [];
   const workplacesText = pd ? pd.workplacesText : program.workplaces_text || '';
-  const workplaces     = pd ? pd.workplaces     : program.workplaces     || [];
+  const workplaces     = pd?.workplaces ?? program.workplaces ?? [];
 
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
@@ -107,22 +113,20 @@ export default function ProgramDetailsPage() {
         </Group>
 
         {/* Заголовок */}
-        <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase' }}>
+        <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: 'clamp(1.75rem, 7vw, 2.625rem)', textTransform: 'uppercase', overflowWrap: 'anywhere' }}>
           {program.title}
         </Title>
 
         {/* Главный баннер */}
-        <Box style={{ position: 'relative', width: '100%', aspectRatio: '15/9', borderRadius: '16px', overflow: 'hidden', marginBottom: '40px' }}>
-          {heroImage ? (
+        {heroImage && (
+          <Box style={{ position: 'relative', width: '100%', aspectRatio: '15/9', borderRadius: '16px', overflow: 'hidden', marginBottom: '40px' }}>
             <Image src={getImageUrl(heroImage)} alt={msg("Обложка")} fill style={{ objectFit: 'cover' }} unoptimized />
-          ) : (
-            <Box style={{ width: '100%', height: '100%', backgroundColor: '#f1f3f5' }} />
-          )}
-        </Box>
+          </Box>
+        )}
 
         {/* Кнопки */}
         <Group justify="center" gap={30} mb={60}>
-          <Button component="a" href="/applicants/rules" variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
+          <Button component="a" href={degree === "master" ? "/applicants/rules?degree=master" : "/applicants/rules"} variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
             {msg("Правила поступления")}
           </Button>
           <Button component="a" href="/contacts" variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
@@ -130,17 +134,17 @@ export default function ProgramDetailsPage() {
           </Button>
         </Group>
 
-        {(program.category === 'bachelor' || program.category === 'master') && (
+        {officialProgram && (
           <Text ta="center" size="sm" mb="lg">
-            <a className="underline text-[#1A235E]" href={inaiSources.programs[program.category as 'bachelor' | 'master']}
+            <a className="underline text-[#1A235E]" href={officialProgram}
               target="_blank" rel="noopener noreferrer">{msg('Программы на сайте INAI')}</a>
           </Text>
         )}
 
         {/* Вводный текст */}
-        {introText && (
+        {(introText || program.description) && (
           <Text ta="center" size="lg" lh={1.7} c="#333" mb={60} style={{ maxWidth: '900px', margin: '0 auto 60px' }}>
-            {introText}
+            {introText || program.description}
           </Text>
         )}
 
@@ -198,13 +202,13 @@ export default function ProgramDetailsPage() {
         )}
 
         {/* ПЛАН ОБУЧЕНИЯ */}
-        {curriculum.length > 0 && (
+        {(curriculum.length > 0 || officialProgram || moduleUrl) && (
           <>
             <Title order={2} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
               {msg("План обучения")}
             </Title>
 
-            <Accordion
+            {curriculum.length > 0 ? <Accordion
               variant="separated"
               styles={{
                 item: { border: 'none', borderBottom: '1px solid #e9ecef', borderRadius: 0, marginBottom: 0 },
@@ -225,7 +229,20 @@ export default function ProgramDetailsPage() {
                   </Accordion.Panel>
                 </Accordion.Item>
               ))}
-            </Accordion>
+            </Accordion> : (
+              <Text c="dimmed" mb="sm">{msg("Учебный план пока не размещён на портале.")}</Text>
+            )}
+            {moduleUrl ? (
+              <Button component="a" href={moduleUrl} target="_blank" rel="noopener noreferrer"
+                variant="outline" color="#1A235E" mt="md" className="wrap-button">
+                {msg("Официальный каталог дисциплин этой программы")}
+              </Button>
+            ) : officialProgram && (
+              <Button component="a" href={officialProgram} target="_blank" rel="noopener noreferrer"
+                variant="outline" color="#1A235E" mt="md" className="wrap-button">
+                {msg("Открыть на сайте INAI")}
+              </Button>
+            )}
           </>
         )}
 

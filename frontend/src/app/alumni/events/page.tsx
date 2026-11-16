@@ -1,11 +1,15 @@
 "use client";
 
-import { Container, Title, Text } from '@mantine/core';
+import { Button, Container, Group, Title, Text } from '@mantine/core';
 import Image from 'next/image';
+import Link from 'next/link';
+import { inaiSources } from "@/data/inaiSources";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { IconSchool } from '@tabler/icons-react';
 import { alumniEventsData } from '../../../data/alumniEventsData';
 
 export default function AlumniEventsPage() {
+    const { msg } = useLocale();
     const { breadcrumb, title, paragraphs, scholarshipTitle, students, photos } = alumniEventsData;
 
     const topPhotos = photos.slice(0, 2);
@@ -32,6 +36,15 @@ export default function AlumniEventsPage() {
                 >
                     {title}
                 </Title>
+
+                <Text c="dimmed" mb="md">{msg("Архив материалов Ассоциации выпускников. Актуальные мероприятия публикуются в общем календаре портала.")}</Text>
+                <Group mb="xl">
+                    <Button component={Link} href="/events" variant="outline" color="#1A235E" className="wrap-button">
+                        {msg("Мероприятия института")}
+                    </Button>
+                    <Button component="a" href={inaiSources.alumniEvents} target="_blank" rel="noopener noreferrer"
+                        variant="subtle" color="#1A235E" className="wrap-button">{msg("Открыть на сайте INAI")}</Button>
+                </Group>
 
                 {/* Абзацы */}
                 <div className="flex flex-col gap-5 mb-6">

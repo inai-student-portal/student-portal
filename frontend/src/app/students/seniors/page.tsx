@@ -1,5 +1,6 @@
 "use client";
 
+import { inaiSources } from "@/data/inaiSources";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -88,6 +89,11 @@ function GraduatesContent() {
 
           {/* ПРАВАЯ ЧАСТЬ */}
           <div className="md:col-span-8 lg:col-span-9 w-full min-w-0 overflow-hidden">
+            <Text size="sm" mb="md">
+              <a className="underline text-[#1A235E]"
+                href={inaiSources.graduatingStudents + (activeTab === 'Выпускникам магистратуры' ? '#p2' : '#p1')}
+                target="_blank" rel="noopener noreferrer">{msg("Открыть на сайте INAI")}</a>
+            </Text>
             <div className="animate-fadeIn" key={activeTab}>
               <DocsList docs={currentDocs} />
             </div>

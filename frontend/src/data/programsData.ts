@@ -368,7 +368,7 @@ export const masterData = {
   ],
   generalInfo: {
     degree: 'Магистр (Master of Science, M.Sc.)',
-    format: 'Дневная',
+    format: 'Вечерняя',
     duration: '2 года',
     credits: '120 (60 ECTS в 1 учебный год)',
     thesis: '30 ECTS',

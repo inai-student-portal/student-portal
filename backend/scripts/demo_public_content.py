@@ -130,6 +130,20 @@ def seed_public_content(db):
         official_url(row["file_path"])
         add_if_missing(Document, "file_path", dict(row, file_type="application/pdf", author="INAI.KG", order=order, is_active=True, is_published=True))
 
+    # Remove public visibility of only the two withdrawn snapshot links on refresh.
+    # Keep the records for admin review, and don't touch a staff replacement PDF.
+    withdrawn_demo_links = {
+        "inai-admission-rules-2026-27.pdf": "%D0%9F%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0%20%D0%BF%D1%80%D0%B8%D0%B5%D0%BC%D0%B0%202026-2027.pdf",
+        "inai-tuition-2026-27.pdf": "%D0%9F%D1%80%D0%B5%D0%B9%D1%81%D0%BA%D1%83%D1%80%D0%B0%D0%BD%D1%82%202026%D0%B3.-2027%D0%B3..pdf",
+    }
+    for filename, tail in withdrawn_demo_links.items():
+        row = db.query(Document).filter_by(
+            file_name=filename, author="INAI.KG", version="2026/27",
+            file_path="https://inai.kg/uploads/filemanager/" + tail,
+        ).first()
+        if row is not None:
+            row.is_published = False
+
     official_url(data["clubs_source"])
     for row in data["clubs"]:
         # Existing installations can already have a hand-created club with this name.

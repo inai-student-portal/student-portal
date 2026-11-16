@@ -1,5 +1,8 @@
 "use client";
 
+import { inaiSources } from "@/data/inaiSources";
+import { useLocale } from "@/components/layout/LocaleProvider";
+
 import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
 import { Container, Title, Text } from '@mantine/core';
 import Image from 'next/image';
@@ -7,6 +10,7 @@ import { IconSchool } from '@tabler/icons-react';
 import { aboutData } from '../../data/aboutData';
 
 export default function AboutPage() {
+  const { msg } = useLocale();
   return (
       <div className="bg-white py-16 md:py-24">
         <Container size="md">
@@ -29,6 +33,11 @@ export default function AboutPage() {
             {aboutData.title}
           </Title>
 
+          <Text size="sm" mb="lg">
+            <a className="underline text-[#1A235E]" href={inaiSources.about} target="_blank" rel="noopener noreferrer">
+              {msg("Открыть на сайте INAI")}
+            </a>
+          </Text>
           {/* Акцентный блок с синей линией  */}
           <div className="relative pl-6 mb-14">
             <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#1A235E] rounded-full" />

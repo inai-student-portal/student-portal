@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator
-from typing import Optional
+from typing import Literal, Optional
 from datetime import datetime
 
 
@@ -8,6 +8,7 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
     otp_code: Optional[str] = Field(default=None, pattern=r"^[0-9]{6}$")
     recovery_code: Optional[str] = Field(default=None, min_length=8, max_length=32)
+    audience: Literal["student", "staff"] | None = None
 
 
 class TokenResponse(BaseModel):

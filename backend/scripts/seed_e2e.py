@@ -71,6 +71,17 @@ with SessionLocal() as db:
             hashed_password=get_password_hash("resume-moderator-e2e-2026-password"),
             full_name="E2E Resume Moderator", role="resume_moderator", is_active=True,
         ),
+        User(
+            email="legacy-teacher.e2e@example.org",
+            hashed_password=get_password_hash("legacy-teacher-e2e-password"),
+            full_name="E2E Legacy Teacher", role="teacher", is_active=True,
+        ),
+        User(
+            email="temporary-editor.e2e@example.org",
+            hashed_password=get_password_hash("temporary-editor-e2e-password"),
+            full_name="E2E Temporary Editor", role="news_editor", is_active=True,
+            must_change_password=True,
+        ),
         Club(
             name="E2E Science Club",
             slug="e2e-science",

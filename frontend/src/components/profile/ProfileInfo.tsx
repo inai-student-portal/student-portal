@@ -11,12 +11,11 @@ interface Props {
     course: string;
     group: string;
     direction: string;
-    isStudent: boolean;
     organizations: string | null;
     onSaved: (profile: { full_name: string; short_name: string | null }) => void;
 }
 
-export const ProfileInfo = ({ fullName, shortName, course, group, direction, organizations, isStudent, onSaved }: Props) => {
+export const ProfileInfo = ({ fullName, shortName, course, group, direction, organizations, onSaved }: Props) => {
     const { msg } = useLocale();
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState(fullName);
@@ -79,9 +78,9 @@ export const ProfileInfo = ({ fullName, shortName, course, group, direction, org
         <form onSubmit={submit}>
             <Stack gap="md">
                 <Group justify="space-between">
-                    {isStudent && <Text c="dimmed" size="sm">
+                    <Text c="dimmed" size="sm">
                         {msg("Курс, группа и направление определяются университетом.")}
-                    </Text>}
+                    </Text>
                     {!editing && (
                         <Button variant="outline" color="#141A51" type="button"
                             onClick={() => { setError(""); setSuccess(false); setEditing(true); }}>
@@ -96,14 +95,12 @@ export const ProfileInfo = ({ fullName, shortName, course, group, direction, org
                         onChange={event => setName(event.currentTarget.value)} styles={inputStyles} />
                     <TextInput label={msg("Краткое имя")} value={nickname} disabled={!editing}
                         onChange={event => setNickname(event.currentTarget.value)} styles={inputStyles} />
-                    {isStudent && <>
                     <TextInput label={msg("Курс")} value={course} readOnly styles={inputStyles} />
                     <TextInput label={msg("Группа")} value={group} readOnly styles={inputStyles} />
                     <TextInput label={msg("Направление")} value={direction} readOnly styles={inputStyles} />
                     <TextInput label={msg("Студенческие организации")}
                         value={organizations ? organizations.replace(/,\n/g, ", ") : ""}
                         placeholder={msg("Вы не состоите в клубе")} readOnly styles={inputStyles} />
-                    </>}
                 </SimpleGrid>
                 {editing && (
                     <Group justify="flex-end">

@@ -6,6 +6,7 @@ const detailSources: Readonly<Record<string, string>> = {
   'Could not validate credentials': 'Войдите в аккаунт, чтобы продолжить.',
   'Not authenticated': 'Войдите в аккаунт, чтобы продолжить.',
   'Admin access required': 'У вас нет доступа к этому действию.',
+  'Teacher account role is no longer assignable': 'Роль преподавателя больше не назначается для входа на портал.',
   'Staff access required': 'У вас нет доступа к этому действию.',
   'Insufficient permissions': 'У вас нет доступа к этому действию.',
   'Forbidden': 'У вас нет доступа к этому действию.',

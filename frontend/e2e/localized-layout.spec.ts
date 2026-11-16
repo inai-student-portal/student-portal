@@ -30,7 +30,7 @@ for (const row of [
       await expect(page.locator('html')).toHaveAttribute('lang', row.locale);
       const main = page.getByRole('main');
       const contacts = main.getByRole('link', { name: row.contact, exact: true });
-      const rules = main.getByRole('button', { name: row.rules, exact: true });
+      const rules = main.getByRole('link', { name: row.rules, exact: true });
       const assertLayout = async () => {
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
         await expectReadableButton(contacts);
@@ -38,7 +38,7 @@ for (const row of [
       };
       await assertLayout();
       await main.getByRole('button', { name: row.master, exact: true }).click();
-      await expect(main.locator('a[href="/applicants/rules"]')).toBeVisible();
+      await expect(rules).toHaveAttribute("href", "/applicants/rules?degree=master");
       await assertLayout();
     });
   }

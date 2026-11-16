@@ -7,7 +7,7 @@
 Запусти Docker. У GitHub-аккаунта должен быть доступ к приватному репозиторию. Используй отдельную папку, чтобы не менять рабочую копию и её базу.
 
 ```sh
-git clone --branch fix/public-ux-responsive-i18n-20261112 --single-branch https://github.com/inai-student-portal/student-portal.git student-portal-manual-qa
+git clone --branch fix/pre-presentation-qa --single-branch https://github.com/inai-student-portal/student-portal.git student-portal-manual-qa
 cd student-portal-manual-qa
 git rev-parse --short HEAD
 export E2E_RUN_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
@@ -15,7 +15,7 @@ docker compose -p student-portal-manual-qa -f docker-compose.e2e.yml -f docker-c
 curl -fsS http://localhost:13000/health
 ```
 
-Открой **http://localhost:13000/login**. Если сразу после запуска `curl` вернул ошибку, дождись запуска сервисов и повтори проверку. Если ошибка остаётся, отправь вывод `docker compose -p student-portal-manual-qa -f docker-compose.e2e.yml -f docker-compose.manual-qa.yml logs --tail=80 backend frontend gateway` и отметь запуск как `BLOCKED`.
+Для студента открой **http://localhost:13000/login**, для администратора и редакторов — **http://localhost:13000/admin/login**. Если сразу после запуска `curl` вернул ошибку, дождись запуска сервисов и повтори проверку. Если ошибка остаётся, отправь вывод `docker compose -p student-portal-manual-qa -f docker-compose.e2e.yml -f docker-compose.manual-qa.yml logs --tail=80 backend frontend gateway` и отметь запуск как `BLOCKED`.
 
 Этот запуск создаёт временную SQLite-базу и тестовые загрузки, ничего не копирует из рабочего портала и публикует только порт `13000` на localhost. Не добавляй реальные данные. Не перезапускай backend посреди приёмки, поскольку временная база при остановке исчезает. Для разных ролей используй отдельные профили браузера либо переключайся между ними через выход. Два окна инкогнито одного профиля могут делить одну сессию.
 

@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { authAPI, pagesAPI } from '@/lib/api';
 import { useLocale } from '@/components/layout/LocaleProvider';
 import { LocalePicker } from '@/components/layout/LocalePicker';
-import { accountDestination } from "@/lib/account-navigation";
+import { STUDENT_LOGIN, STUDENT_PASSWORD_CHANGE, STUDENT_PROFILE } from "@/lib/account-navigation";
 import type { TranslationKey } from '@/lib/i18n';
 
 function getLinks(t: (key: TranslationKey) => string) {
@@ -70,9 +70,10 @@ export function Header() {
     const router = useRouter();
     const pathname = usePathname();
     const [session, setSession] = useState<{ role: string; must_change_password: boolean } | null>(null);
-    const accountHref = session?.must_change_password ? "/change-password"
-        : session ? accountDestination(session.role) : "/login";
-    const accountLabel = session ? msg("Личный кабинет") : msg("Войти");
+    const student = session?.role === "student" ? session : null;
+    const accountHref = student?.must_change_password ? STUDENT_PASSWORD_CHANGE
+        : student ? STUDENT_PROFILE : STUDENT_LOGIN;
+    const accountLabel = student ? msg("Личный кабинет") : msg("Войти");
 
     useEffect(() => {
         let active = true;

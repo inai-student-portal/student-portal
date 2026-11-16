@@ -162,6 +162,9 @@ def update_user(
     if user_data.role in PRIVILEGED_ROLES and current_user.role != "superadmin":
         raise HTTPException(status_code=403, detail="Only superadmin can assign privileged roles")
 
+    if user_data.role == "teacher" and user.role != "teacher":
+        raise HTTPException(status_code=422, detail="Teacher account role is no longer assignable")
+
     # Update only provided fields
     update_data = user_data.model_dump(exclude_unset=True)
 

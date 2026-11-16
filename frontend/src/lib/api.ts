@@ -90,12 +90,12 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
 // ==================== AUTH API ====================
 
 export const authAPI = {
-  async login(email: string, password: string, factors?: { otp_code?: string; recovery_code?: string }) {
+  async login(email: string, password: string, factors?: { otp_code?: string; recovery_code?: string }, audience?: "student" | "staff") {
     const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, ...factors }),
+      body: JSON.stringify({ email, password, ...factors, audience }),
     });
 
     if (!response.ok) {

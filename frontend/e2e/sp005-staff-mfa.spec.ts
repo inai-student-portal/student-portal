@@ -26,7 +26,7 @@ function generateTotp(secret: string): string {
 }
 
 test("admin enrolls 2FA in UI and enters using a one-use recovery code", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/admin/login");
   await page.getByPlaceholder("E-mail").fill("mfa-admin.e2e@example.org");
   await page.getByPlaceholder("Пароль").fill("mfa-admin-e2e-2026-password");
   await page.getByRole("button", { name: "Войти" }).click();

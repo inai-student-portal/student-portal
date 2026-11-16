@@ -6,7 +6,7 @@ const backendURL = process.env.E2E_BACKEND_ORIGIN || "http://127.0.0.1:18000";
 
 async function signInAsAdmin(page: Page) {
   page.on("dialog", dialog => dialog.accept());
-  await page.goto("/login");
+  await page.goto("/admin/login");
   await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
   await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
   await page.getByRole("button", { name: "Войти" }).click();

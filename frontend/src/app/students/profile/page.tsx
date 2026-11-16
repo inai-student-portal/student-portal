@@ -2,7 +2,7 @@
 
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from "react";
-import { Tabs, Container, Grid, Button } from "@mantine/core";
+import { Tabs, Container, Grid } from "@mantine/core";
 import { ProfileCard } from "../../../components/profile/ProfileCard";
 import { ProfileInfo } from "../../../components/profile/ProfileInfo";
 import { ChangePassword } from "../../../components/profile/ChangePassword";
@@ -38,7 +38,6 @@ export default function ProfilePage() {
             // make the entire profile unusable when one service is offline.
             const profile = await profileAPI.getProfile();
             setProfileData(profile);
-            if (profile.role !== "student") return;
             const [clubs, resume] = await Promise.allSettled([
                 clubsAPI.getMyClubs(),
                 resumeAPI.getMine(),
@@ -136,15 +135,13 @@ export default function ProfilePage() {
         </Container>;
     }
 
-    const isStudent = profileData.role === "student";
-
     // Формируем строку клубов для ProfileInfo
     const organizationsText = myClubs.some(c => c.status === "active")
         ? myClubs.filter(c => c.status === "active").map(c => c.club_name).join(", ")
         : null;
 
     const renderRightBlock = () => {
-        if (isStudent && activeView === "club") {
+        if (activeView === "club") {
             return (
                 <ClubApplicationForm
                     onClose={() => { void loadProfileData(); setActiveView("profile"); }}
@@ -153,7 +150,7 @@ export default function ProfilePage() {
             );
         }
 
-        if (isStudent && activeView === "resume") {
+        if (activeView === "resume") {
             return (
                 <ResumeForm
                     onClose={() => setActiveView("profile")}
@@ -207,7 +204,6 @@ export default function ProfilePage() {
                         group={profileData.group || ""}
                         direction={profileData.direction || ""}
                         organizations={organizationsText}
-                        isStudent={isStudent}
                         onSaved={(updated) => setProfileData((previous: any) => ({
                             ...previous, full_name: updated.full_name,
                             short_name: updated.short_name,
@@ -229,7 +225,7 @@ export default function ProfilePage() {
                         <Grid.Col span={12}>
                             <ProfileCard
                                 name={profileData.short_name || profileData.full_name}
-                                role={isStudent ? msg("Студент") : profileData.role === "teacher" ? msg("Преподаватель") : profileData.role}
+                                role={msg("Студент")}
                             />
                         </Grid.Col>
                         <Grid.Col span={12}>
@@ -240,7 +236,7 @@ export default function ProfilePage() {
                                 <button type="button" className="text-sm underline text-[#141A51]"
                                     onClick={() => void loadProfileData()}>{msg("Повторить загрузку данных")}</button>
                             )}
-                            {isStudent ? <ProfileActions
+                            <ProfileActions
                                 clubUnavailable={!!clubError}
                                 resumeUnavailable={!!resumeError}
                                 resumeStatus={resumeData && resumeData.status !== "withdrawn" ? resumeData.status : "none"}
@@ -253,11 +249,7 @@ export default function ProfilePage() {
                                 onEditResume={() => setActiveView("resume")}
                                 onRevokeResume={() => { void handleRevokeResume(); }}
                                 onLogout={() => { void handleLogout(); }}
-                            /> : (
-                                <Button radius="xl" fullWidth color="red" variant="outline" onClick={() => void handleLogout()}>
-                                    {msg("Выйти из аккаунта")}
-                                </Button>
-                            )}
+                            />
                         </Grid.Col>
                     </Grid>
                 </Grid.Col>

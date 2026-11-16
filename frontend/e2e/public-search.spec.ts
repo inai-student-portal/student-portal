@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 const backend = process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000";
 
 test("public search indexes published CMS items but never private content", async ({ page, request }) => {
-  await page.goto("/login");
+  await page.goto("/admin/login");
   await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
   await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
   await page.getByRole("button", { name: "Войти" }).click();

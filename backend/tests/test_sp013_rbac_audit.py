@@ -58,6 +58,24 @@ class RoleAuditApiTests(unittest.TestCase):
         with self.Session() as db:
             return db.query(AuditLog).count()
 
+    def test_teacher_account_role_cannot_be_assigned_but_legacy_accounts_can_be_edited(self):
+        with self.Session.begin() as db:
+            db.add(User(id=7, email="teacher13@example.org", hashed_password="test",
+                        full_name="Legacy teacher", role="teacher", is_active=True))
+        self.identity = 6
+        created = self.client.post("/api/admin/users", json={
+            "email": "new-teacher13@example.org", "password": "test-only-password",
+            "full_name": "New teacher", "role": "teacher",
+        })
+        self.assertEqual(created.status_code, 422, created.text)
+        self.assertEqual(self.client.put("/api/admin/users/1", json={"role": "teacher"}).status_code, 422)
+        kept = self.client.put("/api/admin/users/7", json={"role": "teacher", "full_name": "Updated legacy record"})
+        self.assertEqual(kept.status_code, 200, kept.text)
+        self.assertEqual(kept.json()["role"], "teacher")
+        self.identity = 7
+        self.assertEqual(self.client.get("/api/students/profile").status_code, 403)
+        self.assertEqual(self.client.put("/api/students/profile", json={"full_name": "No"}).status_code, 403)
+
     def test_permissions_matrix_unknown_roles_fail_closed(self):
         self.assertFalse(has_permission("student", "news:manage"))
         self.assertFalse(has_permission("teacher", "users:manage"))

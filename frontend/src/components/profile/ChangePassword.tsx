@@ -4,10 +4,13 @@ import { useLocale } from "@/components/layout/LocaleProvider";
 import { PasswordInput, Button, SimpleGrid, Text, Stack, Group } from "@mantine/core";
 import { useState } from "react";
 import { authAPI } from "@/lib/api";
-import { PASSWORD_CHANGED_NOTICE, readClubReturnPath, withClubReturnPath } from "@/lib/account-navigation";
+import { PASSWORD_CHANGED_NOTICE, STAFF_ACCOUNT_RECOVERY, STUDENT_ACCOUNT_RECOVERY, STAFF_LOGIN, STUDENT_LOGIN, readClubReturnPath, withClubReturnPath } from "@/lib/account-navigation";
 import Link from "next/link";
 
-export const ChangePassword = ({ temporary = false }: { temporary?: boolean }) => {
+export const ChangePassword = ({ temporary = false, loginPath = STUDENT_LOGIN }: {
+    temporary?: boolean;
+    loginPath?: typeof STAFF_LOGIN | typeof STUDENT_LOGIN;
+}) => {
     const { msg } = useLocale();
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
@@ -69,8 +72,8 @@ export const ChangePassword = ({ temporary = false }: { temporary?: boolean }) =
                     sessionStorage.setItem(PASSWORD_CHANGED_NOTICE, "1");
                 } catch { /* Renewal must not depend on browser storage. */ }
                 // All previous sessions, including this one, are revoked.
-                const next = temporary ? readClubReturnPath(window.location.search) : null;
-                window.location.replace(withClubReturnPath("/login", next));
+                const next = temporary && loginPath === STUDENT_LOGIN ? readClubReturnPath(window.location.search) : null;
+                window.location.replace(withClubReturnPath(loginPath, next));
             } catch (error: any) {
                 setErrors({ ...errors, current: error.message || "Неверный текущий пароль" });
             } finally {
@@ -92,7 +95,7 @@ export const ChangePassword = ({ temporary = false }: { temporary?: boolean }) =
                         styles={inputStyles}
                         maxLength={128}
                     />
-                    <Text component={Link} href="/account-recovery" size="xs"
+                    <Text component={Link} href={loginPath === STAFF_LOGIN ? STAFF_ACCOUNT_RECOVERY : STUDENT_ACCOUNT_RECOVERY} size="xs"
                         style={{ color: '#141A51', fontWeight: 600 }}>
                         {msg("Забыли пароль?")}
                     </Text>

@@ -7,29 +7,18 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import { authAPI } from '@/lib/api';
 
-type StaffRole = 'admin' | 'superadmin' | 'news_editor' | 'events_editor' | 'resume_moderator';
-const privileged = new Set(['admin', 'superadmin']);
-const landing: Record<StaffRole, string> = {
-    admin: '/admin/dashboard',
-    superadmin: '/admin/dashboard',
-    news_editor: '/admin/news',
-    events_editor: '/admin/events',
-    resume_moderator: '/admin/resumes',
-};
-
-function canOpen(role: string, path: string) {
-    if (path === '/admin/security' && role in landing) return true;
-    if (privileged.has(role)) return true;
-    if (role === 'news_editor') return path === '/admin/news' || path.startsWith('/admin/news/');
-    if (role === 'events_editor') return path === '/admin/events' || path.startsWith('/admin/events/');
-    if (role === 'resume_moderator') return path === '/admin/resumes' || path.startsWith('/admin/resumes/');
-    return false;
-}
+import { isStaffAuthPage, permittedStaffRoute, staffDestination, STAFF_LOGIN, STAFF_PASSWORD_CHANGE } from '@/lib/account-navigation';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+    const pathname = usePathname();
+    if (isStaffAuthPage(pathname)) return <>{children}</>;
+    return <StaffLayout>{children}</StaffLayout>;
+}
+
+function StaffLayout({ children }: { children: React.ReactNode }) {
     const { msg } = useLocale();
     const pathname = usePathname();
-    const [identity, setIdentity] = useState<{ role: StaffRole; fullName: string } | null>(null);
+    const [identity, setIdentity] = useState<{ role: string; fullName: string } | null>(null);
     const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
 
     useEffect(() => {
@@ -39,20 +28,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         void authAPI.getMe().then((user: { role: string; full_name?: string; must_change_password?: boolean }) => {
             if (!active) return;
             if (user.must_change_password) {
-                window.location.assign('/change-password');
+                window.location.assign(STAFF_PASSWORD_CHANGE);
                 return;
             }
-            if (!(user.role in landing)) {
-                window.location.assign('/login');
+            const destination = staffDestination(user.role);
+            if (!destination) {
+                window.location.assign(STAFF_LOGIN);
                 return;
             }
-            if (!canOpen(user.role, pathname)) {
-                window.location.assign(landing[user.role as StaffRole]);
+            if (!permittedStaffRoute(user.role, pathname)) {
+                window.location.assign(destination);
                 return;
             }
-            setIdentity({ role: user.role as StaffRole, fullName: user.full_name || msg("Сотрудник") });
+            setIdentity({ role: user.role, fullName: user.full_name || msg("Сотрудник") });
         }).catch(() => {
-            if (active) window.location.assign('/login');
+            if (active) window.location.assign(STAFF_LOGIN);
         });
         return () => { active = false; };
     }, [pathname]);

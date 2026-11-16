@@ -1,7 +1,7 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   IconLayoutDashboard, IconFileText, IconSpeakerphone,
@@ -20,7 +20,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   {
-    label: 'Dashboard',
+    label: 'Обзор',
     href: '/admin/dashboard',
     icon: <IconLayoutDashboard size={20} />,
   },
@@ -117,6 +117,7 @@ const navItems: NavItem[] = [
 ];
 
 export default function Sidebar({ role, onNavigate }: { role: string; onNavigate?: () => void }) {
+  const { msg } = useLocale();
   const pathname = usePathname();
   const [openSections, setOpenSections] = useState<string[]>(['Новости', 'Мероприятия']);
 
@@ -144,20 +145,20 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
 
   return (
       <aside style={S.sidebar}>
-        {/* Логотип вместо текстового блока INAI.kg */}
+        {/* Temporary neutral wordmark until INAI approves the official brand assets. */}
         <div style={S.logoContainer}>
-          <Image
-              src="/logo/inai-logo.svg"
-              alt="INAI.kg Logo"
-              width={160}
-              height={45}
-              style={{ objectFit: 'contain' }}
-              priority
-          />
+          <Link href="/admin/dashboard" onClick={onNavigate}
+            className="inline-flex items-center gap-2 no-underline"
+            aria-label={msg("INAI — панель управления")}>
+            <span className="text-[27px] font-black leading-none tracking-[-0.08em] text-white">
+              INAI<span className="text-[#00c5b5]">.</span>
+            </span>
+            <span className="text-[11px] font-semibold leading-tight text-slate-400">{msg("Панель управления")}</span>
+          </Link>
         </div>
 
         {/* Навигация */}
-        <nav style={S.nav}>
+        <nav style={S.nav} aria-label={msg("Управление порталом")}>
           {visibleItems.map((item) => {
             const open = openSections.includes(item.label);
             const sectionActive = isSectionActive(item);
@@ -166,7 +167,7 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
               return (
                   <Link key={item.label} href={item.href!} onClick={onNavigate} style={S.item(isActive(item.href!))}>
                     <span style={S.itemIcon}>{item.icon}</span>
-                    <span style={S.itemLabel}>{item.label}</span>
+                    <span style={S.itemLabel}>{msg(item.label)}</span>
                   </Link>
               );
             }
@@ -175,7 +176,7 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
                 <div key={item.label}>
                   <button style={S.parent(sectionActive)} onClick={() => toggle(item.label)}>
                     <span style={S.itemIcon}>{item.icon}</span>
-                    <span style={S.itemLabel}>{item.label}</span>
+                    <span style={S.itemLabel}>{msg(item.label)}</span>
                     <span style={S.chevron(open)} className="transition-transform duration-200">
                   <IconChevronDown size={15} />
                 </span>
@@ -187,7 +188,7 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
                       return (
                           <Link key={child.href} href={child.href} onClick={onNavigate} style={S.child(active)}>
                             <span style={S.dot(active)} />
-                            {child.label}
+                            {msg(child.label)}
                           </Link>
                       );
                     })}
@@ -199,7 +200,7 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
 
         {/* Футер */}
         <div style={S.footer}>
-          <span style={S.version}>v1.0.0 — Панель управления</span>
+          <span style={S.version}>{msg("INAI · предварительная версия")}</span>
         </div>
       </aside>
   );
@@ -213,7 +214,8 @@ const S = {
     color: '#94a3b8',
     display: 'flex',
     flexDirection: 'column' as const,
-    height: '100vh',
+    height: '100dvh',
+    maxWidth: '100vw',
     position: 'fixed' as const,
     left: 0,
     top: 0,

@@ -1,9 +1,10 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconBook
+  IconSearch, IconPlus, IconEdit, IconArchive, IconRefresh, IconBook
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { programsAPI, getImageUrl } from '@/lib/api';
@@ -16,6 +17,7 @@ const categories = [
 ];
 
 export default function ProgramsListPage() {
+  const { msg } = useLocale();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState<string>('all');
@@ -36,14 +38,27 @@ export default function ProgramsListPage() {
       search: debouncedSearch || undefined,
     }));
 
-  async function handleDelete(id: number) {
-    if (deleting !== null || !confirm('Удалить программу?')) return;
+  async function handleArchive(id: number) {
+    if (deleting !== null || !confirm(msg("Перенести программу в архив? Она исчезнет с публичного сайта."))) return;
     setDeleting(id);
     try {
       await programsAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении программы');
+      alert(cause instanceof Error ? cause.message : msg("Не удалось архивировать программу"));
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleRestore(id: number) {
+    if (deleting !== null || !confirm(msg("Восстановить программу как черновик? Для публикации её нужно будет включить отдельно."))) return;
+    setDeleting(id);
+    try {
+      await programsAPI.update(id, { is_active: true, is_published: false });
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : msg("Не удалось восстановить программу"));
     } finally {
       setDeleting(null);
     }
@@ -53,7 +68,7 @@ export default function ProgramsListPage() {
 
   const getCategoryLabel = (cat: string) => {
     const found = categories.find(c => c.value === cat);
-    return found ? found.label : cat;
+    return found ? msg(found.label) : cat;
   };
 
   const getCategoryColor = (cat: string) => {
@@ -70,8 +85,8 @@ export default function ProgramsListPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Образовательные программы</h1>
-          <p className="text-xs text-gray-400">Управление программами бакалавриата и магистратуры</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Образовательные программы")}</h1>
+          <p className="text-xs text-gray-400">{msg("Управление программами бакалавриата и магистратуры")}</p>
         </div>
 
         <Link
@@ -79,7 +94,7 @@ export default function ProgramsListPage() {
           className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm"
         >
           <IconPlus size={16} />
-          Добавить программу
+          {msg("Добавить программу")}
         </Link>
       </div>
 
@@ -98,7 +113,7 @@ export default function ProgramsListPage() {
                   category === cat.value ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                {cat.label}
+                {msg(cat.label)}
               </button>
             );
           })}
@@ -106,7 +121,7 @@ export default function ProgramsListPage() {
 
         {/* Search */}
         <TextInput
-          placeholder="Поиск по названию..."
+          placeholder={msg("Поиск по названию...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
@@ -122,23 +137,23 @@ export default function ProgramsListPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Изображение</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Название</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Изображение")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Название")}</th>
                 <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Slug</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Категория</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Категория")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Статус")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">{msg("Действия")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e4e8f0]/60">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    Загрузка...
+                    {msg("Загрузка...")}
                   </td>
                 </tr>
               ) : error ? (
-                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
+                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">{msg("Ошибка загрузки:") + " "}{msg(error)} <button type="button" className="underline" onClick={reload}>{msg("Повторить")}</button></td></tr>
               ) : filteredPrograms.length > 0 ? (
                 filteredPrograms.map((program) => (
                   <tr key={program.id} className="hover:bg-gray-50/60 transition-colors">
@@ -187,11 +202,11 @@ export default function ProgramsListPage() {
                           color={program.is_published ? 'green' : 'gray'}
                           radius="sm"
                         >
-                          {program.is_published ? 'Опубликовано' : 'Черновик'}
+                          {program.is_published ? msg("Опубликовано") : msg("Черновик")}
                         </Badge>
                         {!program.is_active && (
                           <Badge size="sm" variant="light" color="red" radius="sm">
-                            Неактивно
+                            {msg("Неактивно")}
                           </Badge>
                         )}
                       </div>
@@ -201,17 +216,19 @@ export default function ProgramsListPage() {
                         <Link
                           href={`/admin/programs/${program.id}/edit`}
                           className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title="Редактировать"
+                          title={msg("Редактировать")}
                         >
                           <IconEdit size={16} />
                         </Link>
                         <button
+                          type="button"
                           disabled={deleting !== null}
-                          onClick={() => void handleDelete(program.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Удалить"
+                          onClick={() => void (program.is_active ? handleArchive(program.id) : handleRestore(program.id))}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                          title={program.is_active ? msg("В архив") : msg("Восстановить")}
+                          aria-label={program.is_active ? msg("В архив") : msg("Восстановить")}
                         >
-                          <IconTrash size={16} />
+                          {program.is_active ? <IconArchive size={16} /> : <IconRefresh size={16} />}
                         </button>
                       </div>
                     </td>
@@ -220,7 +237,7 @@ export default function ProgramsListPage() {
               ) : (
                 <tr>
                   <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    {search ? 'Ничего не найдено.' : 'Нет программ.'}
+                    {search ? msg("Ничего не найдено.") : msg("Нет программ.")}
                   </td>
                 </tr>
               )}
@@ -230,14 +247,14 @@ export default function ProgramsListPage() {
         {!loading && !error && (
           <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
             <span role="status" className="text-xs text-gray-500">
-              Загружено {programs.length} программ{hasMore ? ' — есть ещё' : ''}.
+              {msg("Загружено") + " "}{programs.length}{" " + msg("программ")}{hasMore ? msg("— есть ещё") : ''}.
             </span>
             {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
               onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] text-white px-4 py-2 text-xs disabled:opacity-50">
-              {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+              {loadingMore ? msg("Загрузка…") : msg("Загрузить ещё")}
             </button>}
             {moreError && <p role="alert" className="text-xs text-red-700">
-              {moreError} <button type="button" className="underline" onClick={() => void loadMore()}>Повторить</button>
+              {msg(moreError)} <button type="button" className="underline" onClick={() => void loadMore()}>{msg("Повторить")}</button>
             </p>}
           </div>
         )}

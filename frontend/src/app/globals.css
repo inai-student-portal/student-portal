@@ -1,14 +1,24 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=TT+Tsars+B+Trial:ital,wght@0,700&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 
+:root {
+  /* No Google Fonts requests during production build or at runtime.
+     Prefer installed brand fonts, with readable system-font fallbacks for
+     Russian, English, Kyrgyz and German glyphs on any device. */
+  --font-montserrat: "Montserrat", "Avenir Next", "Segoe UI", Arial, sans-serif;
+  --font-poppins: "Poppins", "Avenir Next", "Segoe UI", Arial, sans-serif;
+}
+
 body {
   @apply leading-[normal] m-0;
+  font-family: var(--font-montserrat), Arial, sans-serif;
 }
+
+html, body { max-width: 100%; }
+
+img, svg, video { max-width: 100%; }
 
 @layer base {
   *,
@@ -42,3 +52,30 @@ body:has(#login-page) header > div {
   background-color: #fff !important;
   border: 1px solid #E9ECEF !important;
 }
+
+/* Opt in only where labels can outgrow Mantine's single-line button layout. */
+.wrap-button.mantine-Button-root {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--button-height);
+  height: auto;
+  padding-block: 0.5rem;
+}
+
+.wrap-button .mantine-Button-inner {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+}
+
+.wrap-button .mantine-Button-label {
+  display: block;
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.wrap-button .mantine-Button-section { flex-shrink: 0; }

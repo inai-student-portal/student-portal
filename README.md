@@ -2,7 +2,7 @@
 
 Web portal for INAI / KGIPI, with public university pages, authenticated student accounts and a role-based CMS.
 
-**Working application branch:** `develop`. The GitHub default `main` branch has not yet been promoted to a verified release. Check out `develop` when developing or testing the portal.
+**Working application branch:** `develop` (MVP integration). The GitHub default `main` branch is a historical, unrelated baseline and is **not** the deployed app. Do not merge or force-push `main` without a separate approved history-migration plan.
 
 **Release status:** Feature code and automated CI exist. The site is **not approved or deployed as the university production service**. Live migration, real content approval, staging user acceptance, restore rehearsal and operational ownership are still required.
 
@@ -34,6 +34,10 @@ The public frontend is at `http://localhost:3000` and FastAPI at `http://localho
 
 For local code changes without Docker see [frontend/README.md](frontend/README.md) and [backend/README.md](backend/README.md).
 
+## Local demo
+
+For the frozen feature boundary and what is deferred until university hosting is available, see [MVP v1.0 scope and handoff](docs/mvp-v1.0-scope-and-handoff.md). For a disposable, loopback-only rehearsal with synthetic accounts, sourced public INAI snapshot content and a PDF publication walkthrough, see the [local demo guide](docs/demo-guide.md).
+
 ## Automated checks
 
 ```bash
@@ -55,7 +59,7 @@ npm run test:e2e
 
 Do not run `next build` in the same `.next` directory concurrently with `next dev`. Use `scripts/build-frontend-isolated.sh` for the Compose workflow.
 
-Pull requests to `develop` are gated by backend/pytest, PostgreSQL migration tests, frontend production build, real Chromium E2E and production-like smoke testing. CI passing does not constitute real university acceptance.
+**Current CI exception:** GitHub Actions are manually triggered (`workflow_dispatch`) because the private organization exhausted its hosted Actions budget. Do not imply that a PR has green GitHub checks without an actual run. For local isolated backend and browser checks use `sh scripts/run-local-e2e.sh` and record the tested commit SHA. A production release will require independently verified exact-commit checks plus institutional acceptance.
 
 ## Operations and security
 

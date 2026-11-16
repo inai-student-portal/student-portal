@@ -55,7 +55,7 @@ test("news and events pagination shows different 10-record pages and resets on f
   await expect(page.getByRole("heading", { name: "Проверочное событие №11", exact: true })).toHaveCount(0);
   const eventCards = page.locator('a[href^="/events/"]');
   await expect(eventCards).toHaveCount(10);
-  await page.getByRole("button", { name: "2", exact: true }).click();
+  await page.getByRole("button", { name: "Страница 2", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Проверочное событие №11", exact: true })).toBeVisible();
   await expect(eventCards).toHaveCount(5);
   await expect(page.getByRole("heading", { name: "Проверочное событие №1", exact: true })).toHaveCount(0);
@@ -73,7 +73,7 @@ test("public API errors are displayed as errors, not mistaken for empty publicat
     await route.fulfill({
       status: 503,
       contentType: "application/json",
-      headers: { "access-control-allow-origin": "http://localhost:3000" },
+      headers: { "access-control-allow-origin": "http://localhost:13000" },
       body: JSON.stringify({ detail: "Temporarily unavailable" }),
     });
   });

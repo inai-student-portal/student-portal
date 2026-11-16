@@ -1,11 +1,13 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Button, SimpleGrid, Accordion, List, Stack } from '@mantine/core';
 import { IconSchool, IconSchool as IconCap, IconSettings, IconCertificate, IconFileCertificate } from '@tabler/icons-react';
 import Image from 'next/image';
 import { notFound, useParams } from 'next/navigation';
 import { programsAPI, getImageUrl } from '@/lib/api';
+import { inaiSources } from '@/data/inaiSources';
 
 const getFeatureIcon = (iconName: string) => {
   switch (iconName) {
@@ -18,6 +20,7 @@ const getFeatureIcon = (iconName: string) => {
 };
 
 export default function ProgramDetailsPage() {
+  const { msg } = useLocale();
   const params = useParams();
   const slug = params?.id as string;
 
@@ -55,7 +58,7 @@ export default function ProgramDetailsPage() {
     return (
       <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
         <Container size="md">
-          <Text ta="center" c="dimmed" py={40}>Загрузка...</Text>
+          <Text ta="center" c="dimmed" py={40}>{msg("Загрузка...")}</Text>
         </Container>
       </div>
     );
@@ -67,8 +70,8 @@ export default function ProgramDetailsPage() {
   if (loadError) {
     return (
       <Container size="md" py={80} ta="center">
-        <Text role="alert" c="red" mb="md">Не удалось загрузить программу. Проверьте подключение и повторите запрос.</Text>
-        <Button onClick={() => void loadProgram()} color="#1A235E">Повторить загрузку</Button>
+        <Text role="alert" c="red" mb="md">{msg("Не удалось загрузить программу. Проверьте подключение и повторите запрос.")}</Text>
+        <Button onClick={() => void loadProgram()} color="#1A235E">{msg("Повторить загрузку")}</Button>
       </Container>
     );
   }
@@ -99,7 +102,7 @@ export default function ProgramDetailsPage() {
         <Group gap={8} mb={40}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Программы / {program.title}
+            {msg("Программы /") + " "}{program.title}
           </Text>
         </Group>
 
@@ -111,7 +114,7 @@ export default function ProgramDetailsPage() {
         {/* Главный баннер */}
         <Box style={{ position: 'relative', width: '100%', aspectRatio: '15/9', borderRadius: '16px', overflow: 'hidden', marginBottom: '40px' }}>
           {heroImage ? (
-            <Image src={getImageUrl(heroImage)} alt="Banner" fill style={{ objectFit: 'cover' }} unoptimized />
+            <Image src={getImageUrl(heroImage)} alt={msg("Обложка")} fill style={{ objectFit: 'cover' }} unoptimized />
           ) : (
             <Box style={{ width: '100%', height: '100%', backgroundColor: '#f1f3f5' }} />
           )}
@@ -120,12 +123,19 @@ export default function ProgramDetailsPage() {
         {/* Кнопки */}
         <Group justify="center" gap={30} mb={60}>
           <Button component="a" href="/applicants/rules" variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
-            Правила поступления
+            {msg("Правила поступления")}
           </Button>
           <Button component="a" href="/contacts" variant="outline" color="#1A235E" radius="xl" size="md" style={{ padding: '0 40px', borderWidth: '2px' }}>
-            Задать вопрос
+            {msg("Задать вопрос")}
           </Button>
         </Group>
+
+        {(program.category === 'bachelor' || program.category === 'master') && (
+          <Text ta="center" size="sm" mb="lg">
+            <a className="underline text-[#1A235E]" href={inaiSources.programs[program.category as 'bachelor' | 'master']}
+              target="_blank" rel="noopener noreferrer">{msg('Программы на сайте INAI')}</a>
+          </Text>
+        )}
 
         {/* Вводный текст */}
         {introText && (
@@ -169,7 +179,7 @@ export default function ProgramDetailsPage() {
             </Text>
 
             <Title order={3} size="24px" mb={30} style={{ position: 'relative', zIndex: 1 }}>
-              Выпускник будет иметь навыки:
+              {msg("Выпускник будет иметь навыки:")}
             </Title>
 
             <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xl" style={{ position: 'relative', zIndex: 1 }}>
@@ -191,7 +201,7 @@ export default function ProgramDetailsPage() {
         {curriculum.length > 0 && (
           <>
             <Title order={2} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
-              План обучения
+              {msg("План обучения")}
             </Title>
 
             <Accordion
@@ -223,7 +233,7 @@ export default function ProgramDetailsPage() {
         {(careerText || professions.length > 0) && (
           <Box mt={100}>
             <Title order={2} mb={20} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase', color: '#333' }}>
-              Кем вы сможете <span style={{ color: '#20B2AA' }}>работать</span>
+              {msg("Кем вы сможете") + " "}<span style={{ color: '#20B2AA' }}>{msg("работать")}</span>
             </Title>
 
             {careerText && (
@@ -254,7 +264,7 @@ export default function ProgramDetailsPage() {
         {(workplacesText || workplaces.length > 0) && (
           <Box mt={100}>
             <Title order={2} mb={20} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase', color: '#333' }}>
-              Где вы сможете <span style={{ color: '#20B2AA' }}>работать</span>
+              {msg("Где вы сможете") + " "}<span style={{ color: '#20B2AA' }}>{msg("работать")}</span>
             </Title>
 
             {workplacesText && (
@@ -302,10 +312,10 @@ export default function ProgramDetailsPage() {
         {/* СТАНЬТЕ ДИПЛОМИРОВАННЫМ СПЕЦИАЛИСТОМ */}
         <Box mt={120}>
           <Title order={2} ta="center" c="#1A235E" mb={20} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
-            Станьте дипломированным специалистом
+            {msg("Станьте дипломированным специалистом")}
           </Title>
           <Text ta="center" size="lg" lh={1.7} c="#333" mb={50} style={{ maxWidth: '800px', margin: '0 auto 50px' }}>
-            По окончанию обучения вы получите диплом государственного образца.
+            {msg("По окончанию обучения вы получите диплом государственного образца.")}
           </Text>
 
           <Group justify="center" gap={50}>
@@ -315,7 +325,7 @@ export default function ProgramDetailsPage() {
             }}>
               <Image
                 src="/images/диплом.jpg"
-                alt="Диплом государственного образца"
+                alt={msg("Диплом государственного образца")}
                 fill
                 style={{ objectFit: 'contain' }}
               />

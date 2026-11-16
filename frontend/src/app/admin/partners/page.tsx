@@ -1,15 +1,17 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Badge } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconBuilding
+  IconSearch, IconPlus, IconEdit, IconArchive, IconRefresh, IconBuilding
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { partnersAPI, getImageUrl } from '@/lib/api';
 import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 export default function PartnersListPage() {
+  const { msg } = useLocale();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -24,14 +26,27 @@ export default function PartnersListPage() {
   } = useAdminPagedList<any>(debouncedSearch, (skip, limit) =>
     partnersAPI.getAll({ skip, limit, search: debouncedSearch || undefined }));
 
-  async function handleDelete(id: number) {
-    if (deleting !== null || !confirm('Удалить партнёра?')) return;
+  async function handleArchive(id: number) {
+    if (deleting !== null || !confirm(msg("Архивировать партнёра? Он исчезнет с публичного сайта."))) return;
     setDeleting(id);
     try {
       await partnersAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении партнёра');
+      alert(cause instanceof Error ? cause.message : msg("Не удалось архивировать партнёра"));
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleRestore(id: number) {
+    if (deleting !== null || !confirm(msg("Восстановить партнёра и снова показывать на публичном сайте?"))) return;
+    setDeleting(id);
+    try {
+      await partnersAPI.update(id, { is_active: true });
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : msg("Не удалось восстановить партнёра"));
     } finally {
       setDeleting(null);
     }
@@ -45,8 +60,8 @@ export default function PartnersListPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Партнеры</h1>
-          <p className="text-xs text-gray-400">Управление партнерскими организациями</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Партнеры")}</h1>
+          <p className="text-xs text-gray-400">{msg("Управление партнерскими организациями")}</p>
         </div>
 
         <Link
@@ -54,14 +69,14 @@ export default function PartnersListPage() {
           className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm"
         >
           <IconPlus size={16} />
-          Добавить партнера
+          {msg("Добавить партнера")}
         </Link>
       </div>
 
       {/* Search */}
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
         <TextInput
-          placeholder="Поиск по названию..."
+          placeholder={msg("Поиск по названию...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
@@ -77,23 +92,23 @@ export default function PartnersListPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Партнер</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Описание</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Ссылка</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Порядок</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Партнер")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Описание")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Ссылка")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Порядок")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Статус")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">{msg("Действия")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e4e8f0]/60">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    Загрузка...
+                    {msg("Загрузка...")}
                   </td>
                 </tr>
               ) : error ? (
-                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
+                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">{msg("Ошибка загрузки:") + " "}{msg(error)} <button type="button" className="underline" onClick={reload}>{msg("Повторить")}</button></td></tr>
               ) : filteredPartners.length > 0 ? (
                 filteredPartners.map((partner) => (
                   <tr key={partner.id} className="hover:bg-gray-50/60 transition-colors">
@@ -128,7 +143,7 @@ export default function PartnersListPage() {
                           rel="noopener noreferrer"
                           className="text-xs text-[#00c5b5] hover:underline"
                         >
-                          Открыть
+                          {msg("Открыть")}
                         </a>
                       ) : (
                         <span className="text-xs text-gray-400">—</span>
@@ -144,7 +159,7 @@ export default function PartnersListPage() {
                         color={partner.is_active ? 'green' : 'gray'}
                         radius="sm"
                       >
-                        {partner.is_active ? 'Активен' : 'Неактивен'}
+                        {partner.is_active ? msg("Активен") : msg("Неактивен")}
                       </Badge>
                     </td>
                     <td className="p-4 text-right">
@@ -152,17 +167,19 @@ export default function PartnersListPage() {
                         <Link
                           href={`/admin/partners/${partner.id}/edit`}
                           className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title="Редактировать"
+                          title={msg("Редактировать")}
                         >
                           <IconEdit size={16} />
                         </Link>
                         <button
+                          type="button"
                           disabled={deleting !== null}
-                          onClick={() => void handleDelete(partner.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Удалить"
+                          onClick={() => void (partner.is_active ? handleArchive(partner.id) : handleRestore(partner.id))}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                          title={partner.is_active ? msg("В архив") : msg("Восстановить")}
+                          aria-label={partner.is_active ? msg("В архив") : msg("Восстановить")}
                         >
-                          <IconTrash size={16} />
+                          {partner.is_active ? <IconArchive size={16} /> : <IconRefresh size={16} />}
                         </button>
                       </div>
                     </td>
@@ -171,7 +188,7 @@ export default function PartnersListPage() {
               ) : (
                 <tr>
                   <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    {search ? 'Ничего не найдено.' : 'Нет партнеров.'}
+                    {search ? msg("Ничего не найдено.") : msg("Нет партнеров.")}
                   </td>
                 </tr>
               )}
@@ -181,14 +198,14 @@ export default function PartnersListPage() {
         {!loading && !error && (
           <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
             <span role="status" className="text-xs text-gray-500">
-              Загружено {partners.length} партнёров{hasMore ? ' — есть ещё' : ''}.
+              {msg("Загружено") + " "}{partners.length}{" " + msg("партнёров")}{hasMore ? msg("— есть ещё") : ''}.
             </span>
             {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
               onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] px-4 py-2 text-xs text-white disabled:opacity-50">
-              {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+              {loadingMore ? msg("Загрузка…") : msg("Загрузить ещё")}
             </button>}
-            {moreError && <p role="alert" className="text-xs text-red-700">{moreError}
-              <button type="button" className="underline ml-2" onClick={() => void loadMore()}>Повторить</button>
+            {moreError && <p role="alert" className="text-xs text-red-700">{msg(moreError)}
+              <button type="button" className="underline ml-2" onClick={() => void loadMore()}>{msg("Повторить")}</button>
             </p>}
           </div>
         )}

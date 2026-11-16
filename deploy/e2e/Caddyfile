@@ -1,0 +1,16 @@
+# Isolated Playwright-only Caddy gateway, no host-published ports.
+:13000 {
+  @backend path /api/* /uploads/* /docs /redoc /openapi.json /health /ready
+  handle @backend {
+    reverse_proxy backend:8000
+  }
+  handle {
+    reverse_proxy frontend:3000
+  }
+}
+
+# Direct backend endpoint for test-only API assertions, within gateway's
+# own network namespace. Browser UI remains same-origin at :13000.
+:18000 {
+  reverse_proxy backend:8000
+}

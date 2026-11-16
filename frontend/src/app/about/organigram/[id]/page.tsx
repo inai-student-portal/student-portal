@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Grid } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -8,6 +9,7 @@ import { notFound, useParams } from 'next/navigation';
 import { teachersAPI, getImageUrl } from '../../../../lib/api';
 
 export default function PersonProfilePage() {
+  const { msg } = useLocale();
   const params = useParams();
   const currentId = params?.id;
 
@@ -42,7 +44,7 @@ export default function PersonProfilePage() {
     return (
       <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
         <Container size="lg">
-          <Text c="dimmed" ta="center">Загрузка...</Text>
+          <Text c="dimmed" ta="center">{msg("Загрузка...")}</Text>
         </Container>
       </div>
     );
@@ -54,10 +56,10 @@ export default function PersonProfilePage() {
 
   const getCategoryLabel = (category: string) => {
     switch (category) {
-      case 'leadership': return 'Руководство';
-      case 'teacher': return 'Преподаватель';
-      case 'project_bureau': return 'Проектное бюро';
-      case 'staff': return 'Сотрудник';
+      case 'leadership': return msg("Руководство");
+      case 'teacher': return msg("Преподаватель");
+      case 'project_bureau': return msg("Проектное бюро");
+      case 'staff': return msg("Сотрудник");
       default: return category;
     }
   };
@@ -69,7 +71,7 @@ export default function PersonProfilePage() {
         <Group gap={8} mb={40}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Органиграмма / {getCategoryLabel(person.category)}
+            {msg("Органиграмма /") + " "}{getCategoryLabel(person.category)}
           </Text>
         </Group>
 
@@ -84,7 +86,7 @@ export default function PersonProfilePage() {
               {person.photo ? (
                 <Image src={getImageUrl(person.photo)} alt={person.full_name} fill style={{ objectFit: 'cover' }} unoptimized />
               ) : (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#adb5bd', backgroundColor: '#f8f9fa' }}>Нет фото</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#adb5bd', backgroundColor: '#f8f9fa' }}>{msg("Нет фото")}</div>
               )}
             </Box>
           </Grid.Col>
@@ -99,7 +101,7 @@ export default function PersonProfilePage() {
             <Grid gutter={40}>
               <Grid.Col span={{ base: 12, sm: 6 }}>
                 <Box mb={16}>
-                  <Text fw={700} size="sm" mb={4}>Учебное звание:</Text>
+                  <Text fw={700} size="sm" mb={4}>{msg("Учебное звание:")}</Text>
                   <Text c="dimmed">{person.academic_title || '—'}</Text>
                 </Box>
                 <Box mb={16}>
@@ -110,11 +112,11 @@ export default function PersonProfilePage() {
 
               <Grid.Col span={{ base: 12, sm: 6 }}>
                 <Box mb={16}>
-                  <Text fw={700} size="sm" mb={4}>Учебная степень:</Text>
+                  <Text fw={700} size="sm" mb={4}>{msg("Учебная степень:")}</Text>
                   <Text c="dimmed">{person.degree || '—'}</Text>
                 </Box>
                 <Box mb={16}>
-                  <Text fw={700} size="sm" mb={4}>Телефон:</Text>
+                  <Text fw={700} size="sm" mb={4}>{msg("Телефон:")}</Text>
                   <Text c="dimmed">{person.phone || '—'}</Text>
                 </Box>
               </Grid.Col>
@@ -125,7 +127,7 @@ export default function PersonProfilePage() {
         {/* НИЖНИЙ БЛОК: Списки */}
         {person.education && person.education.length > 0 && (
           <Box mb={40}>
-            <Title order={3} size="18px" tt="uppercase" mb={20}>Образование</Title>
+            <Title order={3} size="18px" tt="uppercase" mb={20}>{msg("Образование")}</Title>
             {person.education.map((item: any, index: number) => (
               <Box key={index} mb={12}>
                 <Text fw={500}>{item.year}</Text>
@@ -138,7 +140,7 @@ export default function PersonProfilePage() {
 
         {person.qualifications && person.qualifications.length > 0 && (
           <Box mb={40}>
-            <Title order={3} size="18px" tt="uppercase" mb={20}>Повышение квалификации</Title>
+            <Title order={3} size="18px" tt="uppercase" mb={20}>{msg("Повышение квалификации")}</Title>
             {person.qualifications.map((item: any, index: number) => (
               <Box key={index} mb={16}>
                 <Text fw={500}>{item.year}</Text>
@@ -151,7 +153,7 @@ export default function PersonProfilePage() {
 
         {person.achievements && person.achievements.length > 0 && (
           <Box mb={40}>
-            <Title order={3} size="18px" tt="uppercase" mb={20}>Достижения, поощрения</Title>
+            <Title order={3} size="18px" tt="uppercase" mb={20}>{msg("Достижения, поощрения")}</Title>
             <ol style={{ paddingLeft: '20px', margin: 0 }}>
               {person.achievements.map((item: string, index: number) => (
                 <li key={index} style={{ marginBottom: '8px' }}>

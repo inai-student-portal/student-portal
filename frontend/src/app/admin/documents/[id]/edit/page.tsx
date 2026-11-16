@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { TextInput, Textarea, Select, Button, FileInput, Switch } from '@mantine/core';
@@ -20,6 +21,7 @@ const categories = [
 ];
 
 export default function EditDocumentPage() {
+  const { msg } = useLocale();
   const router = useRouter();
   const params = useParams();
   const documentId = parseInt(params.id as string);
@@ -65,7 +67,7 @@ export default function EditDocumentPage() {
       setFileType(data.file_type || '');
     } catch (error) {
       console.error('Failed to load document:', error);
-      alert('Ошибка при загрузке данных');
+      alert(msg("Ошибка при загрузке данных"));
     } finally {
       setInitialLoading(false);
     }
@@ -83,7 +85,7 @@ export default function EditDocumentPage() {
       setFileType(file.type);
     } catch (error: any) {
       console.error('Failed to upload file:', error);
-      alert('Ошибка при загрузке файла: ' + (error.message || 'Неизвестная ошибка'));
+      alert(msg("Ошибка при загрузке файла:") + " " + (error.message || msg("Неизвестная ошибка")));
     } finally {
       setUploading(false);
     }
@@ -93,7 +95,7 @@ export default function EditDocumentPage() {
     e.preventDefault();
 
     if (!title || !category || !filePath) {
-      alert('Заполните обязательные поля: Название, Категория и файл');
+      alert(msg("Заполните обязательные поля: Название, Категория и файл"));
       return;
     }
 
@@ -118,7 +120,7 @@ export default function EditDocumentPage() {
       router.push('/admin/documents');
     } catch (error: any) {
       console.error('Failed to update document:', error);
-      alert('Ошибка при обновлении: ' + (error.message || 'Неизвестная ошибка'));
+      alert(msg("Ошибка при обновлении:") + " " + (error.message || msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -127,7 +129,7 @@ export default function EditDocumentPage() {
   if (initialLoading) {
     return (
       <div className="max-w-[900px] mx-auto py-20 text-center">
-        <p className="text-gray-500">Загрузка...</p>
+        <p className="text-gray-500">{msg("Загрузка...")}</p>
       </div>
     );
   }
@@ -138,8 +140,8 @@ export default function EditDocumentPage() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Редактировать документ</h1>
-          <p className="text-xs text-gray-400">Обновите информацию о документе</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Редактировать документ")}</h1>
+          <p className="text-xs text-gray-400">{msg("Обновите информацию о документе")}</p>
         </div>
 
         <Link
@@ -147,7 +149,7 @@ export default function EditDocumentPage() {
           className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-[#00c5b5] transition-colors"
         >
           <IconArrowLeft size={16} />
-          Назад
+          {msg("Назад")}
         </Link>
       </div>
 
@@ -155,11 +157,11 @@ export default function EditDocumentPage() {
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Основная информация</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Основная информация")}</h2>
 
           <TextInput
-            label="Название документа"
-            placeholder="Положение о приеме студентов"
+            label={msg("Название документа")}
+            placeholder={msg("Положение о приеме студентов")}
             value={title}
             onChange={(e) => setTitle(e.currentTarget.value)}
             required
@@ -167,8 +169,8 @@ export default function EditDocumentPage() {
           />
 
           <Textarea
-            label="Описание"
-            placeholder="Краткое описание документа"
+            label={msg("Описание")}
+            placeholder={msg("Краткое описание документа")}
             value={description}
             onChange={(e) => setDescription(e.currentTarget.value)}
             size="sm"
@@ -177,9 +179,9 @@ export default function EditDocumentPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Select
-              label="Категория"
-              placeholder="Выберите категорию"
-              data={categories}
+              label={msg("Категория")}
+              placeholder={msg("Выберите категорию")}
+              data={categories.map(item => ({ ...item, label: msg(item.label) }))}
               value={category}
               onChange={(val) => setCategory(val || 'forms')}
               required
@@ -187,7 +189,7 @@ export default function EditDocumentPage() {
             />
 
             <TextInput
-              label="Порядок сортировки"
+              label={msg("Порядок сортировки")}
               placeholder="0"
               type="number"
               value={order}
@@ -198,7 +200,7 @@ export default function EditDocumentPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <TextInput
-              label="Версия (опционально)"
+              label={msg("Версия (опционально)")}
               placeholder="1.0, 2023, v2"
               value={version}
               onChange={(e) => setVersion(e.currentTarget.value)}
@@ -206,8 +208,8 @@ export default function EditDocumentPage() {
             />
 
             <TextInput
-              label="Автор (опционально)"
-              placeholder="Имя автора"
+              label={msg("Автор (опционально)")}
+              placeholder={msg("Имя автора")}
               value={author}
               onChange={(e) => setAuthor(e.currentTarget.value)}
               size="sm"
@@ -215,7 +217,7 @@ export default function EditDocumentPage() {
           </div>
 
           <Switch
-            label="Опубликовать документ"
+            label={msg("Опубликовать документ")}
             checked={isPublished}
             onChange={(e) => setIsPublished(e.currentTarget.checked)}
           />
@@ -223,23 +225,23 @@ export default function EditDocumentPage() {
 
         {/* File Upload */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">Файл документа</h2>
+          <h2 className="text-sm font-bold text-[#1a2744] uppercase tracking-wider">{msg("Файл документа")}</h2>
 
           {filePath && (
             <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-800 font-medium">Текущий файл: {fileName}</p>
+              <p className="text-sm text-blue-800 font-medium">{msg("Текущий файл:") + " "}{fileName}</p>
               <p className="text-xs text-blue-600 mt-1">
-                Размер: {(fileSize / 1024 / 1024).toFixed(2)} MB
+                {msg("Размер:") + " "}{(fileSize / 1024 / 1024).toFixed(2)} MB
               </p>
             </div>
           )}
 
           <div>
             <label className="block text-sm font-medium mb-2">
-              Загрузить новый файл (опционально)
+              {msg("Загрузить новый файл (опционально)")}
             </label>
             <FileInput
-              placeholder="Выберите файл для замены (PDF, DOCX, XLSX, PPTX, TXT, ZIP, до 50MB)"
+              placeholder={msg("Выберите файл для замены (PDF, DOCX, XLSX, PPTX, TXT, ZIP, до 50MB)")}
               accept=".pdf,.docx,.xlsx,.pptx,.txt,.zip"
               onChange={handleFileUpload}
               leftSection={<IconUpload size={16} />}
@@ -247,7 +249,7 @@ export default function EditDocumentPage() {
               size="sm"
             />
             {uploading && (
-              <p className="text-xs text-gray-500 mt-2">Загрузка файла...</p>
+              <p className="text-xs text-gray-500 mt-2">{msg("Загрузка файла...")}</p>
             )}
           </div>
         </div>
@@ -258,7 +260,7 @@ export default function EditDocumentPage() {
             href="/admin/documents"
             className="px-4 py-2.5 text-sm text-gray-600 hover:text-gray-800 transition-colors"
           >
-            Отмена
+            {msg("Отмена")}
           </Link>
           <Button
             type="submit"
@@ -266,7 +268,7 @@ export default function EditDocumentPage() {
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >
-            Сохранить изменения
+            {msg("Сохранить изменения")}
           </Button>
         </div>
       </form>

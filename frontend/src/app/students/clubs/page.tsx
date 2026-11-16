@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, Card, Container, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
@@ -15,6 +16,7 @@ type PublicClub = {
 };
 
 export default function PublishedClubsPage() {
+  const { msg } = useLocale();
   const [clubs, setClubs] = useState<PublicClub[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,22 +41,22 @@ export default function PublishedClubsPage() {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <main className="min-h-screen bg-gray-50 py-16">
+    <section className="min-h-screen bg-gray-50 py-8 sm:py-16">
       <Container size="lg">
         <Group mb="xl" justify="space-between">
           <div>
-            <Title order={1} c="#141A51">Клубы и объединения INAI</Title>
-            <Text c="dimmed" mt="xs">Только клубы, опубликованные администрацией института.</Text>
+            <Title order={1} c="#141A51">{msg("Клубы и объединения INAI")}</Title>
+            <Text c="dimmed" mt="xs">{msg("Только клубы, опубликованные администрацией института.")}</Text>
           </div>
-          <Button component={Link} href="/students/senate" variant="light">Студенческий сенат</Button>
+          <Button component={Link} href="/students/senate" variant="light">{msg("Студенческий сенат")}</Button>
         </Group>
-        {loading ? <Text role="status">Загрузка клубов…</Text> : error ? (
+        {loading ? <Text role="status">{msg("Загрузка клубов…")}</Text> : error ? (
           <Stack gap="sm" align="flex-start">
-            <Text role="alert" c="red">{error}</Text>
-            <Button variant="light" onClick={() => { void load(); }}>Повторить загрузку</Button>
+            <Text role="alert" c="red">{msg(error)}</Text>
+            <Button variant="light" onClick={() => { void load(); }}>{msg("Повторить загрузку")}</Button>
           </Stack>
         ) : clubs.length === 0 ? (
-          <Text role="status" c="dimmed">Опубликованные клубы пока не добавлены.</Text>
+          <Text role="status" c="dimmed">{msg("Опубликованные клубы пока не добавлены.")}</Text>
         ) : (
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
             {clubs.map(club => (
@@ -62,12 +64,12 @@ export default function PublishedClubsPage() {
                 <Stack gap="sm" justify="space-between" h="100%">
                   <Title order={2} size="h3">{club.name}</Title>
                   {club.category && <Text size="sm" c="dimmed">{club.category}</Text>}
-                  <Text size="sm">{club.description || "Подробности доступны на странице клуба."}</Text>
+                  <Text size="sm">{club.description || msg("Подробности доступны на странице клуба.")}</Text>
                   {club.slug ? (
                     <Button component={Link} href={"/students/clubs/" + encodeURIComponent(club.slug)}
-                      color="#141A51" variant="light" mt="auto">Подробнее о клубе</Button>
+                      color="#141A51" variant="light" mt="auto">{msg("Подробнее о клубе")}</Button>
                   ) : (
-                    <Text size="xs" c="dimmed">Страница клуба пока не опубликована.</Text>
+                    <Text size="xs" c="dimmed">{msg("Страница клуба пока не опубликована.")}</Text>
                   )}
                 </Stack>
               </Card>
@@ -75,6 +77,6 @@ export default function PublishedClubsPage() {
           </SimpleGrid>
         )}
       </Container>
-    </main>
+    </section>
   );
 }

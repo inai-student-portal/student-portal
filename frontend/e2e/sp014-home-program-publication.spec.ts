@@ -26,9 +26,9 @@ test("home page does not resurrect static programs after public CMS failure", as
     body: JSON.stringify({ detail: "service unavailable" }),
   }));
   await page.goto("/");
-  await expect(page.getByRole("alert").filter({ hasText: "Не удалось загрузить опубликованные программы" }))
+  await expect(page.getByRole("alert").filter({ hasText: "Не удалось загрузить программы" }))
     .toBeVisible();
   await expect(page.locator('a[href="/applicants/programs/software-engineering"]')).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Узнать больше о программах" }))
+  await expect(page.getByRole("link", { name: "Подробнее о программах" }))
     .toHaveAttribute("href", "/applicants/programs");
 });

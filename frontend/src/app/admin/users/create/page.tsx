@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,6 +14,7 @@ type FormState = {
 };
 
 export default function CreateUserPage() {
+  const { msg } = useLocale();
   const router = useRouter();
   const [form, setForm] = useState<FormState>({
     email: '', password: '', full_name: '', short_name: '',
@@ -54,7 +56,7 @@ export default function CreateUserPage() {
       router.push('/admin/users');
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось создать пользователя.');
+      setError(cause instanceof Error ? cause.message : "Не удалось создать пользователя.");
     } finally {
       setSaving(false);
     }
@@ -62,35 +64,34 @@ export default function CreateUserPage() {
 
   return (
     <div className="max-w-[800px] mx-auto space-y-6">
-      <Title order={1} size="h2">Создать пользователя</Title>
+      <Title order={1} size="h2">{msg("Создать пользователя")}</Title>
       <Text c="dimmed" size="sm">
-        Создавайте учётные записи только по утверждённой политике INAI.
-        Временный пароль передавайте пользователю через безопасный согласованный канал. При первом входе потребуется выбрать собственный пароль.
+        {msg("Создавайте учётные записи только по утверждённой политике INAI. Временный пароль передавайте пользователю через безопасный согласованный канал. При первом входе потребуется выбрать собственный пароль.")}
       </Text>
       <Paper withBorder p="xl" radius="md">
         <form onSubmit={submit}>
           <Stack gap="md">
-            {error && <Alert color="red" role="alert">{error}</Alert>}
+            {error && <Alert color="red" role="alert">{msg(error)}</Alert>}
             <TextInput label="Email" type="email" required value={form.email}
               onChange={event => update('email', event.currentTarget.value)} />
-            <PasswordInput label="Временный пароль" required minLength={12}
-              description="Не менее 12 символов. Не используйте общий пароль для нескольких аккаунтов."
+            <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }} label={msg("Временный пароль")} required minLength={12}
+              description={msg("Не менее 12 символов. Не используйте общий пароль для нескольких аккаунтов.")}
               value={form.password} onChange={event => update('password', event.currentTarget.value)} />
-            <TextInput label="ФИО" required value={form.full_name}
+            <TextInput label={msg("ФИО")} required value={form.full_name}
               onChange={event => update('full_name', event.currentTarget.value)} />
-            <TextInput label="Краткое имя" value={form.short_name}
+            <TextInput label={msg("Краткое имя")} value={form.short_name}
               onChange={event => update('short_name', event.currentTarget.value)} />
-            <Select label="Роль" required value={form.role} data={assignableRoleOptions(actorRole)}
+            <Select label={msg("Роль")} required value={form.role} data={assignableRoleOptions(actorRole).map(item => ({ ...item, label: msg(item.label) }))}
               onChange={value => update('role', value || 'student')} />
-            <TextInput label="Курс" value={form.course}
+            <TextInput label={msg("Курс")} value={form.course}
               onChange={event => update('course', event.currentTarget.value)} />
-            <TextInput label="Группа" value={form.group}
+            <TextInput label={msg("Группа")} value={form.group}
               onChange={event => update('group', event.currentTarget.value)} />
-            <TextInput label="Направление" value={form.direction}
+            <TextInput label={msg("Направление")} value={form.direction}
               onChange={event => update('direction', event.currentTarget.value)} />
             <Group justify="flex-end">
-              <Button component={Link} href="/admin/users" variant="default">Отмена</Button>
-              <Button type="submit" loading={saving} color="#141A51">Создать пользователя</Button>
+              <Button component={Link} href="/admin/users" variant="default">{msg("Отмена")}</Button>
+              <Button type="submit" loading={saving} color="#141A51">{msg("Создать пользователя")}</Button>
             </Group>
           </Stack>
         </form>

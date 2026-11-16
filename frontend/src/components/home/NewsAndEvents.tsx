@@ -1,140 +1,89 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { Container, Title, Text, Button, ActionIcon } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Container } from '@mantine/core';
 import Image from 'next/image';
-import { IconArrowRight } from '@tabler/icons-react';
 import Link from 'next/link';
+import { IconArrowRight } from '@tabler/icons-react';
 import { newsAPI, getImageUrl } from '@/lib/api';
+import { useLocale } from '@/components/layout/LocaleProvider';
+
+type NewsItem = {
+  id: number; title: string; excerpt?: string | null; content?: string | null;
+  cover_image?: string | null; publish_date?: string | null;
+};
 
 export function NewsAndEvents() {
-  const [news, setNews] = useState<any[]>([]);
+  const { locale, t } = useLocale();
+  const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    loadNews();
+    let active = true;
+    newsAPI.getPublicList({ limit: 4 })
+      .then((data: unknown) => {
+        if (active) setNews(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (active) { setNews([]); setError(true); }
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  async function loadNews() {
-    try {
-      setLoading(true);
-      const data = await newsAPI.getPublicList({ limit: 4 });
-      setNews(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Failed to load news:', error);
-      setNews([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
-    <section id="news" className="relative w-full overflow-hidden">
-      
-      {/* ВЕРХНЯЯ ЧАСТЬ: Белый фон и Заголовок */}
-      <div className="bg-white pt-24 pb-48">
-        <Container size="lg">
-          <Title 
-            order={2} 
-            className="text-[44px] md:text-[56px] font-extrabold text-[#1A235E] mb-8"
-          >
-            Новости
-          </Title>
-        </Container>
+    <section id="news" className="relative bg-[#111A50] py-12 sm:py-16 lg:py-24 overflow-hidden">
+      <div aria-hidden="true" className="absolute inset-0 opacity-20 pointer-events-none">
+        <Image src="/images/news-bg.svg" alt="" fill className="object-cover" />
       </div>
-
-      {/* НИЖНЯЯ ЧАСТЬ: Темно-синий фон */}
-      <div className="relative bg-[#111A50] pb-24 pt-48 -mt-64 z-0">
-        
-        {/* Фоновое изображение */}
-        <div className="absolute inset-0 opacity-40 pointer-events-none">
-          <Image 
-            src="/images/news-bg.svg"
-            alt="Декоративный фон" 
-            fill 
-            className="object-cover"
-          />
+      <Container size="lg" className="relative z-10">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8 sm:mb-12">
+          <h2 className="text-[clamp(2rem,5vw,3.5rem)] font-extrabold text-white leading-tight">{t('news')}</h2>
+          <Link href="/events?tab=news" className="inline-flex items-center gap-2 rounded-md border border-white/50 px-5 py-3 text-white font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            {t('allNews')} <IconArrowRight size={18} aria-hidden="true" />
+          </Link>
         </div>
 
-        <Container size="lg" className="relative z-10">
-
-          {/* СЕТКА КАРТОЧЕК */}
-          {loading ? (
-            <div className="text-center py-20 text-white">
-              <Text>Загрузка новостей...</Text>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 -mt-64 mb-16">
-                {Array.isArray(news) && news.slice(0, 4).map((item: any) => (
-                  <Link
-                    href={`/news/${item.id}`}
-                    key={item.id}
-                    className="no-underline bg-white rounded-2xl overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.15)] flex flex-col h-[460px] transition-all duration-300 hover:-translate-y-2 cursor-pointer group"
-                  >
-                    {/* Картинка новости */}
-                    <div className="relative h-48 w-full shrink-0 overflow-hidden">
-                      {item.cover_image ? (
-                        <Image
-                          src={getImageUrl(item.cover_image)}
-                          alt={item.title}
-                          fill
-                          className="object-cover transition-transform duration-500 group-hover:scale-110"
-                          unoptimized
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                          <Text size="sm" c="dimmed">Нет изображения</Text>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Текст новости */}
-                    <div className="p-6 flex flex-col flex-grow">
-                      {item.publish_date && (
-                        <Text size="xs" c="dimmed" mb={8} fw={500}>
-                          {new Date(item.publish_date).toLocaleDateString('ru')}
-                        </Text>
-                      )}
-
-                      <Title order={4} mb={12} className="text-[#1A235E] font-bold text-[15px] leading-snug line-clamp-2 group-hover:text-[#2A347E]">
-                        {item.title}
-                      </Title>
-
-                      <Text c="dimmed" size="sm" className="leading-relaxed line-clamp-4 flex-grow">
-                        {item.excerpt || item.content?.substring(0, 150) + '...'}
-                      </Text>
-
-                      {/* Иконка стрелки */}
-                      <div className="flex justify-end mt-4">
-                        <div className="w-8 h-8 rounded-full flex items-center justify-center text-gray-300 group-hover:text-[#1A235E] group-hover:bg-gray-100 transition-all">
-                          <IconArrowRight size={20} stroke={2.5} />
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-
-              {/* КНОПКА "Все новости" */}
-              <div className="flex justify-end mt-8">
-                <Button
-                  component={Link}
-                  href="/events?tab=news"
-                  variant="outline"
-                  color="white"
-                  size="md"
-                  radius="md"
-                  className="border-white/30 text-white hover:bg-white/10 font-medium px-10"
-                >
-                  Все новости
-                </Button>
-              </div>
-            </>
-          )}
-
-        </Container>
-      </div>
+        {loading ? (
+          <p role="status" className="py-12 text-center text-white/80">{t('loadingNews')}</p>
+        ) : error ? (
+          <p role="alert" className="py-12 text-center text-white/80">{t('errorNews')}</p>
+        ) : news.length === 0 ? (
+          <p role="status" className="rounded-xl border border-white/20 bg-white/10 px-5 py-12 text-center text-white/90">
+            {t('emptyNews')}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {news.map(item => (
+              <Link key={item.id} href={`/news/${item.id}`}
+                className="min-w-0 no-underline bg-white rounded-xl overflow-hidden shadow-xl flex flex-col transition-transform duration-200 hover:-translate-y-1 focus-visible:ring-4 focus-visible:ring-teal-300">
+                <div className="relative h-44 w-full bg-slate-100">
+                  {item.cover_image ? (
+                    <Image src={getImageUrl(item.cover_image)} alt={item.title} fill unoptimized className="object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-sm text-slate-500">{t('noImage')}</div>
+                  )}
+                </div>
+                <div className="p-5 flex flex-col grow">
+                  {item.publish_date && (
+                    <time className="text-xs text-slate-500 mb-3">
+                      {new Date(item.publish_date).toLocaleDateString(locale === 'ky' ? 'ky-KG' : locale)}
+                    </time>
+                  )}
+                  <h3 className="font-bold text-[#1A235E] text-base leading-snug line-clamp-3 mb-3">{item.title}</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 mb-5">
+                    {item.excerpt || item.content?.slice(0, 150) || ''}
+                  </p>
+                  <span className="inline-flex items-center gap-2 mt-auto font-semibold text-sm text-[#1A235E]">
+                    {t('more')} <IconArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </Container>
     </section>
   );
 }

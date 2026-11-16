@@ -1,0 +1,13 @@
+# Browser runner needs e2e/ source, but never env files or artifacts.
+.env
+.env.*
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+.git/
+*.log
+*.tsbuildinfo
+.DS_Store

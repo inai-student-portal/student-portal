@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Container, Title, Text, Group } from '@mantine/core';
@@ -14,6 +15,7 @@ const menuTabs = [
 ];
 
 function GraduatesContent() {
+  const { msg } = useLocale();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -37,7 +39,7 @@ function GraduatesContent() {
   };
 
   const currentDocs: GraduateDoc[] = activeTab === 'Выпускникам 4-курса' ? bachelorsDocs : mastersDocs;
-  const currentTitle = activeTab === 'Выпускникам 4-курса' ? 'ВЫПУСКНИКАМ 4-КУРСА' : 'ВЫПУСКНИКАМ МАГИСТРАТУРЫ';
+  const currentTitle = activeTab === 'Выпускникам 4-курса' ? msg("ВЫПУСКНИКАМ 4-КУРСА") : msg("ВЫПУСКНИКАМ МАГИСТРАТУРЫ");
 
   return (
     <div className="bg-white py-16 md:py-24 min-h-screen w-full">
@@ -47,7 +49,7 @@ function GraduatesContent() {
         <Group gap={8} mb={24}>
           <IconSchool size={20} className="text-[#1A235E]" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Выпускникам / {activeTab}
+            {msg("Выпускникам /") + " "}{msg(activeTab)}
           </Text>
         </Group>
 
@@ -57,7 +59,7 @@ function GraduatesContent() {
           style={{ fontFamily: "'Times New Roman', Times, serif", marginBottom: '80px' }}
           className="text-[32px] md:text-[42px] text-[#1A235E] uppercase tracking-wider mb-20"
         >
-          {currentTitle}
+          {msg(currentTitle)}
         </Title>
 
         {/* ЖЕСТКАЯ СЕТКА GRID НА 12 КОЛОНОК */}
@@ -77,7 +79,7 @@ function GraduatesContent() {
                       : 'border-transparent text-gray-500 hover:text-[#1A235E] text-[15px]'
                     }`}
                   >
-                    {tab}
+                    {msg(tab)}
                   </button>
                 );
               })}
@@ -98,8 +100,9 @@ function GraduatesContent() {
 }
 
 export default function GraduatesInfoPage() {
+  const { msg } = useLocale();
   return (
-    <Suspense fallback={<div className="py-20 text-center">Загрузка...</div>}>
+    <Suspense fallback={<div className="py-20 text-center">{msg("Загрузка...")}</div>}>
       <GraduatesContent />
     </Suspense>
   );

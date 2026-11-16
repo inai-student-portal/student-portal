@@ -1,9 +1,35 @@
+import { apiMessageSource } from "./api-messages";
+
 // API Base URL
 // In production all browser API/media URLs are same-origin through Caddy.
  // The development fallback stays localhost:8000 for `next dev`.
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL !== undefined
   ? process.env.NEXT_PUBLIC_API_URL
   : (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:8000');
+
+// FastAPI returns a string for HTTP errors and an array of structured objects
+// for request validation (422). Never stringify an object directly in the UI.
+export function apiErrorMessage(payload: unknown, status: number, fallback: string): string {
+  const body = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
+  const detail = body.detail;
+  if (typeof detail === 'string' && detail.trim()) return apiMessageSource(detail);
+  if (Array.isArray(detail)) {
+    const fields = detail
+      .filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object')
+      .flatMap(item => Array.isArray(item.loc) ? item.loc : [])
+      .filter((value): value is string => typeof value === 'string');
+    if (fields.includes('email')) return 'Некорректный адрес электронной почты. Проверьте email.';
+    if (fields.includes('password') || fields.includes('new_password')) {
+      return 'Проверьте пароль: он не соответствует требованиям формы.';
+    }
+    if (fields.includes('otp_code') || fields.includes('recovery_code')) {
+      return 'Проверьте формат кода двухфакторной аутентификации.';
+    }
+    return 'Проверьте введённые данные и попробуйте снова.';
+  }
+  if (typeof body.message === 'string' && body.message.trim()) return apiMessageSource(body.message);
+  return `${fallback} (HTTP ${status})`;
+}
 
 // Helper function to get full image URL
 export function getImageUrl(path: string | null | undefined): string {
@@ -42,8 +68,8 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Request failed' }));
-      throw new Error(error.detail || `HTTP ${response.status}: ${response.statusText}`);
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Запрос не выполнен'));
     }
 
     if (response.status === 204) return null;
@@ -66,8 +92,8 @@ export const authAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Login failed' }));
-      throw new Error(error.detail || 'Login failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось выполнить вход'));
     }
 
     return response.json();
@@ -497,11 +523,12 @@ export const eventsAPI = {
     });
   },
 
-  async getPublicList(params?: { skip?: number; limit?: number; category?: string }) {
+  async getPublicList(params?: { skip?: number; limit?: number; category?: string; upcoming?: boolean }) {
     const query = new URLSearchParams();
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.category) query.append('category', params.category);
+    if (params?.upcoming) query.append('upcoming', 'true');
 
     return fetchPublicJson(`/api/admin/events/public/list?${query.toString()}`);
   },
@@ -550,8 +577,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -568,8 +595,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -586,8 +613,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -604,8 +631,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     const result = await response.json();
@@ -623,8 +650,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -641,8 +668,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -659,8 +686,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -677,8 +704,8 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new Error(error.detail || 'Upload failed');
+      const error: unknown = await response.json().catch(() => null);
+      throw new Error(apiErrorMessage(error, response.status, 'Не удалось загрузить файл'));
     }
 
     return response.json();
@@ -806,8 +833,10 @@ export const teachersAPI = {
     search?: string;
     skip?: number;
     limit?: number;
+    includeInactive?: boolean;
   }) {
     const query = new URLSearchParams();
+    if (params?.includeInactive) query.append('include_inactive', 'true');
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
     if (params?.skip) query.append('skip', params.skip.toString());
@@ -842,6 +871,11 @@ export const teachersAPI = {
   async delete(id: number) {
     return fetchWithAuth(`/api/admin/teachers/${id}`, {
       method: 'DELETE',
+    });
+  },
+  async restore(id: number) {
+    return fetchWithAuth(`/api/admin/teachers/${id}/restore`, {
+      method: 'POST',
     });
   },
 };

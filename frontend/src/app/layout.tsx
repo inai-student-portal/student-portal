@@ -1,36 +1,43 @@
-import "./globals.css";
+import './globals.css';
 import '@mantine/core/styles.css';
 
 import { MantineProvider, ColorSchemeScript } from '@mantine/core';
-import { Montserrat, Poppins } from 'next/font/google';
-import { ReactNode } from "react";
+import { cookies } from 'next/headers';
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
-import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
+import { ConditionalLayout } from '@/components/layout/ConditionalLayout';
+import { LocaleProvider } from '@/components/layout/LocaleProvider';
+import { isLocale, localeCookie, translate } from '@/lib/i18n';
 
-const montserrat = Montserrat({ subsets: ['cyrillic', 'latin'], variable: '--font-montserrat' });
-const poppins = Poppins({ weight: ['400', '600', '700'], subsets: ['latin'], variable: '--font-poppins' });
+async function requestLocale() {
+    const value = (await cookies()).get(localeCookie)?.value;
+    return isLocale(value) ? value : undefined;
+}
 
-export const metadata = {
-    title: "INAI.KG - Кыргызско-Германский институт прикладной информатики",
-    description: "Единственный вуз в образовательном секторе Кыргызстана, специализирующийся в области компьютерных наук.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = await requestLocale() ?? 'ru';
+    return {
+        title: 'INAI.KG — ' + translate(locale, 'institute'),
+        description: translate(locale, 'heroDescription'),
+    };
+}
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+    const locale = await requestLocale();
+    const isDemo = process.env.PORTAL_DEMO === '1';
     return (
-        <html lang="ru" suppressHydrationWarning>
-        <head>
-            <ColorSchemeScript forceColorScheme="light" />
-        </head>
-        <body
-            className={`${montserrat.variable} ${poppins.variable} font-montserrat antialiased m-0 bg-white`}
-            suppressHydrationWarning
-        >
-        <MantineProvider forceColorScheme="light">
-            <ConditionalLayout>
-                {children}
-            </ConditionalLayout>
-        </MantineProvider>
-        </body>
+        <html lang={locale ?? 'ru'} suppressHydrationWarning>
+            <head>
+                <ColorSchemeScript forceColorScheme="light" />
+            </head>
+            <body className="font-montserrat antialiased m-0 bg-white" suppressHydrationWarning>
+                <MantineProvider forceColorScheme="light">
+                    <LocaleProvider initialLocale={locale}>
+                        <ConditionalLayout isDemo={isDemo}>{children}</ConditionalLayout>
+                    </LocaleProvider>
+                </MantineProvider>
+            </body>
         </html>
     );
 }

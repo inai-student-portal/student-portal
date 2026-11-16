@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, Group, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { profileAPI } from "@/lib/api";
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export const ProfileInfo = ({ fullName, shortName, course, group, direction, organizations, onSaved }: Props) => {
+    const { msg } = useLocale();
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState(fullName);
     const [nickname, setNickname] = useState(shortName);
@@ -77,33 +79,33 @@ export const ProfileInfo = ({ fullName, shortName, course, group, direction, org
             <Stack gap="md">
                 <Group justify="space-between">
                     <Text c="dimmed" size="sm">
-                        Курс, группа и направление определяются университетом.
+                        {msg("Курс, группа и направление определяются университетом.")}
                     </Text>
                     {!editing && (
                         <Button variant="outline" color="#141A51" type="button"
                             onClick={() => { setError(""); setSuccess(false); setEditing(true); }}>
-                            Изменить личные данные
+                            {msg("Изменить личные данные")}
                         </Button>
                     )}
                 </Group>
-                {error && <Alert color="red" role="alert">{error}</Alert>}
-                {success && <Text c="teal" role="status">Изменения сохранены.</Text>}
+                {error && <Alert color="red" role="alert">{msg(error)}</Alert>}
+                {success && <Text c="teal" role="status">{msg("Изменения сохранены.")}</Text>}
                 <SimpleGrid cols={{ base: 1, sm: 2 }} verticalSpacing={20} spacing={30}>
-                    <TextInput label="ФИО" value={name} required disabled={!editing}
+                    <TextInput label={msg("ФИО")} value={name} required disabled={!editing}
                         onChange={event => setName(event.currentTarget.value)} styles={inputStyles} />
-                    <TextInput label="Краткое имя" value={nickname} disabled={!editing}
+                    <TextInput label={msg("Краткое имя")} value={nickname} disabled={!editing}
                         onChange={event => setNickname(event.currentTarget.value)} styles={inputStyles} />
-                    <TextInput label="Курс" value={course} readOnly styles={inputStyles} />
-                    <TextInput label="Группа" value={group} readOnly styles={inputStyles} />
-                    <TextInput label="Направление" value={direction} readOnly styles={inputStyles} />
-                    <TextInput label="Студенческие организации"
+                    <TextInput label={msg("Курс")} value={course} readOnly styles={inputStyles} />
+                    <TextInput label={msg("Группа")} value={group} readOnly styles={inputStyles} />
+                    <TextInput label={msg("Направление")} value={direction} readOnly styles={inputStyles} />
+                    <TextInput label={msg("Студенческие организации")}
                         value={organizations ? organizations.replace(/,\n/g, ", ") : ""}
-                        placeholder="Вы не состоите в клубе" readOnly styles={inputStyles} />
+                        placeholder={msg("Вы не состоите в клубе")} readOnly styles={inputStyles} />
                 </SimpleGrid>
                 {editing && (
                     <Group justify="flex-end">
-                        <Button variant="default" onClick={cancel} type="button" disabled={saving}>Отмена</Button>
-                        <Button color="#141A51" type="submit" loading={saving}>Сохранить</Button>
+                        <Button variant="default" onClick={cancel} type="button" disabled={saving}>{msg("Отмена")}</Button>
+                        <Button color="#141A51" type="submit" loading={saving}>{msg("Сохранить")}</Button>
                     </Group>
                 )}
             </Stack>

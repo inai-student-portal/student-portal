@@ -1,9 +1,13 @@
+"use client";
+
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { Text, SimpleGrid, Box } from '@mantine/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getImageUrl } from '../../lib/api';
 
 export function StaffTab({ data }: { data: any[] }) {
+  const { msg } = useLocale();
   return (
     <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing={40}>
       {data.map((person) => (
@@ -30,7 +34,7 @@ export function StaffTab({ data }: { data: any[] }) {
               {person.photo ? (
                 <Image src={getImageUrl(person.photo)} alt={person.full_name} fill style={{ objectFit: 'cover' }} unoptimized />
               ) : (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#adb5bd' }}>Нет фото</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#adb5bd' }}>{msg("Нет фото")}</div>
               )}
             </Box>
 

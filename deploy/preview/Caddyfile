@@ -1,0 +1,11 @@
+:80 {
+  # Local preview uses the same-origin routing model as production:
+  # all browser requests reach this single gateway on localhost:3000.
+  @backend path /api/* /uploads/* /docs /redoc /openapi.json /health
+  handle @backend {
+    reverse_proxy backend:8000
+  }
+  handle {
+    reverse_proxy frontend:3000
+  }
+}

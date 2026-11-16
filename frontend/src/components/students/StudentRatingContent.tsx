@@ -1,11 +1,13 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { Select, Group, Text } from '@mantine/core';
 import { IconFileText } from '@tabler/icons-react';
 import { studentRatingData } from '../../data/studentRatingData';
 
 export function StudentRatingContent() {
+    const { msg } = useLocale();
     // Offer only academic years with real PDF records, not empty future-looking choices.
     const availableYears = Object.keys(studentRatingData).filter(academicYear =>
         Object.values(studentRatingData[academicYear]).some(files => files.length > 0)
@@ -18,16 +20,14 @@ export function StudentRatingContent() {
     return (
         <div className="max-w-[900px]">
             <Text mb="md" c="dimmed" role="note">
-                Архив рейтингов за прошлые учебные годы. Здесь доступны только ранее
-                опубликованные PDF-файлы, а не текущий рейтинг студентов.
-                Новые рейтинги будут добавлены после подтверждения институтом.
+                {msg("Архив рейтингов за прошлые учебные годы. Здесь доступны только ранее опубликованные PDF-файлы, а не текущий рейтинг студентов. Новые рейтинги будут добавлены после подтверждения институтом.")}
             </Text>
             {/* Секция фильтров на белом фоне */}
             <div className="mb-12">
                 <Group align="flex-end" gap="lg">
                     <Select
-                        label="Учебный год"
-                        placeholder="Выберите год"
+                        label={msg("Учебный год")}
+                        placeholder={msg("Выберите год")}
                         data={availableYears}
                         value={year}
                         onChange={setYear}
@@ -39,9 +39,9 @@ export function StudentRatingContent() {
                         className="flex-1"
                     />
                     <Select
-                        label="Семестр"
-                        placeholder="Выберите семестр"
-                        data={['Осенняя сессия', 'Весенняя сессия']}
+                        label={msg("Семестр")}
+                        placeholder={msg("Выберите семестр")}
+                        data={['Осенняя сессия', 'Весенняя сессия'].map(value => ({ value, label: msg(value) }))}
                         value={semester}
                         onChange={setSemester}
                         variant="filled"
@@ -75,7 +75,7 @@ export function StudentRatingContent() {
                     ))
                 ) : (
                     <div className="py-12 text-center text-gray-400 italic border border-dashed border-gray-200 rounded-lg">
-                        Для выбранного периода данные пока не загружены
+                        {msg("Для выбранного периода данные пока не загружены")}
                     </div>
                 )}
             </div>

@@ -1,0 +1,9 @@
+# Browser tests run entirely in an isolated Docker Compose project.
+# This image includes a compatible Chromium build; no host Chrome needed.
+FROM mcr.microsoft.com/playwright:v1.65.0-noble
+WORKDIR /work
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev
+COPY . .
+ENV CI=1
+CMD ["npx", "playwright", "test"]

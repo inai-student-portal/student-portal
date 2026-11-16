@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Container, Paper, Stack, Text, Title } from "@mantine/core";
@@ -7,6 +8,7 @@ import { ChangePassword } from "@/components/profile/ChangePassword";
 import { authAPI } from "@/lib/api";
 
 export default function RequiredPasswordChangePage() {
+  const { msg } = useLocale();
   const [authorized, setAuthorized] = useState(false);
   const [error, setError] = useState("");
 
@@ -23,18 +25,16 @@ export default function RequiredPasswordChangePage() {
       <Container size="lg">
         <Paper withBorder radius="lg" p="xl">
           <Stack gap="lg">
-            <Title order={1} c="#141A51">Смена временного пароля</Title>
+            <Title order={1} c="#141A51">{msg("Смена временного пароля")}</Title>
             <Text>
-              После восстановления доступа администратором необходимо заменить
-              временный пароль на свой. До этого остальные функции портала
-              заблокированы. После смены потребуется войти повторно.
+              {msg("После восстановления доступа администратором необходимо заменить временный пароль на свой. До этого остальные функции портала заблокированы. После смены потребуется войти повторно.")}
             </Text>
             {authorized ? <ChangePassword /> : (
               <Text role={error ? "alert" : "status"} c={error ? "red" : "dimmed"}>
-                {error || "Проверяем вашу учётную запись…"}
+                {msg(error) || msg("Проверяем вашу учётную запись…")}
               </Text>
             )}
-            {error && <Text component={Link} href="/login" c="blue">Перейти ко входу</Text>}
+            {error && <Text component={Link} href="/login" c="blue">{msg("Перейти ко входу")}</Text>}
           </Stack>
         </Paper>
       </Container>

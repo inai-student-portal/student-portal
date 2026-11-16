@@ -1,9 +1,10 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
-  IconSearch, IconPlus, IconEdit, IconTrash, IconUser
+  IconSearch, IconPlus, IconEdit, IconArchive, IconRefresh, IconUser
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { teachersAPI, getImageUrl } from '@/lib/api';
@@ -18,6 +19,7 @@ const categories = [
 ];
 
 export default function TeachersListPage() {
+  const { msg } = useLocale();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState('all');
@@ -34,16 +36,30 @@ export default function TeachersListPage() {
   } = useAdminPagedList<any>(key, (skip, limit) => teachersAPI.getAll({
     skip, limit, category: category === 'all' ? undefined : category,
     search: debouncedSearch || undefined,
+    includeInactive: true,
   }));
 
-  async function handleDelete(id: number) {
-    if (deleting !== null || !confirm('Удалить преподавателя/сотрудника?')) return;
+  async function handleArchive(id: number) {
+    if (deleting !== null || !confirm(msg("Архивировать сотрудника? Его публичный профиль исчезнет."))) return;
     setDeleting(id);
     try {
       await teachersAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении');
+      alert(cause instanceof Error ? cause.message : msg("Не удалось архивировать сотрудника"));
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleRestore(id: number) {
+    if (deleting !== null || !confirm(msg("Восстановить сотрудника и его публичный профиль?"))) return;
+    setDeleting(id);
+    try {
+      await teachersAPI.restore(id);
+      reload();
+    } catch (cause) {
+      alert(cause instanceof Error ? cause.message : msg("Не удалось восстановить сотрудника"));
     } finally {
       setDeleting(null);
     }
@@ -53,7 +69,7 @@ export default function TeachersListPage() {
 
   const getCategoryLabel = (cat: string) => {
     const found = categories.find(c => c.value === cat);
-    return found ? found.label : cat;
+    return found ? msg(found.label) : cat;
   };
 
   const getCategoryColor = (cat: string) => {
@@ -72,8 +88,8 @@ export default function TeachersListPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Органиграмма</h1>
-          <p className="text-xs text-gray-400">Управление преподавателями, руководством и сотрудниками института</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Органиграмма")}</h1>
+          <p className="text-xs text-gray-400">{msg("Управление преподавателями, руководством и сотрудниками института")}</p>
         </div>
 
         <Link
@@ -81,7 +97,7 @@ export default function TeachersListPage() {
           className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm"
         >
           <IconPlus size={16} />
-          Добавить
+          {msg("Добавить")}
         </Link>
       </div>
 
@@ -100,7 +116,7 @@ export default function TeachersListPage() {
                   category === cat.value ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                {cat.label}
+                {msg(cat.label)}
               </button>
             );
           })}
@@ -108,7 +124,7 @@ export default function TeachersListPage() {
 
         {/* Search */}
         <TextInput
-          placeholder="Поиск по имени..."
+          placeholder={msg("Поиск по имени...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
@@ -124,23 +140,23 @@ export default function TeachersListPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Фото</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">ФИО</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Должность</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Категория</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Фото")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("ФИО")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Должность")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Категория")}</th>
                 <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Email</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">{msg("Действия")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e4e8f0]/60">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    Загрузка...
+                    {msg("Загрузка...")}
                   </td>
                 </tr>
               ) : error ? (
-                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
+                <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">{msg("Ошибка загрузки:") + " "}{msg(error)} <button type="button" className="underline" onClick={reload}>{msg("Повторить")}</button></td></tr>
               ) : filteredTeachers.length > 0 ? (
                 filteredTeachers.map((teacher) => (
                   <tr key={teacher.id} className="hover:bg-gray-50/60 transition-colors">
@@ -180,26 +196,33 @@ export default function TeachersListPage() {
                       >
                         {getCategoryLabel(teacher.category)}
                       </Badge>
+                      {!teacher.is_active && (
+                        <Badge size="sm" color="red" variant="light" ml="xs">{msg("В архиве")}</Badge>
+                      )}
                     </td>
                     <td className="p-4 text-xs text-gray-600">
                       {teacher.email || '—'}
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Link
-                          href={`/admin/teachers/${teacher.id}/edit`}
-                          className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title="Редактировать"
-                        >
-                          <IconEdit size={16} />
-                        </Link>
+                        {teacher.is_active && (
+                          <Link
+                            href={`/admin/teachers/${teacher.id}/edit`}
+                            className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
+                            title={msg("Редактировать")}
+                          >
+                            <IconEdit size={16} />
+                          </Link>
+                        )}
                         <button
+                          type="button"
                           disabled={deleting !== null}
-                          onClick={() => void handleDelete(teacher.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Удалить"
+                          onClick={() => void (teacher.is_active ? handleArchive(teacher.id) : handleRestore(teacher.id))}
+                          className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                          title={teacher.is_active ? msg("В архив") : msg("Восстановить")}
+                          aria-label={teacher.is_active ? msg("В архив") : msg("Восстановить")}
                         >
-                          <IconTrash size={16} />
+                          {teacher.is_active ? <IconArchive size={16} /> : <IconRefresh size={16} />}
                         </button>
                       </div>
                     </td>
@@ -208,7 +231,7 @@ export default function TeachersListPage() {
               ) : (
                 <tr>
                   <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    {search ? 'Ничего не найдено.' : 'Нет данных.'}
+                    {search ? msg("Ничего не найдено.") : msg("Нет данных.")}
                   </td>
                 </tr>
               )}
@@ -218,14 +241,14 @@ export default function TeachersListPage() {
         {!loading && !error && (
           <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
             <span role="status" className="text-xs text-gray-500">
-              Загружено {teachers.length} записей{hasMore ? ' — есть ещё' : ''}.
+              {msg("Загружено") + " "}{teachers.length}{" " + msg("записей")}{hasMore ? msg("— есть ещё") : ''}.
             </span>
             {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
               onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] text-white px-4 py-2 text-xs disabled:opacity-50">
-              {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+              {loadingMore ? msg("Загрузка…") : msg("Загрузить ещё")}
             </button>}
-            {moreError && <p role="alert" className="text-xs text-red-700">{moreError}
-              <button type="button" className="underline ml-2" onClick={() => void loadMore()}>Повторить</button>
+            {moreError && <p role="alert" className="text-xs text-red-700">{msg(moreError)}
+              <button type="button" className="underline ml-2" onClick={() => void loadMore()}>{msg("Повторить")}</button>
             </p>}
           </div>
         )}

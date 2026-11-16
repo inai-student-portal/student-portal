@@ -1,5 +1,6 @@
 "use client";
 
+import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
 import { Container, Title, Text } from '@mantine/core';
 import Image from 'next/image';
 import { IconSchool } from '@tabler/icons-react';
@@ -10,6 +11,7 @@ export default function AboutPage() {
       <div className="bg-white py-16 md:py-24">
         <Container size="md">
 
+          <OriginalLanguageNotice />
           <div className="flex items-center gap-2 mb-8">
             <IconSchool size={20} className="text-[#1A235E]" stroke={1.5} />
             <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>

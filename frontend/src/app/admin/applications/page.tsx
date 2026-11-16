@@ -1,10 +1,12 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { moderationAPI, type ClubApplicationRecord } from "@/lib/api";
 
 export default function ClubApplicationsPage() {
+  const { msg, formatLocale } = useLocale();
   const [applications, setApplications] = useState<ClubApplicationRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<number | null>(null);
@@ -41,7 +43,7 @@ export default function ClubApplicationsPage() {
     setError("");
     try {
       await moderationAPI.decideClub(id, decision);
-      setNotice(decision === "approve" ? "Заявка одобрена" : "Заявка отклонена");
+      setNotice(decision === "approve" ? "Заявка одобрена" : msg("Заявка отклонена"));
       await reload();
     } catch (cause: any) {
       setError(cause.message || "Не удалось обработать заявку");
@@ -52,28 +54,28 @@ export default function ClubApplicationsPage() {
 
   return (
     <Stack gap="lg" p="xl">
-      <Title order={2}>Заявки в студенческие клубы</Title>
-      <Text c="dimmed">Здесь отображаются заявки со статусом pending, сохранённые в базе данных.</Text>
+      <Title order={2}>{msg("Заявки в студенческие клубы")}</Title>
+      <Text c="dimmed">{msg("Здесь отображаются заявки со статусом pending, сохранённые в базе данных.")}</Text>
       <Group justify="space-between">
-        <Badge color="yellow" variant="light">Ожидают решения: {loading || error ? '—' : applications.length}</Badge>
-        <Button variant="light" disabled={working !== null || loading} onClick={() => { void reload(); }}>Обновить</Button>
+        <Badge color="yellow" variant="light">{msg("Ожидают решения:") + " "}{loading || error ? '—' : applications.length}</Badge>
+        <Button variant="light" disabled={working !== null || loading} onClick={() => { void reload(); }}>{msg("Обновить")}</Button>
       </Group>
-      {error && <Text c="red" role="alert">{error}</Text>}
-      {notice && <Text c="teal" role="status">{notice}</Text>}
+      {error && <Text c="red" role="alert">{msg(error)}</Text>}
+      {notice && <Text c="teal" role="status">{msg(notice)}</Text>}
       <Card withBorder radius="md" padding="md">
-        {loading ? <Text>Загружаем заявки…</Text> : error ? (
-          <Text c="red">Актуальный список заявок недоступен. Повторите загрузку.</Text>
+        {loading ? <Text>{msg("Загружаем заявки…")}</Text> : error ? (
+          <Text c="red">{msg("Актуальный список заявок недоступен. Повторите загрузку.")}</Text>
         ) : applications.length === 0 ? (
-          <Text c="dimmed">Новых заявок пока нет.</Text>
+          <Text c="dimmed">{msg("Новых заявок пока нет.")}</Text>
         ) : (
           <Table striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Студент</Table.Th>
-                <Table.Th>Клуб</Table.Th>
-                <Table.Th>Контакт</Table.Th>
-                <Table.Th>Дата подачи</Table.Th>
-                <Table.Th>Решение</Table.Th>
+                <Table.Th>{msg("Студент")}</Table.Th>
+                <Table.Th>{msg("Клуб")}</Table.Th>
+                <Table.Th>{msg("Контакт")}</Table.Th>
+                <Table.Th>{msg("Дата подачи")}</Table.Th>
+                <Table.Th>{msg("Решение")}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -81,14 +83,14 @@ export default function ClubApplicationsPage() {
                 <Table.Tr key={item.id}>
                   <Table.Td>{item.student_name || `#${item.user_id}`}</Table.Td>
                   <Table.Td>{item.club_name}</Table.Td>
-                  <Table.Td>{item.contact || "Не указан"}</Table.Td>
-                  <Table.Td>{new Date(item.joined_at).toLocaleDateString("ru-RU")}</Table.Td>
+                  <Table.Td>{item.contact || msg("Не указан")}</Table.Td>
+                  <Table.Td>{new Date(item.joined_at).toLocaleDateString(formatLocale)}</Table.Td>
                   <Table.Td>
                     <Group gap="xs" wrap="nowrap">
                       <Button size="xs" color="teal" disabled={working !== null || loading || !!error} loading={working === item.id}
-                        onClick={() => { void decide(item.id, "approve"); }}>Одобрить</Button>
+                        onClick={() => { void decide(item.id, "approve"); }}>{msg("Одобрить")}</Button>
                       <Button size="xs" color="red" variant="outline" disabled={working !== null || loading || !!error}
-                        onClick={() => { void decide(item.id, "reject"); }}>Отклонить</Button>
+                        onClick={() => { void decide(item.id, "reject"); }}>{msg("Отклонить")}</Button>
                     </Group>
                   </Table.Td>
                 </Table.Tr>

@@ -1,5 +1,7 @@
 "use client";
 
+import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useRef } from 'react';
 import { Container, Title, Breadcrumbs, Anchor, Select, Text } from '@mantine/core';
 import Link from 'next/link';
@@ -13,6 +15,7 @@ const GraduationCapIcon = () => (
 );
 
 export default function CatalogPage() {
+    const { msg } = useLocale();
     const [selectedDirection, setSelectedDirection] = useState<string | null>(directions[0]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -40,17 +43,18 @@ export default function CatalogPage() {
         <div key="1" className="flex items-center">
             <GraduationCapIcon />
             <Anchor component={Link} href="/applicants/programs" c="dimmed" size="sm" className="no-underline hover:underline text-gray-500 font-medium uppercase" style={{ letterSpacing: '1px' }}>
-                Программы
+                {msg("Программы")}
             </Anchor>
         </div>,
         <Text key="2" size="sm" c="dimmed" className="font-medium uppercase" style={{ letterSpacing: '1px' }}>
-            Каталог дисциплин
+            {msg("Каталог дисциплин")}
         </Text>,
     ];
 
     return (
         <main className="min-h-screen bg-white py-16 md:py-24">
             <Container size="md">
+                <OriginalLanguageNotice />
 
                 <Breadcrumbs separator="/" mt="xs" mb="xl">
                     {breadcrumbs}
@@ -62,7 +66,7 @@ export default function CatalogPage() {
                     style={{ fontFamily: "'Times New Roman', Times, serif" }}
                     className="text-[32px] md:text-[42px] text-[#1A235E] uppercase leading-tight tracking-wide"
                 >
-                    КАТАЛОГ ДИСЦИПЛИН
+                    {msg("КАТАЛОГ ДИСЦИПЛИН")}
                 </Title>
 
                 <div
@@ -72,7 +76,7 @@ export default function CatalogPage() {
                     onMouseLeave={closeDropdown}
                 >
                     <Select
-                        data={directions}
+                        data={directions.map(value => ({ value, label: msg(value) }))}
                         value={selectedDirection}
                         onChange={(val) => {
                             setSelectedDirection(val);
@@ -117,9 +121,9 @@ export default function CatalogPage() {
 
                 <div className="flex flex-col gap-10">
                     {currentCatalog && Object.entries(currentCatalog).map(([year, courseIds], index) => (
-                        <div key={year} className="flex flex-col">
+                        <div key={msg(year)} className="flex flex-col">
                             <Title order={3} className="text-lg font-bold text-gray-500 mb-6 uppercase tracking-wider">
-                                {year}
+                                {msg(year)}
                             </Title>
 
                             <div className="flex flex-wrap gap-4 mb-10">
@@ -141,7 +145,7 @@ export default function CatalogPage() {
                     ))}
 
                     {(!currentCatalog || Object.keys(currentCatalog).length === 0) && (
-                        <Text className="text-gray-500 italic">Для данного направления каталог дисциплин пока формируется.</Text>
+                        <Text className="text-gray-500 italic">{msg("Для данного направления каталог дисциплин пока формируется.")}</Text>
                     )}
                 </div>
             </Container>

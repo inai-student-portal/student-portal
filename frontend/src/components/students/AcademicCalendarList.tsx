@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { AcademicCalendar } from '../../data/academicCalendarData';
 import { IconFileText, IconClock } from '@tabler/icons-react';
 
@@ -8,6 +9,7 @@ interface AcademicCalendarListProps {
 }
 
 export function AcademicCalendarList({ data }: AcademicCalendarListProps) {
+    const { msg } = useLocale();
     return (
         <div className="flex flex-col gap-4 max-w-[900px]">
             {data.map((item, index) => {
@@ -37,7 +39,7 @@ export function AcademicCalendarList({ data }: AcademicCalendarListProps) {
                             <IconClock size={24} stroke={1.5} />
                         </div>
                         <span className="text-[16px] md:text-[18px] font-medium text-gray-400 italic">
-              {item.title} (Файл скоро будет добавлен)
+              {item.title}{" " + msg("(Файл скоро будет добавлен)")}
             </span>
                     </div>
                 );

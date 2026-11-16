@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
@@ -19,6 +20,7 @@ const categories = ['События', 'Конференции', 'Меропри�
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
 
 export default function EditNewsPage() {
+  const { msg, formatLocale } = useLocale();
   const router = useRouter();
   // Next.js 16 route params are async in page props; useParams resolves them in client components.
   const params = useParams<{ id: string }>();
@@ -72,7 +74,7 @@ export default function EditNewsPage() {
       setSeoKeywords(data.seo_keywords || '');
     } catch (error) {
       console.error('Failed to load news:', error);
-      alert('Ошибка загрузки новости');
+      alert(msg("Ошибка загрузки новости"));
     } finally {
       setLoading(false);
     }
@@ -92,7 +94,7 @@ export default function EditNewsPage() {
       setCoverImage(result.url);
     } catch (error) {
       console.error('Failed to upload image:', error);
-      alert('Ошибка загрузки изображения');
+      alert(msg("Ошибка загрузки изображения"));
     } finally {
       setUploading(false);
     }
@@ -100,7 +102,7 @@ export default function EditNewsPage() {
 
   const handleSave = async () => {
     if (!title || !content) {
-      alert('Заполните обязательные поля: заголовок и текст новости');
+      alert(msg("Заполните обязательные поля: заголовок и текст новости"));
       return;
     }
 
@@ -124,26 +126,26 @@ export default function EditNewsPage() {
       };
 
       await newsAPI.update(newsId, updateData);
-      alert('Изменения сохранены!');
+      alert(msg("Изменения сохранены!"));
       router.push('/admin/news');
     } catch (error: any) {
       console.error('Failed to update news:', error);
-      alert(error.message || 'Ошибка при сохранении изменений');
+      alert(error.message || msg("Ошибка при сохранении изменений"));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm('Вы уверены, что хотите удалить эту новость?')) return;
+    if (!confirm(msg("Вы уверены, что хотите удалить эту новость?"))) return;
 
     try {
       await newsAPI.delete(newsId);
-      alert('Новость удалена');
+      alert(msg("Новость удалена"));
       router.push('/admin/news');
     } catch (error) {
       console.error('Failed to delete news:', error);
-      alert('Ошибка при удалении новости');
+      alert(msg("Ошибка при удалении новости"));
     }
   };
 
@@ -151,7 +153,7 @@ export default function EditNewsPage() {
     return (
       <div className="max-w-[1400px] mx-auto space-y-6">
         <div className="text-center py-20">
-          <p className="text-gray-400">Загрузка...</p>
+          <p className="text-gray-400">{msg("Загрузка...")}</p>
         </div>
       </div>
     );
@@ -161,9 +163,9 @@ export default function EditNewsPage() {
     return (
       <div className="max-w-[1400px] mx-auto space-y-6">
         <div className="text-center py-20">
-          <p className="text-gray-400">Новость не найдена</p>
+          <p className="text-gray-400">{msg("Новость не найдена")}</p>
           <Link href="/admin/news" className="text-[#00c5b5] hover:underline mt-4 inline-block">
-            Вернуться к списку
+            {msg("Вернуться к списку")}
           </Link>
         </div>
       </div>
@@ -178,10 +180,10 @@ export default function EditNewsPage() {
           <div className="space-y-1">
             <Link href="/admin/news" className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-[#00c5b5] transition-colors mb-1">
               <IconArrowLeft size={14} />
-              Назад к новостям
+              {msg("Назад к новостям")}
             </Link>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold text-[#1a2744]">Редактировать новость</h1>
+              <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Редактировать новость")}</h1>
               <Badge
                 size="sm"
                 variant="light"
@@ -189,11 +191,11 @@ export default function EditNewsPage() {
                 radius="sm"
                 className="font-bold"
               >
-                {status === 'published' ? 'Опубликовано' : status === 'archived' ? 'В архиве' : 'Черновик'}
+                {status === 'published' ? msg("Опубликовано") : status === 'archived' ? msg("В архиве") : msg("Черновик")}
               </Badge>
             </div>
             <p className="text-xs text-gray-400">
-              ID: <span className="font-mono text-gray-600">{newsId}</span> · Просмотры: <span className="font-semibold text-gray-600">{newsData.views?.toLocaleString('ru') || 0}</span> · Создано: <span className="text-gray-600">{new Date(newsData.created_at).toLocaleDateString('ru')}</span>
+              ID: <span className="font-mono text-gray-600">{newsId}</span>{" " + msg("· Просмотры:") + " "}<span className="font-semibold text-gray-600">{newsData.views?.toLocaleString(formatLocale) || 0}</span>{" " + msg("· Создано:") + " "}<span className="text-gray-600">{new Date(newsData.created_at).toLocaleDateString(formatLocale)}</span>
             </p>
           </div>
 
@@ -207,7 +209,7 @@ export default function EditNewsPage() {
               radius="xl"
               size="sm"
             >
-              Удалить
+              {msg("Удалить")}
             </Button>
             <Button
               onClick={handleSave}
@@ -216,7 +218,7 @@ export default function EditNewsPage() {
               className="bg-[#00c5b5] hover:bg-[#00b0a2]"
               radius="xl"
             >
-              Сохранить изменения
+              {msg("Сохранить изменения")}
             </Button>
           </div>
         </div>
@@ -230,7 +232,7 @@ export default function EditNewsPage() {
             {/* Блок ввода заголовка */}
             <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-3">
               <TextInput
-                  label="Заголовок новости"
+                  label={msg("Заголовок новости")}
                   value={title}
                   onChange={(e) => handleTitleChange(e.currentTarget.value)}
                   required
@@ -260,7 +262,7 @@ export default function EditNewsPage() {
                         activeTab === 'content' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                     }`}
                 >
-                  Контент
+                  {msg("Контент")}
                 </button>
                 <button
                     type="button"
@@ -277,7 +279,7 @@ export default function EditNewsPage() {
               {activeTab === 'content' && (
                   <div className="space-y-5">
                     <Textarea
-                        label="Краткое описание (Аннотация)"
+                        label={msg("Краткое описание (Аннотация)")}
                         value={excerpt}
                         onChange={(e) => setExcerpt(e.currentTarget.value)}
                         minRows={3}
@@ -286,7 +288,7 @@ export default function EditNewsPage() {
                     />
 
                     <Textarea
-                        label="Текст новости"
+                        label={msg("Текст новости")}
                         value={content}
                         onChange={(e) => setContent(e.currentTarget.value)}
                         minRows={12}
@@ -301,7 +303,7 @@ export default function EditNewsPage() {
               {activeTab === 'seo' && (
                   <div className="space-y-4">
                     <TextInput
-                      label="SEO заголовок"
+                      label={msg("SEO заголовок")}
                       value={seoTitle}
                       onChange={(e) => setSeoTitle(e.currentTarget.value)}
                       radius="md"
@@ -316,7 +318,7 @@ export default function EditNewsPage() {
                       classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1' }}
                     />
                     <TextInput
-                      label="Ключевые слова"
+                      label={msg("Ключевые слова")}
                       value={seoKeywords}
                       onChange={(e) => setSeoKeywords(e.currentTarget.value)}
                       radius="md"
@@ -335,15 +337,15 @@ export default function EditNewsPage() {
             <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
               <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                 <IconSettings size={16} className="text-[#00c5b5]" />
-                Публикация
+                {msg("Публикация")}
               </h3>
               <div className="space-y-3">
                 <Select
-                    label="Статус"
+                    label={msg("Статус")}
                     data={[
-                      { value: 'draft',     label: 'Черновик' },
-                      { value: 'published', label: 'Опубликовано' },
-                      { value: 'archived',  label: 'В архив' },
+                      { value: 'draft',     label: msg("Черновик") },
+                      { value: 'published', label: msg("Опубликовано") },
+                      { value: 'archived',  label: msg("В архив") },
                     ]}
                     value={status}
                     onChange={setStatus}
@@ -352,7 +354,7 @@ export default function EditNewsPage() {
                     classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                 />
                 <TextInput
-                    label="Дата публикации"
+                    label={msg("Дата публикации")}
                     type="datetime-local"
                     value={publishDate}
                     onChange={(e) => setPublishDate(e.currentTarget.value)}
@@ -368,13 +370,13 @@ export default function EditNewsPage() {
             <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
               <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                 <IconTag size={16} className="text-blue-500" />
-                Классификация
+                {msg("Классификация")}
               </h3>
               <div className="space-y-3">
                 <Select
-                    label="Категория"
-                    placeholder="Выберите категорию"
-                    data={categories}
+                    label={msg("Категория")}
+                    placeholder={msg("Выберите категорию")}
+                    data={categories.map(value => ({ value, label: msg(value) }))}
                     value={category}
                     onChange={setCategory}
                     radius="md"
@@ -382,9 +384,9 @@ export default function EditNewsPage() {
                     classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                 />
                 <MultiSelect
-                    label="Теги"
-                    placeholder="Выберите теги"
-                    data={tags}
+                    label={msg("Теги")}
+                    placeholder={msg("Выберите теги")}
+                    data={tags.map(value => ({ value, label: msg(value) }))}
                     value={selTags}
                     onChange={setSelTags}
                     radius="md"
@@ -400,11 +402,11 @@ export default function EditNewsPage() {
             <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
               <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                 <IconPhoto size={16} className="text-amber-500" />
-                Обложка новости
+                {msg("Обложка новости")}
               </h3>
               <div className="space-y-3">
                 <FileInput
-                  placeholder={uploading ? "Загрузка..." : "Загрузить изображение"}
+                  placeholder={uploading ? msg("Загрузка...") : msg("Загрузить изображение")}
                   accept="image/*"
                   onChange={handleImageUpload}
                   disabled={uploading}
@@ -416,7 +418,7 @@ export default function EditNewsPage() {
                   <div className="mt-2">
                     <img
                       src={`http://localhost:8000${coverImage}`}
-                      alt="Preview"
+                      alt={msg("Предпросмотр")}
                       className="w-full rounded-lg"
                     />
                   </div>
@@ -428,14 +430,14 @@ export default function EditNewsPage() {
             <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-3">
               <h3 className="text-xs font-bold text-[#1a2744] uppercase tracking-wider border-b border-gray-100 pb-3 flex items-center gap-2">
                 <IconFileText size={16} className="text-purple-500" />
-                Дополнительно
+                {msg("Дополнительно")}
               </h3>
 
               <div className="space-y-3.5 pt-1">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <span className="block text-xs font-semibold text-[#1a2744]">Закрепить наверху</span>
-                    <span className="block text-[11px] text-gray-400">Показывать первой в списке</span>
+                    <span className="block text-xs font-semibold text-[#1a2744]">{msg("Закрепить наверху")}</span>
+                    <span className="block text-[11px] text-gray-400">{msg("Показывать первой в списке")}</span>
                   </div>
                   <Switch
                     checked={isPinned}

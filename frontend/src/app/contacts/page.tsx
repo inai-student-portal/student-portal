@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState } from 'react';
 import { Container, Title, Text, Group, Stack, ActionIcon } from '@mantine/core';
 import { IconSchool, IconBrandInstagram, IconBrandYoutube } from '@tabler/icons-react';
@@ -19,6 +20,7 @@ function safeSocialUrl(value: string | undefined, fallback: string): string | nu
 }
 
 export default function ContactsPage() {
+    const { msg } = useLocale();
     const [social, setSocial] = useState<Record<string, string>>({});
     useEffect(() => {
         let active = true;
@@ -39,7 +41,7 @@ export default function ContactsPage() {
                 <Group gap={8} mb={24}>
                     <IconSchool size={20} className="text-[#1A235E]" stroke={1.5} />
                     <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-                        Главная / Контакты
+                        {msg("Главная / Контакты")}
                     </Text>
                 </Group>
 
@@ -55,7 +57,7 @@ export default function ContactsPage() {
                                 marginBottom: '30px' // Точный отступ под заголовком
                             }}
                         >
-                            Контакты
+                            {msg("Контакты")}
                         </Title>
 
                         <Text
@@ -65,9 +67,7 @@ export default function ContactsPage() {
                                 marginBottom: '60px'
                             }}
                         >
-                            Если у вас есть вопросы о поступлении, обучении или сотрудничестве,
-                            вы можете связаться с нами любым удобным способом.
-                            Сотрудники института готовы предоставить необходимую информацию.
+                            {msg("Если у вас есть вопросы о поступлении, обучении или сотрудничестве, вы можете связаться с нами любым удобным способом. Сотрудники института готовы предоставить необходимую информацию.")}
                         </Text>
 
                         <ContactInfo />
@@ -75,7 +75,7 @@ export default function ContactsPage() {
                         {/* Соцсети */}
                         <Stack gap="md" mt={100}>
                             <Text className="text-[#1A235E] font-bold text-lg">
-                                Мы в социальных сетях:
+                                {msg("Мы в социальных сетях:")}
                             </Text>
                             <Group gap="lg">
                                 

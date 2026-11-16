@@ -1,5 +1,7 @@
 "use client";
 
+import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { Container, Title, Text, Group, Box, Grid, UnstyledButton, List } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -8,23 +10,25 @@ import Image from 'next/image';
 import { alumniData, alumniDocsData, type AlumniItem } from '../../../data/alumniData';
 
 export default function DocumentsPage() {
+  const { msg } = useLocale();
   // В этом файле по умолчанию активны документы
   const [activeMenu, setActiveMenu] = useState('Нормативные документы');
 
   // ТА САМАЯ ЛОГИКА ДЛЯ ХЛЕБНЫХ КРОШЕК
   const breadcrumbText = activeMenu === 'Ассоциация выпускников' 
-    ? 'Ассоциация выпускников' 
-    : 'Нормативные документы Ассоциации';
+    ? msg("Ассоциация выпускников")
+    : msg("Нормативные документы Ассоциации");
 
   return (
     <div style={{ backgroundColor: '#FAFAFA', padding: '80px 0', minHeight: '100vh' }}>
       <Container size="lg">
         
+        <OriginalLanguageNotice />
         {/* Хлебные крошки */}
         <Group gap={8} mb={60}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Выпускникам / {breadcrumbText}
+            {msg("Выпускникам /") + " "}{breadcrumbText}
           </Text>
         </Group>
 
@@ -46,7 +50,7 @@ export default function DocumentsPage() {
                   backgroundColor: 'transparent' // <-- Изменено
                 }}
               >
-                Ассоциация выпускников
+                {msg("Ассоциация выпускников")}
               </UnstyledButton>
 
               <UnstyledButton 
@@ -61,7 +65,7 @@ export default function DocumentsPage() {
                   backgroundColor: 'transparent' // <-- Изменено
                 }}
               >
-                Нормативные документы Ассоциации
+                {msg("Нормативные документы Ассоциации")}
               </UnstyledButton>
               
             </Box>
@@ -74,7 +78,7 @@ export default function DocumentsPage() {
             {activeMenu === 'Ассоциация выпускников' && (
               <Box>
                 <Title order={1} c="#212529" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '36px' }}>
-                  Ассоциация выпускников
+                  {msg("Ассоциация выпускников")}
                 </Title>
 
                 <Box style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
@@ -104,7 +108,7 @@ export default function DocumentsPage() {
                           </Box>
 
                           <Box style={{ position: 'relative', width: '120px', height: '30px' }}>
-                            <Image src={alumni.companyLogo} alt="Company Logo" fill style={{ objectFit: 'contain', objectPosition: 'left' }} unoptimized />
+                            <Image src={alumni.companyLogo} alt={msg("Логотип компании")} fill style={{ objectFit: 'contain', objectPosition: 'left' }} unoptimized />
                           </Box>
                         </Box>
                       </Box>
@@ -123,7 +127,7 @@ export default function DocumentsPage() {
               <Box>
                 {/* Главный заголовок */}
                 <Title order={1} c="#212529" mb={24} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '36px' }}>
-                  Нормативные документы Ассоциации
+                  {msg("Нормативные документы Ассоциации")}
                 </Title>
                 
                 {/* Вводный текст */}

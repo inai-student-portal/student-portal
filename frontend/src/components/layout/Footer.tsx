@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Container, Group, Text, Title, ActionIcon } from '@mantine/core';
 import { IconBrandInstagram, IconBrandYoutube } from '@tabler/icons-react';
 import { settingsAPI } from '@/lib/api';
+import { useLocale } from '@/components/layout/LocaleProvider';
 
 type PublicConfig = Record<string, string>;
 
@@ -19,6 +20,7 @@ function externalHttps(value: string | undefined, fallback: string): string | nu
 }
 
 export function Footer() {
+  const { msg, t } = useLocale();
   const [settings, setSettings] = useState<PublicConfig>({});
   useEffect(() => {
     let active = true;
@@ -46,23 +48,23 @@ export function Footer() {
   );
 
   return (
-    <footer className="bg-[#111827] text-gray-300 py-12 mt-auto" id="contacts">
+    <footer className="bg-[#111827] text-gray-300 py-10 sm:py-12 mt-auto" id="contacts">
       <Container size="lg">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-10 mb-8">
           <div>
             <Title order={3} className="text-white mb-4 tracking-wider">
               {settings.site_name || 'INAI.KG'}
             </Title>
             <Text size="sm" className="mb-2 text-gray-400">
-              {settings.site_description || 'Кыргызско-Германский институт прикладной информатики'}
+              {settings.site_description || t('institute')}
             </Text>
             <Text size="sm" className="text-gray-400">
-              {settings.contact_address || 'Анкара 1/5, Бишкек'}
+              {settings.contact_address || msg("Анкара 1/5, Бишкек")}
             </Text>
           </div>
           <div className="md:ml-[70px]">
             <Title order={5} className="text-white mb-4 uppercase tracking-wider text-sm">
-              Контакты
+              {t('contacts')}
             </Title>
             <Text size="sm" className="mb-2 text-gray-400">
               <a href={'tel:' + phone.replace(/[^\d+]/g, '')} className="hover:text-white transition-colors">
@@ -75,7 +77,7 @@ export function Footer() {
           </div>
           <div>
             <Title order={5} className="text-white mb-4 uppercase tracking-wider text-sm">
-              Мы в соц. сетях
+              {t('footerSocial')}
             </Title>
             <Group gap="sm">
               {instagram && (

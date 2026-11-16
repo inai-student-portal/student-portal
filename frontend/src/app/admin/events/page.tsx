@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
 import {
@@ -10,9 +11,10 @@ import Link from 'next/link';
 import { eventsAPI } from '@/lib/api';
 import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
-const categories = ['Все категории', 'Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Олимпиады', 'Спорт'];
+const categories = ['Все категории', 'Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Дни открытых дверей', 'Олимпиады', 'Спорт'];
 
 export default function EventsListPage() {
+    const { msg } = useLocale();
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [category, setCategory] = useState<string | null>('Все категории');
@@ -35,13 +37,13 @@ export default function EventsListPage() {
     }));
 
     async function handleDelete(id: number) {
-      if (deleting !== null || !confirm('Удалить мероприятие?')) return;
+      if (deleting !== null || !confirm(msg("Удалить мероприятие?"))) return;
       setDeleting(id);
       try {
         await eventsAPI.delete(id);
         reload();
       } catch (cause) {
-        alert(cause instanceof Error ? cause.message : 'Ошибка при удалении мероприятия');
+        alert(cause instanceof Error ? cause.message : msg("Ошибка при удалении мероприятия"));
       } finally {
         setDeleting(null);
       }
@@ -55,8 +57,8 @@ export default function EventsListPage() {
             {/* ── Шапка страницы ── */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
                 <div className="space-y-0.5">
-                    <h1 className="text-2xl font-bold text-[#1a2744]">Мероприятия</h1>
-                    <p className="text-xs text-gray-400">Управление расписанием событий, хакатонов и лекций института</p>
+                    <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Мероприятия")}</h1>
+                    <p className="text-xs text-gray-400">{msg("Управление расписанием событий, хакатонов и лекций института")}</p>
                 </div>
 
                 <Link
@@ -64,7 +66,7 @@ export default function EventsListPage() {
                     className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm fast-click"
                 >
                     <IconPlus size={16} />
-                    Добавить мероприятие
+                    {msg("Добавить мероприятие")}
                 </Link>
             </div>
 
@@ -80,7 +82,7 @@ export default function EventsListPage() {
                             activeStatus === 'all' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        Все
+                        {msg("Все")}
                     </button>
                     <button
                         type="button"
@@ -89,7 +91,7 @@ export default function EventsListPage() {
                             activeStatus === 'published' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        Активные
+                        {msg("Активные")}
                     </button>
                     <button
                         type="button"
@@ -98,7 +100,7 @@ export default function EventsListPage() {
                             activeStatus === 'draft' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        Черновики
+                        {msg("Черновики")}
                     </button>
                     <button
                         type="button"
@@ -107,7 +109,7 @@ export default function EventsListPage() {
                             activeStatus === 'archived' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        Завершенные
+                        {msg("Завершенные")}
                     </button>
                 </div>
 
@@ -115,7 +117,7 @@ export default function EventsListPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="md:col-span-2">
                         <TextInput
-                            placeholder="Поиск по названию мероприятия..."
+                            placeholder={msg("Поиск по названию мероприятия...")}
                             leftSection={<IconSearch size={16} className="text-gray-400" />}
                             value={search}
                             onChange={(e) => setSearch(e.currentTarget.value)}
@@ -126,7 +128,7 @@ export default function EventsListPage() {
                     </div>
                     <div>
                         <Select
-                            data={categories}
+                            data={categories.map(value => ({ value, label: msg(value) }))}
                             value={category}
                             onChange={setCategory}
                             leftSection={<IconFilter size={15} className="text-gray-400" />}
@@ -143,24 +145,24 @@ export default function EventsListPage() {
                     <table className="w-full text-left border-collapse">
                         <thead>
                         <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
-                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider w-[40%]">Название мероприятия</th>
-                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Категория</th>
-                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Дата и время</th>
-                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Локация</th>
-                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
-                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider w-[40%]">{msg("Название мероприятия")}</th>
+                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Категория")}</th>
+                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Дата и время")}</th>
+                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Локация")}</th>
+                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Статус")}</th>
+                            <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">{msg("Действия")}</th>
                         </tr>
                         </thead>
                         <tbody className="divide-y divide-[#e4e8f0]/60">
                         {loading ? (
                             <tr>
                                 <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                                    Загрузка...
+                                    {msg("Загрузка...")}
                                 </td>
                             </tr>
                         ) : error ? (
                             <tr><td colSpan={6} role="alert" className="p-8 text-center text-red-700">
-                              Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button>
+                              {msg("Ошибка загрузки:") + " "}{msg(error)} <button type="button" className="underline" onClick={reload}>{msg("Повторить")}</button>
                             </td></tr>
                         ) : filteredEvents.length > 0 ? (
                             filteredEvents.map((event) => (
@@ -175,7 +177,7 @@ export default function EventsListPage() {
                                     {/* Категория */}
                                     <td className="p-4 text-xs text-gray-500 font-medium">
                       <span className="bg-[#f0f3f9] text-[#4a5568] px-2.5 py-1 rounded-md">
-                        {event.category || 'Без категории'}
+                        {msg(event.category || "Без категории")}
                       </span>
                                     </td>
 
@@ -184,11 +186,11 @@ export default function EventsListPage() {
                                         <div className="flex flex-col gap-0.5 text-xs text-gray-600">
                         <span className="flex items-center gap-1 font-medium text-gray-700">
                           <IconCalendar size={13} className="text-gray-400" />
-                            {event.event_date || 'Не указана'}
+                            {event.event_date || msg("Не указана")}
                         </span>
                                             <span className="flex items-center gap-1 text-[11px] text-gray-400">
                           <IconClock size={13} />
-                                                {event.event_time || 'Не указано'}
+                                                {event.event_time || msg("Не указано")}
                         </span>
                                         </div>
                                     </td>
@@ -197,20 +199,20 @@ export default function EventsListPage() {
                                     <td className="p-4">
                                         <div className="flex items-center gap-1 text-xs text-gray-600 max-w-[180px] truncate">
                                             <IconMapPin size={14} className="text-gray-400 flex-shrink-0" />
-                                            <span className="truncate">{event.location || 'Не указана'}</span>
+                                            <span className="truncate">{event.location || msg("Не указана")}</span>
                                         </div>
                                     </td>
 
                                     {/* Статус */}
                                     <td className="p-4">
                                         {event.status === 'published' && (
-                                            <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">Активно</Badge>
+                                            <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">{msg("Активно")}</Badge>
                                         )}
                                         {event.status === 'draft' && (
-                                            <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">Черновик</Badge>
+                                            <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">{msg("Черновик")}</Badge>
                                         )}
                                         {event.status === 'archived' && (
-                                            <Badge size="sm" variant="light" color="red" radius="sm" className="font-bold">Завершено</Badge>
+                                            <Badge size="sm" variant="light" color="red" radius="sm" className="font-bold">{msg("Завершено")}</Badge>
                                         )}
                                     </td>
 
@@ -220,7 +222,7 @@ export default function EventsListPage() {
                                             <Link
                                                 href={`/admin/events/${event.id}/edit`}
                                                 className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                                                title="Редактировать"
+                                                title={msg("Редактировать")}
                                             >
                                                 <IconEdit size={16} />
                                             </Link>
@@ -228,7 +230,7 @@ export default function EventsListPage() {
                                                 disabled={deleting !== null}
                                                 onClick={() => void handleDelete(event.id)}
                                                 className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                                title="Удалить"
+                                                title={msg("Удалить")}
                                             >
                                                 <IconTrash size={16} />
                                             </button>
@@ -239,7 +241,7 @@ export default function EventsListPage() {
                         ) : (
                             <tr>
                                 <td colSpan={6} className="text-center p-10 text-xs text-gray-400 font-medium">
-                                    Мероприятия, удовлетворяющие фильтрам, не найдены.
+                                    {msg("Мероприятия, удовлетворяющие фильтрам, не найдены.")}
                                 </td>
                             </tr>
                         )}
@@ -250,14 +252,14 @@ export default function EventsListPage() {
                 {!loading && !error && (
                   <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
                     <span role="status" className="text-xs text-gray-500">
-                      Загружено {events.length} записей{hasMore ? ' — есть ещё' : ''}.
+                      {msg("Загружено") + " "}{events.length}{" " + msg("записей")}{hasMore ? msg("— есть ещё") : ''}.
                     </span>
                     {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
                       onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] text-white px-4 py-2 text-xs disabled:opacity-50">
-                      {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+                      {loadingMore ? msg("Загрузка…") : msg("Загрузить ещё")}
                     </button>}
                     {moreError && <p role="alert" className="text-xs text-red-700">
-                      {moreError} <button type="button" className="underline" onClick={() => void loadMore()}>Повторить</button>
+                      {msg(moreError)} <button type="button" className="underline" onClick={() => void loadMore()}>{msg("Повторить")}</button>
                     </p>}
                   </div>
                 )}

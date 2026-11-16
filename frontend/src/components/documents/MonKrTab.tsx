@@ -1,69 +1,35 @@
 import { Title, Box, Text } from '@mantine/core';
+import { inaiNormativeLinks } from '@/data/inaiSources';
 
-export function MonKrTab({ data, title }: { data: any[], title: string }) {
+type DocumentEntry = string | { title: string; items: DocumentEntry[] };
+
+function DocumentList({ entries, depth = 0 }: { entries: DocumentEntry[]; depth?: number }) {
+  return (
+    <ol style={{ paddingLeft: depth ? 24 : 20, marginTop: depth ? 8 : 0, color: '#333', fontSize: 15, lineHeight: 1.6 }}>
+      {entries.map(entry => {
+        const label = typeof entry === 'string' ? entry : entry.title;
+        const children = typeof entry === 'string' ? [] : entry.items;
+        const href = !children.length ? inaiNormativeLinks[label] : undefined;
+        return (
+          <li key={label} style={{ marginBottom: depth ? 8 : 16 }}>
+            {href ? (
+              <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#1A235E] underline underline-offset-2">{label}</a>
+            ) : (
+              <Text span fw={children.length ? 600 : 400}>{label}</Text>
+            )}
+            {children.length > 0 && <DocumentList entries={children} depth={depth + 1} />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function MonKrTab({ data, title }: { data: DocumentEntry[]; title: string }) {
   return (
     <Box>
-      <Title order={2} size="20px" c="#1A235E" mb={24} tt="uppercase">
-        {title}
-      </Title>
-      
-      {/* Уровень 1 */}
-      <ol style={{ paddingLeft: '20px', margin: 0, color: '#333', fontSize: '15px', lineHeight: '1.6' }}>
-        {data.map((section, index) => {
-          const isLink = !section.items || section.items.length === 0;
-
-          return (
-            <li key={index} style={{ marginBottom: '16px' }}>
-              <Text 
-                span 
-                fw={isLink ? 400 : 600} 
-                style={{ 
-                  textDecoration: isLink ? 'underline' : 'none',
-                  cursor: isLink ? 'pointer' : 'default'
-                }}
-                className={isLink ? "hover:text-[#1A235E] transition-colors" : ""}
-              >
-                {section.title}
-              </Text>
-              
-              {/* Уровень 2 */}
-              {section.items && section.items.length > 0 && (
-                <ol style={{ paddingLeft: '24px', marginTop: '8px', color: '#555' }}>
-                  {section.items.map((item: any, subIndex: number) => {
-                    
-                    // Если это конечный документ (строка)
-                    if (typeof item === 'string') {
-                      return (
-                        <li key={subIndex} style={{ marginBottom: '8px' }}>
-                          <Text span style={{ textDecoration: 'underline' }} className="hover:text-[#1A235E] cursor-pointer transition-colors">
-                            {item}
-                          </Text>
-                        </li>
-                      );
-                    }
-
-                    // Если это подкатегория (Уровень 3: АУП, ППС)
-                    return (
-                      <li key={subIndex} style={{ marginBottom: '12px' }}>
-                        <Text span fw={500}>{item.title}</Text>
-                        <ol style={{ paddingLeft: '24px', marginTop: '8px', color: '#666' }}>
-                          {item.items.map((subItem: string, deepIndex: number) => (
-                            <li key={deepIndex} style={{ marginBottom: '8px' }}>
-                              <Text span style={{ textDecoration: 'underline' }} className="hover:text-[#1A235E] cursor-pointer transition-colors">
-                                {subItem}
-                              </Text>
-                            </li>
-                          ))}
-                        </ol>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <Title order={2} size="20px" c="#1A235E" mb={24} tt="uppercase">{title}</Title>
+      <DocumentList entries={data} />
     </Box>
   );
 }

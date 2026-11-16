@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Badge } from '@mantine/core';
 import {
@@ -10,6 +11,7 @@ import { pagesAPI } from '@/lib/api';
 import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 export default function PagesListPage() {
+  const { msg } = useLocale();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -25,13 +27,13 @@ export default function PagesListPage() {
     pagesAPI.getAll({ skip, limit, search: debouncedSearch || undefined }));
 
   async function handleDelete(id: number) {
-    if (deleting !== null || !confirm('Удалить страницу?')) return;
+    if (deleting !== null || !confirm(msg("Удалить страницу?"))) return;
     setDeleting(id);
     try {
       await pagesAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : 'Ошибка при удалении страницы');
+      alert(cause instanceof Error ? cause.message : msg("Ошибка при удалении страницы"));
     } finally {
       setDeleting(null);
     }
@@ -43,8 +45,8 @@ export default function PagesListPage() {
     <div className="max-w-[1400px] mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold text-[#1a2744]">Страницы</h1>
-          <p className="text-xs text-gray-400">Управление статическими страницами сайта</p>
+          <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Страницы")}</h1>
+          <p className="text-xs text-gray-400">{msg("Управление статическими страницами сайта")}</p>
         </div>
 
         <Link
@@ -52,13 +54,13 @@ export default function PagesListPage() {
           className="inline-flex items-center justify-center gap-2 bg-[#00c5b5] hover:bg-[#00b0a2] text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-colors shadow-sm"
         >
           <IconPlus size={16} />
-          Добавить страницу
+          {msg("Добавить страницу")}
         </Link>
       </div>
 
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
         <TextInput
-          placeholder="Поиск по названию страницы..."
+          placeholder={msg("Поиск по названию страницы...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
@@ -73,22 +75,22 @@ export default function PagesListPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#f8faff] border-b border-[#e4e8f0]">
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Название</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Название")}</th>
                 <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Slug</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Шаблон</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Статус</th>
-                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">Действия</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Шаблон")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{msg("Статус")}</th>
+                <th className="p-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-right">{msg("Действия")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e4e8f0]/60">
               {loading ? (
                 <tr>
                   <td colSpan={5} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    Загрузка...
+                    {msg("Загрузка...")}
                   </td>
                 </tr>
               ) : error ? (
-                <tr><td colSpan={5} role="alert" className="p-8 text-center text-red-700">Ошибка загрузки: {error} <button type="button" className="underline" onClick={reload}>Повторить</button></td></tr>
+                <tr><td colSpan={5} role="alert" className="p-8 text-center text-red-700">{msg("Ошибка загрузки:") + " "}{msg(error)} <button type="button" className="underline" onClick={reload}>{msg("Повторить")}</button></td></tr>
               ) : filteredPages.length > 0 ? (
                 filteredPages.map((page) => (
                   <tr key={page.id} className="hover:bg-gray-50/60 transition-colors">
@@ -106,11 +108,11 @@ export default function PagesListPage() {
                     <td className="p-4">
                       {page.is_published ? (
                         <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">
-                          Опубликовано
+                          {msg("Опубликовано")}
                         </Badge>
                       ) : (
                         <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">
-                          Черновик
+                          {msg("Черновик")}
                         </Badge>
                       )}
                     </td>
@@ -122,7 +124,7 @@ export default function PagesListPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"
-                            title="Просмотреть"
+                            title={msg("Просмотреть")}
                           >
                             <IconEye size={16} />
                           </a>
@@ -130,7 +132,7 @@ export default function PagesListPage() {
                         <Link
                           href={`/admin/pages/${page.id}/edit`}
                           className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title="Редактировать"
+                          title={msg("Редактировать")}
                         >
                           <IconEdit size={16} />
                         </Link>
@@ -138,7 +140,7 @@ export default function PagesListPage() {
                           disabled={deleting !== null}
                           onClick={() => void handleDelete(page.id)}
                           className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          title="Удалить"
+                          title={msg("Удалить")}
                         >
                           <IconTrash size={16} />
                         </button>
@@ -149,7 +151,7 @@ export default function PagesListPage() {
               ) : (
                 <tr>
                   <td colSpan={5} className="text-center p-10 text-xs text-gray-400 font-medium">
-                    Страницы не найдены.
+                    {msg("Страницы не найдены.")}
                   </td>
                 </tr>
               )}
@@ -159,14 +161,14 @@ export default function PagesListPage() {
         {!loading && !error && (
           <div className="p-4 bg-gray-50/50 border-t border-[#e4e8f0] flex flex-wrap items-center justify-between gap-3">
             <span role="status" className="text-xs text-gray-500">
-              Загружено {pages.length} страниц{hasMore ? ' — есть ещё' : ''}.
+              {msg("Загружено") + " "}{pages.length}{" " + msg("страниц")}{hasMore ? msg("— есть ещё") : ''}.
             </span>
             {hasMore && <button type="button" disabled={loadingMore || deleting !== null}
               onClick={() => void loadMore()} className="rounded-lg bg-[#141A51] px-4 py-2 text-xs text-white disabled:opacity-50">
-              {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
+              {loadingMore ? msg("Загрузка…") : msg("Загрузить ещё")}
             </button>}
             {moreError && <p role="alert" className="text-xs text-red-700">
-              {moreError} <button type="button" className="underline" onClick={() => void loadMore()}>Повторить</button>
+              {msg(moreError)} <button type="button" className="underline" onClick={() => void loadMore()}>{msg("Повторить")}</button>
             </p>}
           </div>
         )}

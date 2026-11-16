@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
@@ -11,6 +12,7 @@ export function useAdminPagedList<T>(
   fetchPage: (skip: number, limit: number) => Promise<T[]>,
   pageSize = 50,
 ) {
+  const { msg } = useLocale();
   const fetchRef = useRef(fetchPage);
   fetchRef.current = fetchPage;
   const generation = useRef(0);
@@ -35,13 +37,13 @@ export function useAdminPagedList<T>(
     fetchRef.current(0, pageSize)
       .then(page => {
         if (current !== generation.current) return;
-        if (!Array.isArray(page)) throw new Error("Некорректный ответ сервера.");
+        if (!Array.isArray(page)) throw new Error(msg("Некорректный ответ сервера."));
         setRecords(page);
         setHasMore(page.length === pageSize);
       })
       .catch(cause => {
         if (current !== generation.current) return;
-        setError(cause instanceof Error ? cause.message : "Не удалось загрузить записи.");
+        setError(cause instanceof Error ? cause.message : msg("Не удалось загрузить записи."));
       })
       .finally(() => {
         if (current === generation.current) setLoading(false);
@@ -57,12 +59,12 @@ export function useAdminPagedList<T>(
     try {
       const page = await fetchRef.current(records.length, pageSize);
       if (current !== generation.current) return;
-      if (!Array.isArray(page)) throw new Error("Некорректный ответ сервера.");
+      if (!Array.isArray(page)) throw new Error(msg("Некорректный ответ сервера."));
       setRecords(previous => [...previous, ...page]);
       setHasMore(page.length === pageSize);
     } catch (cause) {
       if (current === generation.current) {
-        setMoreError(cause instanceof Error ? cause.message : "Не удалось загрузить следующую страницу.");
+        setMoreError(cause instanceof Error ? cause.message : msg("Не удалось загрузить следующую страницу."));
       }
     } finally {
       if (current === generation.current) setLoadingMore(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Button, SimpleGrid } from '@mantine/core';
 import { IconFileText, IconDownload, IconFile } from '@tabler/icons-react';
@@ -16,6 +17,7 @@ const categories = [
 ];
 
 export default function DocumentsPage() {
+  const { msg } = useLocale();
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [documents, setDocuments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,12 +67,12 @@ export default function DocumentsPage() {
         <Group gap={8} mb={24}>
           <IconFileText size={20} color="#1A235E" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Документы
+            {msg("Документы")}
           </Text>
         </Group>
 
         <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase' }}>
-          Документы
+          {msg("Документы")}
         </Title>
 
         {/* Category Tabs */}
@@ -89,16 +91,16 @@ export default function DocumentsPage() {
                 borderColor: '#1A235E'
               }}
             >
-              {cat.label}
+              {msg(cat.label)}
             </Button>
           ))}
         </Group>
 
         {/* Documents Grid */}
         {loading ? (
-          <Text ta="center" c="dimmed" py={40}>Загрузка документов...</Text>
+          <Text ta="center" c="dimmed" py={40}>{msg("Загрузка документов...")}</Text>
         ) : documents.length === 0 ? (
-          <Text ta="center" c="dimmed" py={40}>Документы не найдены</Text>
+          <Text ta="center" c="dimmed" py={40}>{msg("Документы не найдены")}</Text>
         ) : (
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing={30} mb={80}>
             {documents.map((doc) => (
@@ -149,7 +151,7 @@ export default function DocumentsPage() {
                   </Group>
                   {doc.version && (
                     <Text size="11px" c="dimmed" mt={4}>
-                      Версия: {doc.version}
+                      {msg("Версия:") + " "}{doc.version}
                     </Text>
                   )}
                 </Box>
@@ -169,7 +171,7 @@ export default function DocumentsPage() {
                   size="sm"
                   leftSection={<IconDownload size={16} />}
                 >
-                  Скачать
+                  {doc.file_path?.startsWith('https://inai.kg/') ? msg('Открыть PDF на сайте INAI') : msg("Скачать")}
                 </Button>
               </Box>
             ))}

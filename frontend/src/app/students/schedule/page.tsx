@@ -1,11 +1,13 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, SimpleGrid, Button } from '@mantine/core';
 import { IconSchool, IconDownload, IconFile, IconCalendar } from '@tabler/icons-react';
 import { documentsAPI, getImageUrl } from '@/lib/api';
 
 export default function AcademicCalendarPage() {
+    const { msg } = useLocale();
     const [documents, setDocuments] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -41,13 +43,13 @@ export default function AcademicCalendarPage() {
     };
 
     return (
-        <main className="bg-white py-16 md:py-24 min-h-screen">
+        <section className="bg-white py-16 md:py-24 min-h-screen">
             <Container size="lg" className="max-w-[1200px]">
 
                 <Group gap={8} mb={20}>
                     <IconSchool size={20} className="text-[#1A235E]" stroke={1.5} />
                     <Text className="text-gray-400 font-medium text-sm tracking-wide uppercase">
-                        Студентам / График учебного процесса
+                        {msg("Студентам / График учебного процесса")}
                     </Text>
                 </Group>
 
@@ -59,16 +61,16 @@ export default function AcademicCalendarPage() {
                         color: "#1A235E"
                     }}
                 >
-                    График учебного процесса
+                    {msg("График учебного процесса")}
                 </Title>
 
                 {loading ? (
-                    <Text ta="center" c="dimmed" py={40}>Загрузка расписаний...</Text>
+                    <Text ta="center" c="dimmed" py={40}>{msg("Загрузка расписаний...")}</Text>
                 ) : documents.length === 0 ? (
                     <Box style={{ textAlign: 'center', padding: '60px 20px' }}>
                         <IconCalendar size={64} color="#cbd5e1" stroke={1.5} style={{ margin: '0 auto 20px' }} />
-                        <Text c="dimmed" size="lg">Расписания пока не загружены</Text>
-                        <Text c="dimmed" size="sm" mt={8}>Проверьте позже или обратитесь в деканат</Text>
+                        <Text c="dimmed" size="lg">{msg("Расписания пока не загружены")}</Text>
+                        <Text c="dimmed" size="sm" mt={8}>{msg("Проверьте позже или обратитесь в деканат")}</Text>
                     </Box>
                 ) : (
                     <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing={30} className="mt-12 animate-fadeIn">
@@ -117,7 +119,7 @@ export default function AcademicCalendarPage() {
                                     </Group>
                                     {doc.version && (
                                         <Text size="11px" c="dimmed" mt={4}>
-                                            Версия: {doc.version}
+                                            {msg("Версия:") + " "}{doc.version}
                                         </Text>
                                     )}
                                 </Box>
@@ -131,13 +133,13 @@ export default function AcademicCalendarPage() {
                                     fullWidth mt={16} variant="light" color="#1A235E"
                                     leftSection={<IconDownload size={16} />}
                                 >
-                                    Скачать документ
+                                    {msg("Скачать документ")}
                                 </Button>
                             </Box>
                         ))}
                     </SimpleGrid>
                 )}
             </Container>
-        </main>
+        </section>
     );
 }

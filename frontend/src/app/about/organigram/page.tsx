@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -18,6 +19,7 @@ const menuTabs = [
 ];
 
 export default function OrganigramPage() {
+  const { msg } = useLocale();
   const [activeTab, setActiveTab] = useState('Руководство');
   const [leadershipData, setLeadershipData] = useState<any[]>([]);
   const [teachersData, setTeachersData] = useState<any[]>([]);
@@ -59,7 +61,7 @@ export default function OrganigramPage() {
         <Group gap={8} mb={24}>
           <IconSchool size={20} className="text-[#1A235E]" stroke={1.5} />
           <Text c="dimmed" fw={500} size="sm" tt="uppercase" style={{ letterSpacing: '1px' }}>
-            Органиграмма / {activeTab}
+            {msg("Органиграмма /") + " "}{msg(activeTab)}
           </Text>
         </Group>
 
@@ -67,7 +69,7 @@ export default function OrganigramPage() {
           order={1} 
          style={{ fontFamily: "'Times New Roman', Times, serif" }}
         className="text-[32px] md:text-[42px] text-[#1A235E] uppercase tracking-wider mb-16">
-          Органиграмма
+          {msg("Органиграмма")}
         </Title>
 
         {/* ЖЕСТКАЯ СЕТКА GRID НА 12 КОЛОНОК */}
@@ -88,7 +90,7 @@ export default function OrganigramPage() {
                         : 'border-transparent text-gray-500 hover:text-[#1A235E] text-[15px]'
                     }`}
                   >
-                    {tab}
+                    {msg(tab)}
                   </button>
                 );
               })}
@@ -99,7 +101,7 @@ export default function OrganigramPage() {
           <div className="md:col-span-8 lg:col-span-9 w-full min-w-0 overflow-hidden">
             {loading ? (
               <div className="text-center py-20">
-                <Text size="sm" c="dimmed">Загрузка...</Text>
+                <Text size="sm" c="dimmed">{msg("Загрузка...")}</Text>
               </div>
             ) : (
               <>

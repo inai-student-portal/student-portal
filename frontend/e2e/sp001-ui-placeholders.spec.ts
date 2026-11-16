@@ -1,11 +1,26 @@
 import { expect, test } from "@playwright/test";
+import { localePicker } from './fixtures/locale-picker';
 
-test("header does not advertise unimplemented languages", async ({ page }) => {
+test("public language picker offers exactly the four requested languages", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.locator('header [aria-label="Язык интерфейса: русский"]')).toHaveText("Русский");
-  // The former RU dropdown had KG/EN/DE buttons with no navigation or translations.
-  await expect(page.getByRole("button", { name: "РУ", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "KG", exact: true })).toHaveCount(0);
+  const picker = localePicker(page);
+  await expect(picker).toHaveAccessibleName('Язык, Русский');
+  await picker.focus();
+  await page.keyboard.press('Enter');
+  const options = page.getByRole('menu').getByRole('menuitem');
+  await expect(options).toHaveText(['Русский', 'English', 'Кыргызча', 'Deutsch']);
+  const current = options.filter({ hasText: 'Русский' });
+  await expect(current).toHaveAttribute('aria-current', 'true');
+  await expect(current).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(options.filter({ hasText: 'Deutsch' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(picker).toBeFocused();
+  await expect(picker).toHaveAccessibleName('Sprache, Deutsch');
+  await expect(page.getByRole('heading', { name: 'INAI: Wir gestalten den Code der Zukunft' }))
+    .toBeVisible();
 });
 
 test("footer includes functional contacts, no deceptive social homepage links", async ({ page }) => {

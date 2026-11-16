@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // These tests use only the E2E_TEST_MODE disposable SQLite database started by
 // playwright.config.ts, never institutional/production records.
-const backendURL = "http://127.0.0.1:8000";
+const backendURL = process.env.E2E_BACKEND_ORIGIN || "http://127.0.0.1:18000";
 
 async function signInAsAdmin(page: Page) {
   page.on("dialog", dialog => dialog.accept());
@@ -149,7 +149,7 @@ test("page editor persists blocks and menu settings through publish and archive"
   expect(await isInMenu()).toBe(true);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Студентам", exact: true }).hover();
+  await page.getByRole("link", { name: "Студентам", exact: true }).hover();
   await expect(page.getByRole("menuitem", { name: "Обновлённая страница" })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });

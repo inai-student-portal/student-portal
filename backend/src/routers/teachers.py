@@ -30,13 +30,16 @@ def list_teachers(
     limit: int = Query(100, ge=1, le=100),
     category: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
+    include_inactive: bool = Query(False, description="Admin-only: include archived employees"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
     """
     List all teachers with filtering (admin only)
     """
-    query = db.query(Teacher).filter(Teacher.is_active == True)
+    query = db.query(Teacher)
+    if not include_inactive:
+        query = query.filter(Teacher.is_active == True)
 
     # Filter by category
     if category:
@@ -158,6 +161,25 @@ def update_teacher(
     db.commit()
     db.refresh(teacher)
 
+    return teacher
+
+
+@router.post("/{teacher_id}/restore", response_model=TeacherResponse)
+def restore_teacher(
+    teacher_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Restore an archived staff record. Only admins may use this endpoint."""
+    teacher = db.query(Teacher).filter(Teacher.id == teacher_id).first()
+    if not teacher:
+        raise HTTPException(status_code=404, detail="Teacher not found")
+    if not teacher.is_active:
+        teacher.is_active = True
+        teacher.updated_at = datetime.utcnow()
+        record_audit(db, current_user, "restored", "teacher", teacher.id)
+        db.commit()
+        db.refresh(teacher)
     return teacher
 
 

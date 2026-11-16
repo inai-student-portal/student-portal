@@ -6,6 +6,7 @@
 *.sqlite3
 uploads/
 private_backups/
+.e2e-runs/
 backups/
 __pycache__/
 *.pyc

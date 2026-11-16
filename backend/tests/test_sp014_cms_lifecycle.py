@@ -331,6 +331,32 @@ class CMSLifecycleTests(unittest.TestCase):
         ])
         self.assertEqual(self.client.delete(f"/api/admin/partners/{partner_id}").status_code, 204)
 
+    def test_archived_teacher_can_be_restored_only_by_admin(self):
+        created = self.client.post("/api/admin/teachers", json={
+            "full_name": "Archived Lecturer", "category": "teacher",
+        })
+        self.assertEqual(created.status_code, 201, created.text)
+        teacher_id = created.json()["id"]
+        self.assertEqual(self.client.delete(f"/api/admin/teachers/{teacher_id}").status_code, 200)
+
+        default_list = self.client.get("/api/admin/teachers")
+        self.assertEqual(default_list.status_code, 200)
+        self.assertNotIn(teacher_id, [t["id"] for t in default_list.json()])
+        archive = self.client.get("/api/admin/teachers?include_inactive=true")
+        self.assertEqual(archive.status_code, 200)
+        self.assertIn(teacher_id, [t["id"] for t in archive.json()])
+        self.assertNotIn(teacher_id, [t["id"] for t in self.client.get("/api/admin/teachers/public").json()])
+
+        self.identity = 2
+        self.assertEqual(self.client.get("/api/admin/teachers?include_inactive=true").status_code, 403)
+        self.assertEqual(self.client.post(f"/api/admin/teachers/{teacher_id}/restore").status_code, 403)
+        self.identity = 1
+
+        response = self.client.post(f"/api/admin/teachers/{teacher_id}/restore")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["is_active"])
+        self.assertIn(teacher_id, [t["id"] for t in self.client.get("/api/admin/teachers/public").json()])
+
     def test_event_publication_independent_of_event_date(self):
         endpoint = "/api/admin/events"
         created = self.client.post(endpoint, json={

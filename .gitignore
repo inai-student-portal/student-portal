@@ -70,3 +70,6 @@ release-state/
 
 # Local database snapshots with personal data
 private_backups/
+
+# Isolated, disposable browser QA reports
+.e2e-results/

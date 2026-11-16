@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import Image from 'next/image';
 
@@ -17,6 +18,7 @@ interface UniversitiesTabProps {
 }
 
 const UniversityCard = ({ title, logo, shortDesc, details, link }: any) => {
+    const { msg } = useLocale();
     const [isExpanded, setIsExpanded] = useState(false);
 
     return (
@@ -29,7 +31,7 @@ const UniversityCard = ({ title, logo, shortDesc, details, link }: any) => {
             <div className="flex justify-between items-start mb-4">
                 <button className="flex items-center gap-2 text-gray-400 text-sm hover:text-[#1A235E] transition-colors">
                     <span className="text-lg">{isExpanded ? '✕' : '+'}</span>
-                    Узнать больше
+                    {msg("Узнать больше")}
                 </button>
             </div>
 
@@ -49,7 +51,7 @@ const UniversityCard = ({ title, logo, shortDesc, details, link }: any) => {
                     <ul className="list-disc pl-5 space-y-2">
                         {details.map((detail: string, i: number) => <li key={i}>{detail}</li>)}
                     </ul>
-                    {link && <p className="mt-4 italic">Подробнее: <a href={link} className="text-blue-600 underline">{link}</a></p>}
+                    {link && <p className="mt-4 italic">{msg("Подробнее:") + " "}<a href={link} className="text-blue-600 underline">{link}</a></p>}
                 </div>
             )}
         </div>
@@ -57,10 +59,11 @@ const UniversityCard = ({ title, logo, shortDesc, details, link }: any) => {
 };
 
 export function UniversitiesTab({ data }: UniversitiesTabProps) {
+    const { msg } = useLocale();
     return (
         <div className="flex flex-col">
             <h2 className="text-[24px] font-bold text-[#1A235E] mb-8 uppercase">
-                Партнеры ВУЗы
+                {msg("Партнеры ВУЗы")}
             </h2>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">

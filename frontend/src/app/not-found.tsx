@@ -1,8 +1,12 @@
+"use client";
+
+import { useLocale } from "@/components/layout/LocaleProvider";
 import Link from 'next/link';
 import { Container, Title, Text, Button } from '@mantine/core';
 import { IconHome } from '@tabler/icons-react';
 
 export default function NotFound() {
+  const { msg } = useLocale();
   return (
     <div className="min-h-screen bg-white flex items-center justify-center">
       <Container size="sm" className="text-center">
@@ -10,10 +14,10 @@ export default function NotFound() {
           404
         </Title>
         <Title order={2} className="text-3xl font-bold text-gray-800 mb-4">
-          Страница не найдена
+          {msg("Страница не найдена")}
         </Title>
         <Text className="text-gray-600 mb-8 text-lg">
-          К сожалению, запрашиваемая страница не существует или была удалена.
+          {msg("К сожалению, запрашиваемая страница не существует или была удалена.")}
         </Text>
         <Button
           component="a"
@@ -22,7 +26,7 @@ export default function NotFound() {
           leftSection={<IconHome size={20} />}
           className="bg-[#1A235E] hover:bg-[#11183b]"
         >
-          Вернуться на главную
+          {msg("Вернуться на главную")}
         </Button>
       </Container>
     </div>

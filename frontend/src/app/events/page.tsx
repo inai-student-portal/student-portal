@@ -131,7 +131,7 @@ export default function EventsPage() {
           <Group gap="sm" mb="lg" wrap="wrap">
             {([
               ['all', msg("Все")],
-              ['upcoming', msg("Предстоящие")],
+              ['upcoming', msg("Сегодня и предстоящие")],
               ['past', msg("Прошедшие")],
             ] as const).map(([value, label]) => (
               <Button key={value} variant={period === value ? 'filled' : 'light'} color="#1A235E"

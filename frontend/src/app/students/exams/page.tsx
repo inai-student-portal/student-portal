@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, SimpleGrid, Button } from '@mantine/core';
 import { IconSchool, IconDownload, IconFile, IconCalendar } from '@tabler/icons-react';
 import { inaiSources } from "@/data/inaiSources";
-import { documentsAPI, getImageUrl } from '@/lib/api';
+import { documentsAPI, getPublicDocumentDownloadUrl } from '@/lib/api';
 
 export default function ExamSchedulePage() {
     const { msg } = useLocale();
@@ -134,7 +134,7 @@ export default function ExamSchedulePage() {
                                 </Box>
                                 <Button
                                     component="a"
-                                    href={getImageUrl(doc.file_path) || undefined}
+                                    href={getPublicDocumentDownloadUrl(doc) || undefined}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     disabled={!doc.file_path}

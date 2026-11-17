@@ -272,7 +272,7 @@ export default function CreateNewsPage() {
                     classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                 />
                 <TextInput
-                    label={msg("Дата публикации")}
+                    label={`${msg("Дата публикации")} · ${msg("Бишкек (UTC+6)")}`}
                     type="datetime-local"
                     value={publishDate}
                     onChange={(e) => setPublishDate(e.currentTarget.value)}

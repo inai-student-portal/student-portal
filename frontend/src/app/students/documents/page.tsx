@@ -5,7 +5,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Container, Title, Text, Group, Box, Button, SimpleGrid } from '@mantine/core';
 import { IconFileText, IconDownload, IconFile } from '@tabler/icons-react';
-import { documentsAPI, getImageUrl } from '@/lib/api';
+import { documentsAPI, getPublicDocumentDownloadUrl } from '@/lib/api';
 
 const categories = [
   { value: 'all', label: 'Все документы' },
@@ -166,7 +166,7 @@ function DocumentsContent({ initialCategory }: { initialCategory: string }) {
                 {/* Download Button */}
                 <Button
                   component="a"
-                  href={getImageUrl(doc.file_path) || undefined}
+                  href={getPublicDocumentDownloadUrl(doc) || undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   disabled={!doc.file_path}

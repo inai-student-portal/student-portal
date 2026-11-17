@@ -1,19 +1,24 @@
-/** Convert a UTC API timestamp into a local datetime-local input value.
- * FastAPI's legacy naive DATETIME response is UTC, never browser-local.
+/** All publication times are entered as Bishkek time (UTC+06:00).
+ * The older database stores UTC timestamps without an explicit zone.
+ * This fixed offset is intentional: editors may work outside Kyrgyzstan.
  */
+const BISHKEK_OFFSET_MS = 6 * 60 * 60 * 1000;
+
 export function utcToLocalInput(utc: string | null | undefined): string {
   if (!utc) return "";
-  const explicitZone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(utc);
-  const moment = new Date(explicitZone ? utc : utc + "Z");
-  if (Number.isNaN(moment.getTime())) return "";
-  const shifted = new Date(moment.getTime() - moment.getTimezoneOffset() * 60_000);
-  return shifted.toISOString().slice(0, 16);
+  const hasZone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(utc);
+  const date = new Date(hasZone ? utc : utc + "Z");
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() + BISHKEK_OFFSET_MS).toISOString().slice(0, 16);
 }
 
-/** datetime-local has no timezone: the browser interprets it as local. */
 export function localInputToUtc(local: string): string | null {
   if (!local) return null;
-  const moment = new Date(local);
-  if (Number.isNaN(moment.getTime())) throw new Error("Invalid publication date");
-  return moment.toISOString();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(local)) {
+    throw new Error("Invalid publication date");
+  }
+  const full = local.length === 16 ? local + ":00" : local;
+  const date = new Date(full + "+06:00");
+  if (Number.isNaN(date.getTime())) throw new Error("Invalid publication date");
+  return date.toISOString();
 }

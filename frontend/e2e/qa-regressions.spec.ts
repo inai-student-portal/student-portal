@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The browser timezone is intentionally not UTC.
-test.use({ timezoneId: "Asia/Bishkek" });
+// The editor can be abroad; the publication input must still mean Bishkek.
+test.use({ timezoneId: "Europe/Berlin" });
 
 async function signInAdmin(page: Page) {
   page.on("dialog", dialog => dialog.accept());
@@ -17,6 +17,7 @@ test("editing a publication in Bishkek never shifts its local time", async ({ pa
   await page.goto("/admin/news/create");
   await page.getByLabel("Заголовок новости").fill("Regression publication time");
   await page.getByLabel("Текст новости").fill("Check UTC/local conversion.");
+  await expect(page.getByText("Бишкек (UTC+6)")).toBeVisible();
   await page.getByLabel("Дата публикации").fill("2027-03-01T10:45");
   const [createdResponse] = await Promise.all([
     page.waitForResponse(r => r.request().method() === "POST" &&

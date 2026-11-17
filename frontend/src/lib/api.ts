@@ -38,6 +38,21 @@ export function getImageUrl(path: string | null | undefined): string {
   return `${API_BASE_URL}${path}`;
 }
 
+/** Local published PDFs use a document-specific URL so shared files count
+ * against the card selected by the visitor. Official external links stay unchanged.
+ */
+export function getPublicDocumentDownloadUrl(doc: {
+  id: number;
+  file_path: string | null | undefined;
+}): string {
+  const filePath = doc.file_path || '';
+  if (/^\/?uploads\/documents\/[A-Za-z0-9][A-Za-z0-9_.-]{0,200}$/.test(filePath) &&
+      !filePath.includes('..')) {
+    return getImageUrl(`/api/admin/documents/public/${doc.id}/file`);
+  }
+  return getImageUrl(filePath);
+}
+
 // All public CMS endpoints must check HTTP status. Otherwise FastAPI 404/500
 // error JSON gets mistaken for a published record or empty list.
 async function fetchPublicJson(path: string): Promise<any> {

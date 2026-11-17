@@ -1,6 +1,9 @@
 """Browser-cookie authentication, global logout revocation and CSRF checks."""
 import unittest
+from datetime import datetime
 
+from src.models.login_attempt import LoginAttempt
+from src.utils.login_throttle import fingerprint, MAX_CLIENT_FAILURES, enforce_login_limit, remember_failure
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
@@ -225,6 +228,43 @@ class AuthSessionTests(unittest.TestCase):
         response = self.client.post("/api/auth/logout", headers={"Origin": "https://untrusted.example"})
         self.assertEqual(response.status_code, 403)
         self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
+
+    def test_shared_nated_ip_cannot_block_correct_password_for_other_account(self):
+        now = datetime.utcnow()
+        client = fingerprint("client", "testclient")
+        with self.Session.begin() as db:
+            db.add_all([
+                LoginAttempt(
+                    client_hash=client,
+                    account_hash=fingerprint("account", f"other{i}@example.invalid"),
+                    created_at=now,
+                ) for i in range(MAX_CLIENT_FAILURES)
+            ])
+        # Previously the global pre-password check blocked this correct login.
+        token = self.login()
+        self.assertIsNotNone(token)
+        with self.Session() as db:
+            self.assertEqual(
+                db.query(LoginAttempt).filter(LoginAttempt.client_hash == client).count(),
+                MAX_CLIENT_FAILURES,
+            )
+            with self.assertRaisesRegex(Exception, "429"):
+                remember_failure(db, client, fingerprint("account", "next@example.invalid"), now)
+
+    def test_pair_limit_still_blocks_repeated_password_guessing(self):
+        now = datetime.utcnow()
+        client = fingerprint("client", "testclient")
+        account = fingerprint("account", "auth@example.org")
+        with self.Session.begin() as db:
+            db.add_all([
+                LoginAttempt(client_hash=client, account_hash=account, created_at=now)
+                for _ in range(5)
+            ])
+        with self.Session() as db:
+            from fastapi import HTTPException
+            with self.assertRaises(HTTPException) as caught:
+                enforce_login_limit(db, client, account, now)
+            self.assertEqual(caught.exception.status_code, 429)
 
 
 if __name__ == "__main__":

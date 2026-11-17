@@ -13,6 +13,8 @@ from alembic.script import ScriptDirectory
 from src.config.database import Base, engine, SessionLocal
 import src.models  # noqa: F401 - register every ORM model
 from src.models.user import User
+from src.models.club import Club
+from src.models.club_membership import ClubMembership
 
 
 @unittest.skipUnless(os.getenv("SP008_POSTGRES_TEST") == "1", "requires isolated test PostgreSQL")
@@ -56,6 +58,36 @@ class PostgresMigrationsTest(unittest.TestCase):
             session.delete(user)
         with SessionLocal() as session:
             self.assertIsNone(session.get(User, user_id))
+
+
+    def test_open_membership_uniqueness_is_enforced_by_postgres(self):
+        """A concurrent second insert must fail at the database boundary."""
+        indexes = {entry["name"] for entry in sa.inspect(engine).get_indexes("club_memberships")}
+        self.assertIn("uq_club_member_open_application", indexes)
+
+        with SessionLocal() as session:
+            student = User(
+                email="sp008-open-member@example.invalid",
+                hashed_password="integration-placeholder",
+                full_name="SP008 Member", role="student", is_active=True,
+            )
+            club = Club(name="SP008 Temporary Club", slug="sp008-open-member",
+                        is_active=True)
+            session.add_all([student, club])
+            session.flush()
+            session.add(ClubMembership(user_id=student.id, club_id=club.id, status="pending"))
+            session.flush()
+
+            # Savepoint absorbs the integrity failure without losing the
+            # surrounding fixture. Roll back the whole fixture afterward.
+            with self.assertRaises(sa.exc.IntegrityError):
+                with session.begin_nested():
+                    session.add(ClubMembership(
+                        user_id=student.id, club_id=club.id, status="active"
+                    ))
+                    session.flush()
+            session.rollback()
+
 
 
 if __name__ == "__main__":

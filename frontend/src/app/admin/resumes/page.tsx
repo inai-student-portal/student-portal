@@ -96,11 +96,13 @@ export default function ResumeModerationPage() {
             { value: "withdrawn", label: msg("Отозваны") },
           ]}
           onChange={value => {
+            const next = (value as ResumeFilter) || "pending";
+            if (next === filter) return;
             setLoading(true);
             setResumes([]);
             setHasMore(false);
             setMoreError("");
-            setFilter((value as ResumeFilter) || "pending");
+            setFilter(next);
           }}
         />
         <Button variant="light" disabled={working !== null || loading} onClick={() => { void reload(); }}>{msg("Обновить")}</Button>

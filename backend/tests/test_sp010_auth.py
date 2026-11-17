@@ -248,8 +248,10 @@ class AuthSessionTests(unittest.TestCase):
                 db.query(LoginAttempt).filter(LoginAttempt.client_hash == client).count(),
                 MAX_CLIENT_FAILURES,
             )
-            with self.assertRaisesRegex(Exception, "429"):
+            from fastapi import HTTPException
+            with self.assertRaises(HTTPException) as caught:
                 remember_failure(db, client, fingerprint("account", "next@example.invalid"), now)
+            self.assertEqual(caught.exception.status_code, 429)
 
     def test_pair_limit_still_blocks_repeated_password_guessing(self):
         now = datetime.utcnow()

@@ -35,6 +35,7 @@ class ResumePaginationTests(unittest.TestCase):
                 db.add(Resume(
                     user_id=1000+i, full_name=f"Student {i}", city="Bishkek",
                     status="pending", consent_to_publish=False,
+                    education=[], projects=[], experience=[], skills={},
                 ))
         def override_db():
             with self.Session() as db:

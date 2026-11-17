@@ -268,6 +268,21 @@ class AuthSessionTests(unittest.TestCase):
                 enforce_login_limit(db, client, account, now)
             self.assertEqual(caught.exception.status_code, 429)
 
+    def test_superadmin_cannot_update_account_role_or_status_to_null(self):
+        from src.utils.auth import create_access_token
+        with self.Session.begin() as db:
+            db.get(User, 101).role = "superadmin"
+        token = create_access_token({"sub": "auth@example.org", "ver": 0})
+        headers = {"Authorization": f"Bearer {token}"}
+        for payload in ({"role": None}, {"is_active": None}, {"full_name": None}, {"email": None}):
+            with self.subTest(payload=payload):
+                response = self.client.put("/api/admin/users/101", headers=headers, json=payload)
+                self.assertEqual(response.status_code, 422, response.text)
+        with self.Session() as db:
+            actor = db.get(User, 101)
+            self.assertEqual(actor.role, "superadmin")
+            self.assertTrue(actor.is_active)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -55,3 +55,21 @@ for (const path of ["/students/schedule", "/students/exams", "/students/projects
     await expect(page.getByText("Не удалось загрузить документы.")).toHaveCount(0);
   });
 }
+
+test("temporary admin API outage does not pretend the session expired", async ({ page }) => {
+  await signInAdmin(page);
+  await page.route("**/api/auth/me", async route => {
+    await route.fulfill({
+      status: 503, contentType: "application/json",
+      body: JSON.stringify({ detail: "Temporary outage" }),
+    });
+  });
+  await page.goto("/admin/dashboard");
+  await expect(page.getByRole("alert").getByText(
+    "Не удалось связаться с сервером. Попробуйте ещё раз."
+  )).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
+  await page.unroute("**/api/auth/me");
+  await page.getByRole("button", { name: "Повторить" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

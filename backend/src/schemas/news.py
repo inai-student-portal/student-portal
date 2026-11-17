@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field, field_validator
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, Field, field_validator, model_validator
 from src.utils.html_sanitizer import sanitize_cms_html
 from typing import Optional, List
 from datetime import datetime, timezone
@@ -44,6 +45,12 @@ class NewsCreate(NewsBase):
 
 
 class NewsUpdate(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "title", "content", "status", "is_pinned")
+
+
     """Schema for updating news - all fields optional"""
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     slug: Optional[str] = Field(None, min_length=1, max_length=200)

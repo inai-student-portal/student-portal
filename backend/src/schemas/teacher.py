@@ -1,4 +1,5 @@
-from pydantic import BaseModel, EmailStr
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, EmailStr, model_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -41,6 +42,12 @@ class TeacherCreate(TeacherBase):
 
 # Update schema
 class TeacherUpdate(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "full_name", "category", "order", "is_active")
+
+
     full_name: Optional[str] = None
     short_name: Optional[str] = None
     role: Optional[str] = None

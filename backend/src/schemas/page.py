@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field, field_validator
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, Field, field_validator, model_validator
 from src.utils.html_sanitizer import sanitize_cms_html
 from typing import Optional, List, Any
 from datetime import datetime
@@ -30,6 +31,12 @@ class PageCreate(PageBase):
 
 
 class PageUpdate(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "title", "template_type", "show_in_menu", "menu_location", "menu_order", "is_published")
+
+
     """Schema for updating page - all fields optional"""
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     slug: Optional[str] = Field(None, min_length=1, max_length=200)

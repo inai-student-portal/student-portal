@@ -190,7 +190,15 @@ def update_user(
         if "role" in update_data or "is_active" in update_data:
             user.auth_version += 1
         record_audit(db, current_user, "user_updated", "user", user.id)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if "email" in update_data and db.query(User).filter(
+            User.email == update_data["email"], User.id != user_id
+        ).first():
+            raise HTTPException(status_code=409, detail="User with this email already exists") from None
+        raise
     db.refresh(user)
 
     return user

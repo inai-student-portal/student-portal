@@ -1,4 +1,5 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from typing import Optional, Literal
 from datetime import datetime
 
@@ -26,6 +27,12 @@ class UserCreateAdmin(BaseModel):
 
 
 class UserUpdateAdmin(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "email", "full_name", "role", "is_active")
+
+
     email: Optional[EmailStr] = None
     full_name: Optional[str] = None
     short_name: Optional[str] = None

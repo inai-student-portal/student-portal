@@ -2,10 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request, Query
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pathlib import Path
+import logging
 import mimetypes
 import re
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
 from typing import List, Optional
 from src.config.database import get_db
 from src.utils.audit import record_audit
@@ -18,6 +20,43 @@ from datetime import datetime
 
 router = APIRouter(prefix="/api/admin/documents", tags=["documents"])
 file_router = APIRouter(tags=["Document downloads"])
+logger = logging.getLogger(__name__)
+
+
+def _verified_document_path(filename: str) -> Path:
+    """Reject traversal and symlinks before sending any local document."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,200}", filename) or ".." in filename:
+        raise HTTPException(status_code=404, detail="File not found")
+    root = (UPLOAD_DIR / "documents").resolve()
+    candidate = root / filename
+    if candidate.is_symlink() or candidate.resolve().parent != root or not candidate.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+    return candidate
+
+
+def _count_download_best_effort(db: Session, document_id: int) -> None:
+    """Download telemetry is optional and must not affect file availability."""
+    try:
+        db.query(Document).filter(Document.id == document_id).update(
+            {Document.download_count: func.coalesce(Document.download_count, 0) + 1},
+            synchronize_session=False,
+        )
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        logger.warning("Unable to record download for document id=%s", document_id)
+
+
+def _file_response(record: Document, candidate: Path) -> FileResponse:
+    return FileResponse(
+        candidate,
+        media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream",
+        filename=record.file_name or candidate.name,
+        content_disposition_type="attachment",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+    )
+
+
 
 
 @file_router.get("/uploads/documents/{filename}")
@@ -27,12 +66,7 @@ def download_document_file(
     db: Session = Depends(get_db),
 ):
     """Serve only DB-referenced documents. Drafts require an admin session."""
-    if (
-        not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,200}", filename)
-        or ".." in filename
-    ):
-        raise HTTPException(status_code=404, detail="File not found")
-
+    candidate = _verified_document_path(filename)
     file_url = f"/uploads/documents/{filename}"
     references = db.query(Document).filter(
         Document.file_path.in_((file_url, file_url.lstrip("/")))
@@ -58,32 +92,10 @@ def download_document_file(
         if not has_permission(user.role, "documents:manage"):
             raise HTTPException(status_code=404, detail="File not found")
 
-    root = (UPLOAD_DIR / "documents").resolve()
-    candidate = root / filename
-    # Reject symlinks and unexpected filesystem locations.
-    if candidate.is_symlink() or candidate.resolve().parent != root or not candidate.is_file():
-        raise HTTPException(status_code=404, detail="File not found")
-    # Count actual validated file responses, not arbitrary POST requests.
-    # An interrupted transfer may still count as an attempted download.
+    # Preserve legacy direct links; shared paths count the oldest publication.
     if published is not None:
-        db.query(Document).filter(Document.id == published.id).update(
-            {Document.download_count: func.coalesce(Document.download_count, 0) + 1},
-            synchronize_session=False,
-        )
-        db.commit()
-
-    # Force download, avoid browser sniffing and caching private student documents.
-    mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-    return FileResponse(
-        candidate,
-        media_type=mime_type,
-        filename=record.file_name or filename,
-        content_disposition_type="attachment",
-        headers={
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "no-store",
-        },
-    )
+        _count_download_best_effort(db, published.id)
+    return _file_response(record, candidate)
 
 
 @router.get("/public", response_model=List[DocumentResponse])
@@ -101,6 +113,27 @@ def list_documents_public(
         query = query.filter(Document.category == category)
 
     return query.order_by(Document.order, Document.created_at.desc()).all()
+
+
+@router.get("/public/{document_id}/file")
+def download_published_document(document_id: int, db: Session = Depends(get_db)):
+    """Exact document attribution. Drafts/archives never have public ID links."""
+    document = db.query(Document).filter(
+        Document.id == document_id,
+        Document.is_active.is_(True),
+        Document.is_published.is_(True),
+    ).first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    match = re.fullmatch(
+        r"/?uploads/documents/([A-Za-z0-9][A-Za-z0-9_.-]{0,200})",
+        document.file_path,
+    )
+    if not match:
+        raise HTTPException(status_code=404, detail="File not found")
+    candidate = _verified_document_path(match.group(1))
+    _count_download_best_effort(db, document.id)
+    return _file_response(document, candidate)
 
 
 @router.get("/public/{document_id}", response_model=DocumentResponse)

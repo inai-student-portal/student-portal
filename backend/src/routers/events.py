@@ -20,25 +20,15 @@ require_admin = require_permission("events:manage")
 
 
 def upcoming_events(now: datetime | None = None):
-    """Unknown event times remain upcoming through their Bishkek calendar date."""
-    local_now = now or datetime.now(timezone(timedelta(hours=6)))
-    day, clock = local_now.date(), local_now.strftime("%H:%M")
-    return or_(
-        Event.event_date > day,
-        and_(Event.event_date == day,
-             or_(Event.event_time.is_(None), Event.event_time >= clock)),
-    )
+    """Today's and future events: legacy records lack an ending time."""
+    local_day = (now or datetime.now(timezone(timedelta(hours=6)))).date()
+    return Event.event_date >= local_day
 
 
 def past_events(now: datetime | None = None):
-    local_now = now or datetime.now(timezone(timedelta(hours=6)))
-    day, clock = local_now.date(), local_now.strftime("%H:%M")
-    return or_(
-        Event.event_date < day,
-        and_(Event.event_date == day, Event.event_time.isnot(None),
-             Event.event_time < clock),
-    )
-
+    """An event becomes past the following day, not a minute after it starts."""
+    local_day = (now or datetime.now(timezone(timedelta(hours=6)))).date()
+    return Event.event_date < local_day
 
 
 @router.get("", response_model=List[EventListItem])

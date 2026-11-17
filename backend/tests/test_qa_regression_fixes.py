@@ -10,7 +10,8 @@ import unittest
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from unittest.mock import patch
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -94,7 +95,7 @@ class QaRegressionFixes(unittest.TestCase):
             "event_time": "25:99"
         }).status_code, 422)
 
-    def test_today_events_use_bishkek_start_time_when_known(self):
+    def test_started_events_remain_in_today_group_without_end_time(self):
         today = date(2026, 11, 17)
         local_now = datetime(2026, 11, 17, 15, 30, tzinfo=timezone(timedelta(hours=6)))
         with self.Session.begin() as db:
@@ -109,8 +110,8 @@ class QaRegressionFixes(unittest.TestCase):
         with self.Session() as db:
             upcoming = {x.slug for x in db.query(Event).filter(upcoming_events(local_now))}
             past = {x.slug for x in db.query(Event).filter(past_events(local_now))}
-        self.assertEqual(upcoming, {"later", "unscheduled"})
-        self.assertEqual(past, {"earlier"})
+        self.assertEqual(upcoming, {"earlier", "later", "unscheduled"})
+        self.assertEqual(past, set())
 
     def test_open_club_membership_unique_but_historical_rows_retained(self):
         with self.Session.begin() as db:
@@ -154,6 +155,8 @@ class QaRegressionFixes(unittest.TestCase):
                                  file_name="draft.pdf", is_active=True, is_published=False),
                         Document(title="Published", category="forms", file_path=url,
                                  file_name="public.pdf", is_active=True, is_published=True),
+                        Document(title="Other published", category="forms", file_path=url,
+                                 file_name="other.pdf", is_active=True, is_published=True),
                     ])
                 for _ in range(2):
                     response = self.client.get(url)
@@ -163,13 +166,31 @@ class QaRegressionFixes(unittest.TestCase):
                     public_id = db.query(Document).filter(Document.title == "Published").one().id
                 self.assertEqual(rows["Published"], 2)
                 self.assertEqual(rows["Draft"], 0)
+                self.assertEqual(rows["Other published"], 0)
+                with self.Session() as db:
+                    other_id = db.query(Document).filter(Document.title == "Other published").one().id
+                response = self.client.get(f"/api/admin/documents/public/{other_id}/file")
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertIn("other.pdf", response.headers["content-disposition"])
+                with self.Session() as db:
+                    self.assertEqual(db.get(Document, other_id).download_count, 1)
+                    self.assertEqual(db.get(Document, public_id).download_count, 2)
+                with patch("sqlalchemy.orm.Session.commit", side_effect=SQLAlchemyError("stats unavailable")):
+                    available = self.client.get(f"/api/admin/documents/public/{other_id}/file")
+                self.assertEqual(available.status_code, 200, available.text)
+                with self.Session() as db:
+                    self.assertEqual(db.get(Document, other_id).download_count, 1)
                 self.assertEqual(
                     self.client.post(f"/api/admin/documents/public/{public_id}/download").status_code,
                     200,
                 )
-                with self.Session() as db:
-                    count = db.get(Document, public_id).download_count
-                self.assertEqual(count, 2)
+                with self.Session.begin() as db:
+                    self.assertEqual(db.get(Document, public_id).download_count, 2)
+                    db.get(Document, other_id).is_active = False
+                self.assertEqual(
+                    self.client.get(f"/api/admin/documents/public/{other_id}/file").status_code,
+                    404,
+                )
             finally:
                 documents_router.UPLOAD_DIR = old
 

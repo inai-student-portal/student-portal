@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from typing import List
 from datetime import datetime
 import re
@@ -92,7 +93,7 @@ def join_club(
     Join a club
     """
     # Check if club exists
-    club = db.query(Club).filter(Club.id == join_data.club_id).first()
+    club = db.query(Club).filter(Club.id == join_data.club_id).with_for_update().first()
     if not club:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -133,7 +134,11 @@ def join_club(
     )
 
     db.add(membership)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="An active membership or pending application already exists") from None
     db.refresh(membership)
 
     return {
@@ -154,15 +159,13 @@ def cancel_club_application(
     db: Session = Depends(get_db),
 ):
     """Students may cancel only their own pending application."""
-    application = db.query(ClubMembership).filter(
+    updated = db.query(ClubMembership).filter(
         ClubMembership.user_id == current_user.id,
         ClubMembership.club_id == club_id,
         ClubMembership.status == "pending",
-    ).first()
-    if application is None:
+    ).update({"status": "left", "left_at": datetime.utcnow()}, synchronize_session=False)
+    if not updated:
         raise HTTPException(status_code=404, detail="Pending application not found")
-    application.status = "left"
-    application.left_at = datetime.utcnow()
     db.commit()
 
 
@@ -205,11 +208,21 @@ def review_club_application(
     ).first()
     if application is None:
         raise HTTPException(status_code=404, detail="Pending application not found")
-    application.status = "active" if decision == "approve" else "rejected"
+    # Serialize club archiving with decisions and reject orphaned applications.
+    club = db.query(Club).filter(Club.id == application.club_id).with_for_update().first()
+    if club is None or not club.is_active:
+        raise HTTPException(status_code=409, detail="The club is archived")
+    next_status = "active" if decision == "approve" else "rejected"
+    updated = db.query(ClubMembership).filter(
+        ClubMembership.id == application_id,
+        ClubMembership.status == "pending",
+    ).update({"status": next_status}, synchronize_session=False)
+    if updated != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Application already reviewed or cancelled")
     record_audit(db, current_user, f"club_{decision}", "club_application", application.id)
     db.commit()
     db.refresh(application)
-    club = db.query(Club).filter(Club.id == application.club_id).first()
     return {
         "id": application.id,
         "club_id": application.club_id,

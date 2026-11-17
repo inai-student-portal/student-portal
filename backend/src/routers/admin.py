@@ -75,10 +75,14 @@ def create_user(
         is_active=user_data.is_active
     )
 
-    db.add(new_user)
-    db.flush()
-    record_audit(db, current_user, "user_created", "user", new_user.id)
-    db.commit()
+    try:
+        db.add(new_user)
+        db.flush()
+        record_audit(db, current_user, "user_created", "user", new_user.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="User with this email already exists") from None
     db.refresh(new_user)
 
     return new_user
@@ -379,7 +383,7 @@ def deactivate_club(
     """
     Deactivate club (admin only)
     """
-    club = db.query(Club).filter(Club.id == club_id).first()
+    club = db.query(Club).filter(Club.id == club_id).with_for_update().first()
     if not club:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

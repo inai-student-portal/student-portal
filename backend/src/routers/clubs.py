@@ -33,9 +33,12 @@ def get_my_clubs(
     """
     Get current student's club memberships
     """
-    memberships = db.query(ClubMembership).filter(
+    memberships = db.query(ClubMembership).join(
+        Club, Club.id == ClubMembership.club_id,
+    ).filter(
         ClubMembership.user_id == current_user.id,
-        ClubMembership.status.in_(("active", "pending"))
+        ClubMembership.status.in_(("active", "pending")),
+        Club.is_active.is_(True),
     ).all()
 
     result = []

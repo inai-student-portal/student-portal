@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from src.utils.html_sanitizer import sanitize_cms_html
 from typing import Optional, List
 from datetime import datetime, date
+import re
 
 
 class EventBase(BaseModel):
@@ -28,9 +29,23 @@ class EventBase(BaseModel):
     seo_keywords: Optional[str] = None
 
 
+def normalize_event_clock(value: Optional[str]) -> Optional[str]:
+    if value is None or not value.strip():
+        return None
+    match = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", value.strip())
+    if match is None:
+        raise ValueError("Event time must be HH:MM (24-hour clock)")
+    return f"{int(match.group(1)):02d}:{match.group(2)}"
+
+
 class EventCreate(EventBase):
     """Creation may omit a slug; the backend generates one from the title."""
     slug: Optional[str] = Field(default=None, min_length=1, max_length=200)
+
+    @field_validator("event_time")
+    @classmethod
+    def valid_event_time(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_event_clock(value)
 
     @model_validator(mode="after")
     def published_requires_date(self):
@@ -55,6 +70,12 @@ class EventUpdate(BaseModel):
     status: Optional[str] = Field(None, pattern="^(draft|published|archived)$")
     event_date: Optional[date] = None
     event_time: Optional[str] = None
+
+    @field_validator("event_time")
+    @classmethod
+    def valid_event_time(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_event_clock(value)
+
     location: Optional[str] = None
     organizer: Optional[str] = None
     cover_image: Optional[str] = None

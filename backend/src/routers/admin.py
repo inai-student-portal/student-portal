@@ -7,6 +7,7 @@ from typing import List
 from src.config.database import get_db
 from src.models.user import User
 from src.models.club import Club
+from src.models.club_membership import ClubMembership
 from src.schemas.admin import (
     UserCreateAdmin,
     UserUpdateAdmin,
@@ -391,6 +392,10 @@ def deactivate_club(
         )
 
     club.is_active = False
+    # Close stale pending requests, keeping the historical rows for audit.
+    db.query(ClubMembership).filter(
+        ClubMembership.club_id == club_id, ClubMembership.status == "pending",
+    ).update({"status": "rejected"}, synchronize_session=False)
     record_audit(db, current_user, "club_deactivated", "club", club.id)
     db.commit()
 

@@ -86,9 +86,13 @@ class QaRegressionFixes(unittest.TestCase):
             self.client.put(endpoint, json={"status": "published"}).status_code, 422
         )
         published = self.client.put(endpoint, json={
-            "event_date": "2027-06-01", "status": "published",
+            "event_date": "2027-06-01", "event_time": "9:05", "status": "published",
         })
         self.assertEqual(published.status_code, 200, published.text)
+        self.assertEqual(published.json()["event_time"], "09:05")
+        self.assertEqual(self.client.put(endpoint, json={
+            "event_time": "25:99"
+        }).status_code, 422)
 
     def test_today_events_use_bishkek_start_time_when_known(self):
         today = date(2026, 11, 17)
@@ -131,7 +135,9 @@ class QaRegressionFixes(unittest.TestCase):
         denied = self.client.post(
             f"/api/clubs/admin/applications/{created.json()['id']}/approve"
         )
-        self.assertEqual(denied.status_code, 409, denied.text)
+        self.assertEqual(denied.status_code, 404, denied.text)
+        self.identity = 2
+        self.assertEqual(self.client.get("/api/clubs/my-clubs").json(), [])
 
     def test_shared_document_urls_are_deterministic_and_count_real_responses(self):
         with tempfile.TemporaryDirectory() as directory:

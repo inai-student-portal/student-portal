@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The browser timezone is intentionally not UTC.
 test.use({ timezoneId: "Asia/Bishkek" });
-const backendURL = process.env.E2E_BACKEND_ORIGIN || "http://127.0.0.1:18000";
 
 async function signInAdmin(page: Page) {
   page.on("dialog", dialog => dialog.accept());

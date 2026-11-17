@@ -5,7 +5,7 @@ No endpoint exposes resume contents to unauthenticated visitors or employers.
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -82,6 +82,8 @@ def withdraw_my_resume(
 @moderation_router.get("", response_model=List[ResumeResponse])
 def list_resumes_for_moderation(
     review_status: Optional[str] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(200, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_permission('resumes:review')),
 ):
@@ -90,7 +92,7 @@ def list_resumes_for_moderation(
         if review_status not in {"pending", "approved", "rejected", "withdrawn"}:
             raise HTTPException(status_code=422, detail="Invalid review_status")
         query = query.filter(Resume.status == review_status)
-    return query.order_by(Resume.id).limit(200).all()
+    return query.order_by(Resume.id).offset(skip).limit(limit).all()
 
 
 @moderation_router.post("/{resume_id}/review", response_model=ResumeResponse)

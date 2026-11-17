@@ -175,9 +175,13 @@ class QaRegressionFixes(unittest.TestCase):
                 with self.Session() as db:
                     self.assertEqual(db.get(Document, other_id).download_count, 1)
                     self.assertEqual(db.get(Document, public_id).download_count, 2)
+                # Expire objects after a failed commit; downloads must be
+                # prepared from snapshots instead of touching expired ORM rows.
                 with patch("sqlalchemy.orm.Session.commit", side_effect=SQLAlchemyError("stats unavailable")):
                     available = self.client.get(f"/api/admin/documents/public/{other_id}/file")
+                    legacy = self.client.get(url)
                 self.assertEqual(available.status_code, 200, available.text)
+                self.assertEqual(legacy.status_code, 200, legacy.text)
                 with self.Session() as db:
                     self.assertEqual(db.get(Document, other_id).download_count, 1)
                 self.assertEqual(

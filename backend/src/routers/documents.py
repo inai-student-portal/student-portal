@@ -43,15 +43,19 @@ def _count_download_best_effort(db: Session, document_id: int) -> None:
         )
         db.commit()
     except SQLAlchemyError:
-        db.rollback()
+        try:
+            db.rollback()
+        except SQLAlchemyError:
+            logger.warning("Download counter transaction could not be rolled back", exc_info=True)
         logger.warning("Unable to record download for document id=%s", document_id)
 
 
-def _file_response(record: Document, candidate: Path) -> FileResponse:
+def _file_response(download_name: str | None, candidate: Path) -> FileResponse:
+    # Only accept a plain string: never dereference an ORM entity after rollback.
     return FileResponse(
         candidate,
         media_type=mimetypes.guess_type(candidate.name)[0] or "application/octet-stream",
-        filename=record.file_name or candidate.name,
+        filename=download_name or candidate.name,
         content_disposition_type="attachment",
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
     )
@@ -92,10 +96,12 @@ def download_document_file(
         if not has_permission(user.role, "documents:manage"):
             raise HTTPException(status_code=404, detail="File not found")
 
-    # Preserve legacy direct links; shared paths count the oldest publication.
-    if published is not None:
-        _count_download_best_effort(db, published.id)
-    return _file_response(record, candidate)
+    # Snapshot attributes before telemetry: rollback could expire ORM objects.
+    download_name = record.file_name
+    published_id = published.id if published is not None else None
+    if published_id is not None:
+        _count_download_best_effort(db, published_id)
+    return _file_response(download_name, candidate)
 
 
 @router.get("/public", response_model=List[DocumentResponse])
@@ -132,8 +138,10 @@ def download_published_document(document_id: int, db: Session = Depends(get_db))
     if not match:
         raise HTTPException(status_code=404, detail="File not found")
     candidate = _verified_document_path(match.group(1))
-    _count_download_best_effort(db, document.id)
-    return _file_response(document, candidate)
+    download_name = document.file_name
+    document_key = document.id
+    _count_download_best_effort(db, document_key)
+    return _file_response(download_name, candidate)
 
 
 @router.get("/public/{document_id}", response_model=DocumentResponse)

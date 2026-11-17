@@ -11,6 +11,7 @@ export default function AcademicCalendarPage() {
     const { msg } = useLocale();
     const [documents, setDocuments] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
 
     useEffect(() => {
         loadSchedules();
@@ -19,21 +20,16 @@ export default function AcademicCalendarPage() {
     async function loadSchedules() {
         try {
             setLoading(true);
+            setLoadError(false);
             const data = await documentsAPI.getPublic('schedules-academic');
             setDocuments(data);
         } catch (error) {
             console.error('Failed to load schedules:', error);
+            setDocuments([]);
+            setLoadError(true);
         } finally {
             setLoading(false);
         }
-    }
-
-    function recordDownload(docId: number) {
-        // A direct anchor opens the document immediately (no popup blocker).
-        // Recording view count is best-effort and must not block file access.
-        void documentsAPI.incrementDownload(docId).catch(error => {
-            console.error("Unable to update download counter:", error);
-        });
     }
 
     const formatFileSize = (bytes: number) => {
@@ -72,6 +68,13 @@ export default function AcademicCalendarPage() {
 
                 {loading ? (
                     <Text ta="center" c="dimmed" py={40}>{msg("Загрузка расписаний...")}</Text>
+                ) : loadError ? (
+                    <Box role="alert" style={{ textAlign: 'center', padding: '60px 20px' }}>
+                        <Text c="red" mb="md">{msg("Не удалось загрузить документы.")}</Text>
+                        <Button onClick={() => void loadSchedules()} variant="outline" color="#1A235E">
+                            {msg("Повторить загрузку")}
+                        </Button>
+                    </Box>
                 ) : documents.length === 0 ? (
                     <Box style={{ textAlign: 'center', padding: '60px 20px' }}>
                         <IconCalendar size={64} color="#cbd5e1" stroke={1.5} style={{ margin: '0 auto 20px' }} />
@@ -134,7 +137,6 @@ export default function AcademicCalendarPage() {
                                     href={getImageUrl(doc.file_path) || undefined}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    onClick={() => recordDownload(doc.id)}
                                     disabled={!doc.file_path}
                                     fullWidth mt={16} variant="light" color="#1A235E"
                                     leftSection={<IconDownload size={16} />}

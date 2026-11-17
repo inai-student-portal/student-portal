@@ -49,14 +49,6 @@ function DocumentsContent({ initialCategory }: { initialCategory: string }) {
     return () => { active = false; };
   }, [activeCategory, retryKey]);
 
-  function recordDownload(docId: number) {
-    // Use native anchors so keyboard users can activate downloads and the
-    // browser does not block a window.open after an async API round trip.
-    void documentsAPI.incrementDownload(docId).catch(error => {
-      console.error("Unable to update download counter:", error);
-    });
-  }
-
   const formatFileSize = (bytes: number) => {
     if (!bytes) return '';
     if (bytes < 1024) return bytes + ' B';
@@ -177,7 +169,6 @@ function DocumentsContent({ initialCategory }: { initialCategory: string }) {
                   href={getImageUrl(doc.file_path) || undefined}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => recordDownload(doc.id)}
                   disabled={!doc.file_path}
                   fullWidth
                   mt={16}

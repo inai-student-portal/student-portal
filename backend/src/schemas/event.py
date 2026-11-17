@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from src.utils.html_sanitizer import sanitize_cms_html
 from typing import Optional, List
 from datetime import datetime, date
@@ -31,6 +31,12 @@ class EventBase(BaseModel):
 class EventCreate(EventBase):
     """Creation may omit a slug; the backend generates one from the title."""
     slug: Optional[str] = Field(default=None, min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def published_requires_date(self):
+        if self.status == "published" and self.event_date is None:
+            raise ValueError("Published events require an event date")
+        return self
 
 
 class EventUpdate(BaseModel):

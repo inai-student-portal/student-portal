@@ -5,6 +5,7 @@ from pathlib import Path
 import mimetypes
 import re
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import List, Optional
 from src.config.database import get_db
 from src.utils.audit import record_audit
@@ -33,13 +34,18 @@ def download_document_file(
         raise HTTPException(status_code=404, detail="File not found")
 
     file_url = f"/uploads/documents/{filename}"
-    record = db.query(Document).filter(
+    references = db.query(Document).filter(
         Document.file_path.in_((file_url, file_url.lstrip("/")))
-    ).first()
-    if record is None:
+    ).order_by(Document.id).all()
+    if not references:
         raise HTTPException(status_code=404, detail="File not found")
+    # Once a file has a published reference, the same bytes cannot be private.
+    published = next(
+        (item for item in references if item.is_active and item.is_published), None
+    )
+    record = published or references[0]
 
-    if not (record.is_active and record.is_published):
+    if published is None:
         bearer = request.headers.get("authorization", "")
         credentials = (
             HTTPAuthorizationCredentials(scheme="Bearer", credentials=bearer[7:])
@@ -57,6 +63,15 @@ def download_document_file(
     # Reject symlinks and unexpected filesystem locations.
     if candidate.is_symlink() or candidate.resolve().parent != root or not candidate.is_file():
         raise HTTPException(status_code=404, detail="File not found")
+    # Count actual validated file responses, not arbitrary POST requests.
+    # An interrupted transfer may still count as an attempted download.
+    if published is not None:
+        db.query(Document).filter(Document.id == published.id).update(
+            {Document.download_count: func.coalesce(Document.download_count, 0) + 1},
+            synchronize_session=False,
+        )
+        db.commit()
+
     # Force download, avoid browser sniffing and caching private student documents.
     mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     return FileResponse(
@@ -105,7 +120,7 @@ def get_document_public(document_id: int, db: Session = Depends(get_db)):
 
 @router.post("/public/{document_id}/download")
 def increment_download_count(document_id: int, db: Session = Depends(get_db)):
-    """Public endpoint - increment download counter"""
+    """Legacy endpoint. Count only validated file responses, never bare clicks."""
     document = db.query(Document).filter(
         Document.id == document_id,
         Document.is_active == True,
@@ -113,11 +128,7 @@ def increment_download_count(document_id: int, db: Session = Depends(get_db)):
     ).first()
     if not document:
         raise HTTPException(status_code=404, detail="Document not found")
-
-    document.download_count += 1
-    db.commit()
-
-    return {"message": "Download count incremented"}
+    return {"message": "Downloads are counted when files are served"}
 
 
 @router.get("", response_model=List[DocumentResponse])

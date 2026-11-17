@@ -1,12 +1,12 @@
 """Enforce one pending/active club membership per student and club.
 
-Revision ID: 0009_unique_open_club_applications
+Revision ID: 0009_club_open_unique
 Revises: 0008_force_password_rotation
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0009_unique_open_club_applications"
+revision = "0009_club_open_unique"
 down_revision = "0008_force_password_rotation"
 branch_labels = None
 depends_on = None

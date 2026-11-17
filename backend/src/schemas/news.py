@@ -1,7 +1,14 @@
 from pydantic import BaseModel, Field, field_validator
 from src.utils.html_sanitizer import sanitize_cms_html
 from typing import Optional, List
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+def normalize_utc(value: Optional[datetime]) -> Optional[datetime]:
+    """Persist UTC without tzinfo in the existing timestamp-without-timezone column."""
+    if value is not None and value.tzinfo is not None:
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
 
 
 class NewsBase(BaseModel):
@@ -18,6 +25,12 @@ class NewsBase(BaseModel):
     tags: Optional[List[str]] = None
     status: str = Field(default="draft", pattern="^(draft|published|archived)$")
     publish_date: Optional[datetime] = None
+
+    @field_validator("publish_date")
+    @classmethod
+    def normalize_publish_date(cls, value: Optional[datetime]) -> Optional[datetime]:
+        return normalize_utc(value)
+
     cover_image: Optional[str] = None
     is_pinned: bool = False
     seo_title: Optional[str] = None
@@ -45,6 +58,12 @@ class NewsUpdate(BaseModel):
     tags: Optional[List[str]] = None
     status: Optional[str] = Field(None, pattern="^(draft|published|archived)$")
     publish_date: Optional[datetime] = None
+
+    @field_validator("publish_date")
+    @classmethod
+    def normalize_publish_date(cls, value: Optional[datetime]) -> Optional[datetime]:
+        return normalize_utc(value)
+
     cover_image: Optional[str] = None
     is_pinned: Optional[bool] = None
     seo_title: Optional[str] = None

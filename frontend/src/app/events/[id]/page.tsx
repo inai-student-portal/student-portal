@@ -8,6 +8,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, notFound } from 'next/navigation';
 import { eventsAPI, getImageUrl } from '@/lib/api';
+import { formatCalendarDate } from '@/lib/calendar-dates';
 
 export default function EventDetailsPage() {
   const { msg, formatLocale } = useLocale();
@@ -114,7 +115,7 @@ export default function EventDetailsPage() {
         </Group>
 
         <Text c="dimmed" size="sm" mb={40}>
-          {event.event_date ? new Date(event.event_date).toLocaleDateString(formatLocale) : msg("Дата не указана")}
+          {formatCalendarDate(event.event_date, formatLocale) || msg("Дата не указана")}
           {event.event_time && ` • ${event.event_time}`}
           {event.location && ` • ${event.location}`}
         </Text>
@@ -210,7 +211,7 @@ export default function EventDetailsPage() {
                     <Box p={32} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                       {related.event_date && (
                         <Text c="dimmed" size="13px" fw={600} mb={8} tt="uppercase">
-                          {new Date(related.event_date).toLocaleDateString(formatLocale)}
+                          {formatCalendarDate(related.event_date, formatLocale)}
                         </Text>
                       )}
                       <Title

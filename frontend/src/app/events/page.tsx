@@ -7,6 +7,7 @@ import { IconSchool, IconSearch } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { newsAPI, eventsAPI, getImageUrl } from '@/lib/api';
+import { formatCalendarDate } from '@/lib/calendar-dates';
 
 export default function EventsPage() {
   const { msg, formatLocale } = useLocale();
@@ -196,7 +197,7 @@ export default function EventsPage() {
               {visibleItems.map((item: any) => {
                 const linkHref = activeMainTab === 'Мероприятия' ? `/events/${item.id}` : `/news/${item.id}`;
                 const dateText = activeMainTab === 'Мероприятия'
-                  ? (item.event_date ? new Date(item.event_date).toLocaleDateString(formatLocale) : '')
+                  ? formatCalendarDate(item.event_date, formatLocale)
                   : (item.publish_date ? new Date(item.publish_date).toLocaleDateString(formatLocale) : '');
 
                 return (

@@ -30,6 +30,7 @@ test("public search indexes published CMS items but never private content", asyn
     title: "Күндөлүк конференция",
     slug: "search-events-test",
     content: "Открытая конференция",
+    event_date: "2027-03-01",
     status: "published",
   });
   const cmsPage = await create("pages", {

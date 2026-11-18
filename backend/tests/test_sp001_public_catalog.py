@@ -51,6 +51,15 @@ class PublicCatalogTests(unittest.TestCase):
         self.assertEqual({event["title"] for event in self.client.get(url).json()},
                          {"yesterday", "today", "tomorrow", "undated"})
 
+        catalog = "/api/admin/events/public/catalog"
+        past = self.client.get(catalog, params={"period": "past", "category": "Test"})
+        self.assertEqual(past.status_code, 200, past.text)
+        self.assertEqual([event["title"] for event in past.json()["items"]], ["yesterday"])
+        future = self.client.get(catalog, params={"period": "upcoming", "skip": 1, "limit": 1})
+        self.assertEqual(future.json()["total"], 2)
+        self.assertEqual([event["title"] for event in future.json()["items"]], ["tomorrow"])
+        self.assertEqual(self.client.get(catalog).json()["total"], 4)
+
     def test_news_catalog_includes_all_pages_but_never_drafts_or_scheduled(self):
         with self.Session.begin() as db:
             for i in range(62):

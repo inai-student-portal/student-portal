@@ -15,6 +15,7 @@ import {
 import Link from 'next/link';
 import { newsAPI, uploadAPI } from '@/lib/api';
 import { slugFromTitle } from '@/lib/slugs';
+import { localInputToUtc, utcToLocalInput } from '@/lib/datetime-local';
 
 const categories = ['События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
@@ -66,7 +67,7 @@ export default function EditNewsPage() {
       setCategory(data.category || null);
       setSelTags(data.tags || []);
       setStatus(data.status || 'draft');
-      setPublishDate(data.publish_date ? new Date(data.publish_date).toISOString().slice(0, 16) : '');
+      setPublishDate(utcToLocalInput(data.publish_date));
       setCoverImage(data.cover_image || '');
       setIsPinned(data.is_pinned || false);
       setSeoTitle(data.seo_title || '');
@@ -117,7 +118,9 @@ export default function EditNewsPage() {
         category: category || null,
         tags: selTags.length > 0 ? selTags : null,
         status: status || 'draft',
-        publish_date: publishDate ? new Date(publishDate).toISOString() : null,
+        // Do not discard stored seconds when the editor did not touch the date.
+        publish_date: utcToLocalInput(newsData?.publish_date) === publishDate
+          ? (newsData?.publish_date ?? null) : localInputToUtc(publishDate),
         cover_image: coverImage || null,
         is_pinned: isPinned,
         seo_title: seoTitle || null,
@@ -354,7 +357,7 @@ export default function EditNewsPage() {
                     classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                 />
                 <TextInput
-                    label={msg("Дата публикации")}
+                    label={`${msg("Дата публикации")} · ${msg("Бишкек (UTC+6)")}`}
                     type="datetime-local"
                     value={publishDate}
                     onChange={(e) => setPublishDate(e.currentTarget.value)}

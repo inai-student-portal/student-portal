@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.exc import IntegrityError
 from src.utils.cms_slugs import canonical_slug
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_
+from sqlalchemy import or_, and_, func
 from typing import List, Optional
 from datetime import datetime
 from src.config.database import get_db
@@ -228,10 +228,13 @@ def get_news_by_slug(
             detail="News not found"
         )
 
-    # Increment views
-    news.views += 1
+    # Atomic increment: concurrent page loads must not overwrite one another.
+    db.query(News).filter(News.id == news.id).update(
+        {News.views: func.coalesce(News.views, 0) + 1},
+        synchronize_session=False,
+    )
     db.commit()
-
+    db.refresh(news)
     return news
 
 
@@ -313,8 +316,11 @@ def get_public_news_by_id(
             detail="News not found"
         )
 
-    # Increment views
-    news.views += 1
+    # Atomic increment: concurrent page loads must not overwrite one another.
+    db.query(News).filter(News.id == news.id).update(
+        {News.views: func.coalesce(News.views, 0) + 1},
+        synchronize_session=False,
+    )
     db.commit()
-
+    db.refresh(news)
     return news

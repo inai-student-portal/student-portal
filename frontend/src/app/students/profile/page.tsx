@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Tabs, Container, Grid } from "@mantine/core";
 import { ProfileCard } from "../../../components/profile/ProfileCard";
 import { ProfileInfo } from "../../../components/profile/ProfileInfo";
@@ -9,9 +9,10 @@ import { ChangePassword } from "../../../components/profile/ChangePassword";
 import { ProfileActions } from "../../../components/profile/ProfileActions";
 import { ClubApplicationForm } from "../../../components/profile/ClubApplicationForm";
 import { ResumeForm } from "../../../components/profile/ResumeForm";
-import { profileAPI, clubsAPI, resumeAPI, authAPI, type ResumeRecord } from "@/lib/api";
+import { ResumePreview } from "../../../components/profile/ResumePreview";
+import { profileAPI, clubsAPI, resumeAPI, authAPI, APIRequestError, type ResumeRecord } from "@/lib/api";
 
-type ActiveView = "profile" | "club" | "resume";
+type ActiveView = "profile" | "club" | "resume" | "resume-preview";
 
 export default function ProfilePage() {
     const { msg } = useLocale();
@@ -23,15 +24,11 @@ export default function ProfilePage() {
     const [resumeError, setResumeError] = useState("");
     const [loading, setLoading] = useState(true);
     const [profileError, setProfileError] = useState("");
+    const [logoutError, setLogoutError] = useState("");
 
-    useEffect(() => {
-        // Browser JWT is HttpOnly; validate the session through the API.
-        void loadProfileData();
-    }, []);
-
-    const loadProfileData = async () => {
-        setLoading(true);
-        setProfileError("");
+    // The initial request starts with loading=true; unlike a user-triggered
+    // refresh it does not need synchronous state changes inside an effect.
+    const fetchProfileData = useCallback(async () => {
         try {
             // The student's own record is essential. Optional modules must not
             // make the entire profile unusable when one service is offline.
@@ -64,7 +61,7 @@ export default function ProfilePage() {
                 window.location.assign("/change-password");
                 return;
             }
-            if (message.includes("Not authenticated") || message.includes("401") || message.includes("Unauthorized")) {
+            if (error instanceof APIRequestError && error.status === 401) {
                 window.location.assign("/login");
                 return;
             }
@@ -72,6 +69,23 @@ export default function ProfilePage() {
         } finally {
             setLoading(false);
         }
+    }, []);
+
+    useEffect(() => {
+        // Browser JWT is HttpOnly; validate the session through the API.
+        // Schedule the initial request outside the synchronous effect body.
+        // Strict Mode cleanup also prevents scheduling a stale initial load.
+        let active = true;
+        void Promise.resolve().then(() => {
+            if (active) return fetchProfileData();
+        });
+        return () => { active = false; };
+    }, [fetchProfileData]);
+
+    const loadProfileData = () => {
+        setLoading(true);
+        setProfileError("");
+        return fetchProfileData();
     };
 
     const handleClubSubmit = (clubName: string) => {
@@ -99,12 +113,12 @@ export default function ProfilePage() {
     };
 
     const handleLogout = async () => {
-        setResumeError("");
+        setLogoutError("");
         try {
             await authAPI.logout();
             window.location.assign("/login");
         } catch (error: any) {
-            setResumeError(error.message || "Не удалось завершить сеанс");
+            setLogoutError(error.message || "Не удалось завершить сеанс");
         }
     };
 
@@ -147,6 +161,12 @@ export default function ProfilePage() {
                     onSubmit={handleClubSubmit}
                 />
             );
+        }
+
+        if (activeView === "resume-preview" && resumeData && resumeData.status !== "withdrawn") {
+            return <ResumePreview resume={resumeData}
+                onBack={() => setActiveView("profile")}
+                onEdit={() => setActiveView("resume")} />;
         }
 
         if (activeView === "resume") {
@@ -224,10 +244,11 @@ export default function ProfilePage() {
                         <Grid.Col span={12}>
                             <ProfileCard
                                 name={profileData.short_name || profileData.full_name}
-                                role={profileData.role === "student" ? msg("Студент") : profileData.role}
+                                role={msg("Студент")}
                             />
                         </Grid.Col>
                         <Grid.Col span={12}>
+                            {logoutError && <p role="alert" style={{ color: "#A42B2B" }}>{msg(logoutError)}</p>}
                             {clubError && <p role="alert" style={{ color: "#A42B2B" }}>{msg(clubError)}</p>}
                             {resumeError && <p role="alert" style={{ color: "#A42B2B" }}>{msg(resumeError)}</p>}
                             {(clubError || resumeError) && (
@@ -245,6 +266,7 @@ export default function ProfilePage() {
                                 onLeaveClub={(clubId) => { void handleClubAction("leave", clubId); }}
                                 onCancelApplication={(clubId) => { void handleClubAction("cancel", clubId); }}
                                 onEditResume={() => setActiveView("resume")}
+                                onPreviewResume={() => setActiveView("resume-preview")}
                                 onRevokeResume={() => { void handleRevokeResume(); }}
                                 onLogout={() => { void handleLogout(); }}
                             />

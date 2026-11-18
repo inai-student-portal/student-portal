@@ -61,7 +61,6 @@ const navItems: NavItem[] = [
     icon: <IconFileText size={20} />,
     children: [
       { label: 'Все страницы', href: '/admin/pages' },
-      { label: 'Добавить страницу', href: '/admin/pages/create' },
     ],
   },
   {
@@ -119,7 +118,12 @@ const navItems: NavItem[] = [
 export default function Sidebar({ role, onNavigate }: { role: string; onNavigate?: () => void }) {
   const { msg } = useLocale();
   const pathname = usePathname();
-  const [openSections, setOpenSections] = useState<string[]>(['Новости', 'Мероприятия']);
+  const [openSections, setOpenSections] = useState<string[]>(() => [
+    'Новости', 'Мероприятия',
+    ...navItems.filter(item => item.children?.some(child =>
+      pathname === child.href || pathname.startsWith(child.href + '/')
+    )).map(item => item.label),
+  ]);
 
   const toggle = (label: string) => {
     setOpenSections((prev) =>
@@ -139,7 +143,9 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
   const isActive = (href: string) => pathname === href;
   const isSectionActive = (item: NavItem) => {
     if (item.href) return isActive(item.href);
-    if (item.children) return item.children.some((c) => isActive(c.href));
+    if (item.children) return item.children.some((c) =>
+      isActive(c.href) || pathname.startsWith(c.href + '/')
+    );
     return false;
   };
 

@@ -1,16 +1,18 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from typing import Optional, Literal
 from datetime import datetime
 
 
-Role = Literal["student", "teacher", "news_editor", "events_editor", "resume_moderator", "admin", "superadmin"]
+AssignableRole = Literal["student", "news_editor", "events_editor", "resume_moderator", "admin", "superadmin"]
+Role = Literal[AssignableRole, "teacher"]
 
 class UserCreateAdmin(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=72)
     full_name: str
     short_name: Optional[str] = None
-    role: Role = "student"
+    role: AssignableRole = "student"
     course: Optional[str] = None
     group: Optional[str] = None
     direction: Optional[str] = None
@@ -25,6 +27,12 @@ class UserCreateAdmin(BaseModel):
 
 
 class UserUpdateAdmin(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "email", "full_name", "role", "is_active")
+
+
     email: Optional[EmailStr] = None
     full_name: Optional[str] = None
     short_name: Optional[str] = None

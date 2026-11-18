@@ -1,10 +1,11 @@
 "use client";
 
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Container, Title, Text, Group, Box, Button, SimpleGrid } from '@mantine/core';
 import { IconFileText, IconDownload, IconFile } from '@tabler/icons-react';
-import { documentsAPI, getImageUrl } from '@/lib/api';
+import { documentsAPI, getPublicDocumentDownloadUrl } from '@/lib/api';
 
 const categories = [
   { value: 'all', label: 'Все документы' },
@@ -18,34 +19,35 @@ const categories = [
 
 export default function DocumentsPage() {
   const { msg } = useLocale();
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  return <Suspense fallback={<Container size="lg" py="xl">{msg("Загрузка документов...")}</Container>}>
+    <DocumentsLibrary />
+  </Suspense>;
+}
+
+function DocumentsLibrary() {
+  const category = useSearchParams().get('category');
+  const initialCategory = categories.find(item => item.value === category)?.value ?? 'all';
+  return <DocumentsContent key={initialCategory} initialCategory={initialCategory} />;
+}
+
+function DocumentsContent({ initialCategory }: { initialCategory: string }) {
+  const { msg } = useLocale();
+  const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [documents, setDocuments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    loadDocuments();
-  }, [activeCategory]);
-
-  async function loadDocuments() {
-    try {
-      setLoading(true);
-      const category = activeCategory === 'all' ? undefined : activeCategory;
-      const data = await documentsAPI.getPublic(category);
-      setDocuments(data);
-    } catch (error) {
-      console.error('Failed to load documents:', error);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function recordDownload(docId: number) {
-    // Use native anchors so keyboard users can activate downloads and the
-    // browser does not block a window.open after an async API round trip.
-    void documentsAPI.incrementDownload(docId).catch(error => {
-      console.error("Unable to update download counter:", error);
-    });
-  }
+    let active = true;
+    setLoading(true);
+    setLoadError(false);
+    documentsAPI.getPublic(activeCategory === 'all' ? undefined : activeCategory)
+      .then(data => { if (active) setDocuments(data); })
+      .catch(() => { if (active) { setLoadError(true); setDocuments([]); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [activeCategory, retryKey]);
 
   const formatFileSize = (bytes: number) => {
     if (!bytes) return '';
@@ -99,6 +101,11 @@ export default function DocumentsPage() {
         {/* Documents Grid */}
         {loading ? (
           <Text ta="center" c="dimmed" py={40}>{msg("Загрузка документов...")}</Text>
+        ) : loadError ? (
+          <Box ta="center" py={40}>
+            <Text role="alert" c="red" mb="md">{msg("Не удалось загрузить документы.")}</Text>
+            <Button onClick={() => setRetryKey(previous => previous + 1)} color="#1A235E">{msg("Повторить загрузку")}</Button>
+          </Box>
         ) : documents.length === 0 ? (
           <Text ta="center" c="dimmed" py={40}>{msg("Документы не найдены")}</Text>
         ) : (
@@ -159,10 +166,9 @@ export default function DocumentsPage() {
                 {/* Download Button */}
                 <Button
                   component="a"
-                  href={getImageUrl(doc.file_path) || undefined}
+                  href={getPublicDocumentDownloadUrl(doc) || undefined}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => recordDownload(doc.id)}
                   disabled={!doc.file_path}
                   fullWidth
                   mt={16}

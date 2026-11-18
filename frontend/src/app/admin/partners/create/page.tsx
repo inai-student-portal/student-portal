@@ -32,7 +32,7 @@ export default function CreatePartnerPage() {
       setLogo(result.url);
     } catch (error: any) {
       console.error('Failed to upload logo:', error);
-      alert(msg("Ошибка при загрузке логотипа:") + " " + (error.message || msg("Неизвестная ошибка")));
+      alert(msg("Ошибка при загрузке логотипа:") + " " + (error.message ? msg(error.message) : msg("Неизвестная ошибка")));
     } finally {
       setUploading(false);
     }
@@ -79,7 +79,7 @@ export default function CreatePartnerPage() {
       router.push('/admin/partners');
     } catch (error: any) {
       console.error('Failed to create partner:', error);
-      alert(msg("Ошибка при создании:") + " " + (error.message || msg("Неизвестная ошибка")));
+      alert(msg("Ошибка при создании:") + " " + (error.message ? msg(error.message) : msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -162,7 +162,7 @@ export default function CreatePartnerPage() {
             </label>
             <FileInput
               placeholder={msg("Выберите изображение (JPG, PNG, до 5MB)")}
-              accept="image/*"
+              accept="image/jpeg,image/png,image/gif,image/webp"
               onChange={handleLogoUpload}
               leftSection={<IconUpload size={16} />}
               disabled={uploading}

@@ -19,6 +19,7 @@ export default function EditUserPage() {
   const id = Number(params?.id);
   const router = useRouter();
   const [form, setForm] = useState<UserForm | null>(null);
+  const [originalRole, setOriginalRole] = useState<string>();
   const [actorRole, setActorRole] = useState('admin');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -42,6 +43,7 @@ export default function EditUserPage() {
       .then(([user, actor]) => {
         if (!active) return;
         setActorRole(actor.role);
+        setOriginalRole(user.role);
         setForm({
           email: user.email ?? '', full_name: user.full_name ?? '',
           short_name: user.short_name ?? '', role: user.role ?? 'student',
@@ -60,9 +62,7 @@ export default function EditUserPage() {
 
   const isPrivileged = USER_ROLE_OPTIONS.some(item => item.value === form?.role && item.privileged);
   const mayEdit = actorRole === 'superadmin' || !isPrivileged;
-  const options = actorRole === 'superadmin'
-    ? assignableRoleOptions(actorRole)
-    : assignableRoleOptions(actorRole);
+  const options = assignableRoleOptions(actorRole, originalRole);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

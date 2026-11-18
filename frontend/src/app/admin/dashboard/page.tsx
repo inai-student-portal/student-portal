@@ -11,7 +11,7 @@ import {
   IconClock,
 } from '@tabler/icons-react';
 import { Avatar, Button } from '@mantine/core';
-import { authAPI, dashboardAPI } from '@/lib/api';
+import { dashboardAPI } from '@/lib/api';
 
 export default function DashboardPage() {
   const { msg, formatLocale } = useLocale();
@@ -27,17 +27,10 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    // JWT is HttpOnly: never inspect document.cookie.
-    // Verify session and admin role through the actual backend API.
-    void authAPI.getMe()
-      .then((user: { role: string }) => {
-        if (user.role !== 'admin' && user.role !== 'superadmin') {
-          window.location.assign('/login');
-          return;
-        }
-        void loadDashboardData();
-      })
-      .catch(() => { window.location.assign('/login'); });
+    // AdminLayout verifies the session and staff route before rendering
+    // children. Repeating /api/auth/me here could turn a temporary outage
+    // into a false logout instead of allowing the layout's retry flow.
+    void loadDashboardData();
   }, []);
 
   async function loadDashboardData() {

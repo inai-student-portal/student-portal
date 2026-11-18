@@ -65,7 +65,7 @@ def _store(file: UploadFile, category: str, max_bytes: int) -> UploadResponse:
 
 
 @router.post("/news", response_model=UploadResponse)
-async def upload_news_image(
+def upload_news_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_permission('news:manage')),
@@ -74,7 +74,7 @@ async def upload_news_image(
 
 
 @router.post("/events", response_model=UploadResponse)
-async def upload_event_image(
+def upload_event_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_permission('events:manage')),
@@ -83,7 +83,7 @@ async def upload_event_image(
 
 
 @router.post("/clubs", response_model=UploadResponse)
-async def upload_club_image(
+def upload_club_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
@@ -92,7 +92,7 @@ async def upload_club_image(
 
 
 @router.post("/teachers", response_model=UploadResponse)
-async def upload_teacher_photo(
+def upload_teacher_photo(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
@@ -101,7 +101,7 @@ async def upload_teacher_photo(
 
 
 @router.post("/programs", response_model=UploadResponse)
-async def upload_program_image(
+def upload_program_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
@@ -110,7 +110,7 @@ async def upload_program_image(
 
 
 @router.post("/documents", response_model=UploadResponse)
-async def upload_document(
+def upload_document(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
@@ -119,7 +119,7 @@ async def upload_document(
 
 
 @router.post("/partners", response_model=UploadResponse)
-async def upload_partner_logo(
+def upload_partner_logo(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
@@ -128,7 +128,7 @@ async def upload_partner_logo(
 
 
 @router.post("/pages", response_model=UploadResponse)
-async def upload_page_image(
+def upload_page_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),

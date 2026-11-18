@@ -88,7 +88,7 @@ def illustrative_cover(category, name, order):
 def seed_public_content(db):
     """Add missing records without overwriting edits, users, or uploaded documents."""
     require_demo()
-    from src.models import Club, Document, Event, News, Partner, Program, Setting, Teacher
+    from src.models import Club, Document, Event, News, Page, Partner, Program, Setting, Teacher
 
     data = json.loads((CONTENT_DIR / "inai_public.json").read_text(encoding="utf-8"))
     added = 0
@@ -126,9 +126,43 @@ def seed_public_content(db):
             status="published", is_active=True,
         ))
 
+    # A clearly labelled fictional CMS page makes the Pages list non-empty
+    # for reviewers and allows a complete editor -> published preview tour.
+    add_if_missing(Page, "slug", dict(
+        slug="demo-student-portal-guide",
+        title="ДЕМО — Возможности студенческого портала",
+        content="<p>Это вымышленная страница для демонстрации редактора портала. "
+                "Она не является официальной публикацией INAI.</p>"
+                "<p>Администратор может изменить текст, опубликовать его "
+                "и затем открыть страницу для просмотра.</p>",
+        content_blocks=[{
+            "type": "text",
+            "content": "<p>Демонстрационная страница CMS. "
+                       "Содержимое можно изменять в панели администратора.</p>",
+            "layout": "left",
+            "image_url": "",
+        }],
+        template_type="default", show_in_menu=False, menu_location="none",
+        menu_order=0, is_active=True, is_published=True,
+    ))
+
     for order, row in enumerate(data["documents"]):
         official_url(row["file_path"])
         add_if_missing(Document, "file_path", dict(row, file_type="application/pdf", author="INAI.KG", order=order, is_active=True, is_published=True))
+
+    # Remove public visibility of only the two withdrawn snapshot links on refresh.
+    # Keep the records for admin review, and don't touch a staff replacement PDF.
+    withdrawn_demo_links = {
+        "inai-admission-rules-2026-27.pdf": "%D0%9F%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0%20%D0%BF%D1%80%D0%B8%D0%B5%D0%BC%D0%B0%202026-2027.pdf",
+        "inai-tuition-2026-27.pdf": "%D0%9F%D1%80%D0%B5%D0%B9%D1%81%D0%BA%D1%83%D1%80%D0%B0%D0%BD%D1%82%202026%D0%B3.-2027%D0%B3..pdf",
+    }
+    for filename, tail in withdrawn_demo_links.items():
+        row = db.query(Document).filter_by(
+            file_name=filename, author="INAI.KG", version="2026/27",
+            file_path="https://inai.kg/uploads/filemanager/" + tail,
+        ).first()
+        if row is not None:
+            row.is_published = False
 
     official_url(data["clubs_source"])
     for row in data["clubs"]:

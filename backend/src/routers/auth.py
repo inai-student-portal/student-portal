@@ -7,6 +7,7 @@ from src.models.user import User
 from src.schemas.auth import LoginRequest, TokenResponse, UserResponse, ChangePasswordRequest
 from src.utils.auth import verify_password, create_access_token, get_password_hash, ACCESS_TOKEN_EXPIRE_MINUTES
 from src.utils.dependencies import get_current_user
+from src.utils.permissions import PRIVILEGED_ROLES
 from src.utils.login_throttle import keys_for, enforce_login_limit, remember_failure
 from src.routers.mfa import consume_second_factor
 
@@ -32,7 +33,14 @@ def login(login_data: LoginRequest, request: Request, response: Response, db: Se
         login_data.password,
         user.hashed_password if user else _UNKNOWN_USER_HASH,
     )
-    if not user or not valid_password or not user.is_active:
+    is_student = user is not None and user.role == "student"
+    is_staff = user is not None and user.role in PRIVILEGED_ROLES
+    # API clients may omit the audience. Both browser forms send it explicitly.
+    audience_allowed = (
+        (is_student and login_data.audience in (None, "student"))
+        or (is_staff and login_data.audience in (None, "staff"))
+    )
+    if not user or not valid_password or not user.is_active or not audience_allowed:
         remember_failure(db, client_hash, account_hash, now)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Burger, Drawer, UnstyledButton, TextInput, Menu, Divider, Stack } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { IconSearch, IconChevronDown, IconExternalLink } from '@tabler/icons-react';
 import Link from 'next/link';
-import { pagesAPI } from '@/lib/api';
+import { authAPI, pagesAPI } from '@/lib/api';
 import { useLocale } from '@/components/layout/LocaleProvider';
 import { LocalePicker } from '@/components/layout/LocalePicker';
+import { STUDENT_LOGIN, STUDENT_PASSWORD_CHANGE, STUDENT_PROFILE } from "@/lib/account-navigation";
 import type { TranslationKey } from '@/lib/i18n';
 
 function getLinks(t: (key: TranslationKey) => string) {
@@ -34,8 +35,6 @@ function getLinks(t: (key: TranslationKey) => string) {
         menuLocation: 'applicants',
         sublinks: [
             { label: t('academicPrograms'), link: '/applicants/programs' },
-            // Добавили Каталог дисциплин сюда:
-            { label: t('catalog'), link: '/applicants/catalog' },
             { label: t('admissionsRules'), link: '/applicants/rules' },
             { label: t('daad'), link: '/applicants/daad' },
         ]
@@ -55,7 +54,6 @@ function getLinks(t: (key: TranslationKey) => string) {
         sublinks: [
             { label: t('alumniAssociation'), link: '/alumni/association' },
             { label: t('regulations'), link: '/alumni/docs' },
-            { label: t('events'), link: '/alumni/events' },
         ]
     },
     { link: '/contacts', label: t('contacts'), hasDropdown: false },
@@ -63,13 +61,26 @@ function getLinks(t: (key: TranslationKey) => string) {
 }
 
 export function Header() {
-    const { t } = useLocale();
+    const { t, msg } = useLocale();
     const links = getLinks(t);
     const [opened, { toggle, close }] = useDisclosure(false);
     const isDesktop = useMediaQuery('(min-width: 1024px)'); // Tailwind lg used by the header below.
     const [searchQuery, setSearchQuery] = useState('');
     const [dynamicPages, setDynamicPages] = useState<any[]>([]);
     const router = useRouter();
+    const pathname = usePathname();
+    const [session, setSession] = useState<{ role: string; must_change_password: boolean } | null>(null);
+    const student = session?.role === "student" ? session : null;
+    const accountHref = student?.must_change_password ? STUDENT_PASSWORD_CHANGE
+        : student ? STUDENT_PROFILE : STUDENT_LOGIN;
+    const accountLabel = student ? msg("Личный кабинет") : msg("Войти");
+
+    useEffect(() => {
+        let active = true;
+        void authAPI.getMe().then(user => { if (active) setSession(user); })
+            .catch(() => { if (active) setSession(null); });
+        return () => { active = false; };
+    }, [pathname]);
 
     useEffect(() => {
         loadMenuPages();
@@ -107,13 +118,6 @@ export function Header() {
 
             {/* Левая колонка: Личный профиль + Учебный процесс */}
             <div style={{ flex: 1 }}>
-                <Menu.Item
-                    component="a"
-                    href="/students/profile"
-                    style={{ fontWeight: 700, color: "#1A235E", marginBottom: "4px" }}
-                >
-                    {t('profile')}
-                </Menu.Item>
                 <Divider label={t('academicProcess')} labelPosition="left" my="xs" />
                 <Menu.Item component="a" href="/students/documents">{t('documents')}</Menu.Item>
                 <Menu.Item component="a" href="/students/daad">{t('daad')}</Menu.Item>
@@ -129,8 +133,6 @@ export function Header() {
                 >
                     Ebilim
                 </Menu.Item>
-                <Menu.Item component="a" href="/students/rating">{t('rating')}</Menu.Item>
-                <Menu.Item component="a" href="/students/profile">{t('resume')}</Menu.Item>
             </div>
 
             {/* Вертикальный разделитель */}
@@ -194,8 +196,13 @@ export function Header() {
                         <LocalePicker withinPortal={false} />
                     </div>
 
-                    <div className="lg:hidden">
-                        <Burger opened={opened} onClick={toggle} size="sm" aria-label={t('menu')} aria-expanded={opened} />
+                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                        <Link href={accountHref} className="rounded-lg px-2 py-2 text-sm font-semibold text-[#1A235E] hover:bg-slate-100 sm:px-3">
+                            {accountLabel}
+                        </Link>
+                        <div className="lg:hidden">
+                            <Burger opened={opened} onClick={toggle} size="sm" aria-label={t('menu')} aria-expanded={opened} />
+                        </div>
                     </div>
                 </div>
 
@@ -312,7 +319,6 @@ export function Header() {
                                 <div className="pl-4 mt-1 flex flex-col gap-2">
                                     {link.isSpecialStudents ? (
                                         <>
-                                            <Link href="/students/profile" className="text-sm text-blue-600" onClick={close}>• {t('profile')}</Link>
                                             <Link href="/students/schedule" className="text-sm text-gray-600" onClick={close}>• {t('schedule')}</Link>
                                             <Link href="/students/exams" className="text-sm text-gray-600" onClick={close}>• {t('exams')}</Link>
                                             <Link href="/students/senate" className="text-sm text-gray-600" onClick={close} >• {t('senate')}</Link>
@@ -320,7 +326,6 @@ export function Header() {
                                             <Link href="https://lms.inai.kg/" target="_blank" className="text-sm text-orange-600" onClick={close}>• Ebilim</Link>
                                             <Link href="/students/seniors?tab=bachelor" className="text-sm text-gray-600" onClick={close}>• {t('bachelorAlumni')}</Link>
                                             <Link href="/students/seniors?tab=master" className="text-sm text-gray-600" onClick={close}>• {t('masterAlumni')}</Link>
-                                            <Link href="/students/profile" className="text-sm text-gray-600" onClick={close}>• {t('resume')}</Link>
                                         </>
                                     ) : (
                                         link.sublinks?.map(sub => (

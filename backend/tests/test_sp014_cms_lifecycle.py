@@ -59,6 +59,7 @@ class CMSLifecycleTests(unittest.TestCase):
             created = self.client.post(endpoint, json={
                 "title": f"Safe CMS {kind}", "slug": f"safe-cms-{kind}",
                 "content": payload, "status": "published",
+                **({"event_date": "2026-11-17"} if kind == "events" else {}),
             })
             self.assertEqual(created.status_code, 201, created.text)
             record_id = created.json()["id"]
@@ -175,7 +176,13 @@ class CMSLifecycleTests(unittest.TestCase):
         event_id = created.json()["id"]
         self.assertEqual(self.client.get(f"/api/admin/events/public/{event_id}").status_code, 404)
         self.assertEqual(self.client.get("/api/admin/events/slug/conference").status_code, 404)
-        self.assertEqual(self.client.put(f"/api/admin/events/{event_id}", json={"status": "published"}).status_code, 200)
+        self.assertEqual(
+            self.client.put(f"/api/admin/events/{event_id}", json={"status": "published"}).status_code,
+            422,
+        )
+        self.assertEqual(self.client.put(f"/api/admin/events/{event_id}", json={
+            "status": "published", "event_date": "2027-04-01",
+        }).status_code, 200)
         self.assertEqual(self.client.get(f"/api/admin/events/public/{event_id}").status_code, 200)
         self.assertEqual(self.client.get("/api/admin/events/slug/conference").status_code, 200)
         self.assertIn(event_id, [e["id"] for e in self.client.get("/api/admin/events/public/list").json()])

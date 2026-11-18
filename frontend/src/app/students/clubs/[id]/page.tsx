@@ -8,7 +8,10 @@ import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 
-import { clubsAPI, getImageUrl } from '@/lib/api';
+import { clubPath, withClubReturnPath } from '@/lib/account-navigation';
+import { APIRequestError, clubsAPI, getImageUrl } from '@/lib/api';
+
+type MembershipState = 'loading' | 'guest' | 'student' | 'staff' | 'password' | 'unavailable';
 
 const validateContact = (value: string): boolean => {
   const telegramRegex = /^@[a-zA-Z0-9_]{3,32}$/;
@@ -17,59 +20,95 @@ const validateContact = (value: string): boolean => {
 };
 
 export default function ClubDetailsPage() {
-  const { msg } = useLocale();
   const params = useParams();
   const currentId = params?.id as string;
+  // Changing clubs must discard the previous club's form and in-flight state.
+  return <ClubDetails key={currentId} currentId={currentId} />;
+}
+
+function membershipStateFromError(error: unknown): MembershipState {
+  if (error instanceof APIRequestError && error.status === 401) return 'guest';
+  if (error instanceof APIRequestError && error.status === 403) {
+    return error.message === 'Password update required' ? 'password' : 'staff';
+  }
+  return 'unavailable';
+}
+
+function ClubDetails({ currentId }: { currentId: string }) {
+  const { msg } = useLocale();
 
   const [club, setClub] = useState<any>(null);
   const [myClubs, setMyClubs] = useState<any[]>([]);
-  const [loadingClubs, setLoadingClubs] = useState(true);
-  const [membershipError, setMembershipError] = useState(false);
+  const [membershipState, setMembershipState] = useState<MembershipState>('loading');
   const [loadingClub, setLoadingClub] = useState(true);
   const [contact, setContact] = useState('');
   const [contactError, setContactError] = useState('');
   const [actionError, setActionError] = useState('');
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<'missing' | 'unavailable' | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    loadClubData();
-    loadMyClubs();
+    let active = true;
+    // These requests belong to one keyed club page. Late responses from an
+    // old slug must never overwrite the selected club or its membership.
+    void clubsAPI.getClubBySlug(currentId)
+      .then(data => { if (active) setClub(data); })
+      .catch(error => {
+        if (active) setLoadError(
+          error instanceof APIRequestError && error.status === 404 ? 'missing' : 'unavailable'
+        );
+      })
+      .finally(() => { if (active) setLoadingClub(false); });
+
+    void clubsAPI.getMyClubs()
+      .then(data => {
+        if (!active) return;
+        setMyClubs(data);
+        setMembershipState('student');
+      })
+      .catch(error => {
+        if (!active) return;
+        setMyClubs([]);
+        setMembershipState(membershipStateFromError(error));
+      });
+    return () => { active = false; };
   }, [currentId]);
 
   const loadClubData = async () => {
     setLoadingClub(true);
-    setLoadError(false);
+    setLoadError(null);
     try {
       const clubData = await clubsAPI.getClubBySlug(currentId);
       setClub(clubData);
     } catch (error) {
-      console.error("Failed to load club:", error);
-      setLoadError(true);
+      setLoadError(error instanceof APIRequestError && error.status === 404 ? "missing" : "unavailable");
     } finally {
       setLoadingClub(false);
     }
   };
 
   const loadMyClubs = async () => {
-    setLoadingClubs(true);
-    setMembershipError(false);
+    setMembershipState('loading');
     try {
-      const clubs = await clubsAPI.getMyClubs();
-      setMyClubs(clubs);
+      setMyClubs(await clubsAPI.getMyClubs());
+      setMembershipState('student');
     } catch (error) {
-      console.error("Failed to load club memberships:", error);
-      // Unknown membership state must never be treated as no application.
-      setMembershipError(true);
+      // A guest must sign in, staff can't apply, and transient errors can retry.
       setMyClubs([]);
-    } finally {
-      setLoadingClubs(false);
+      setMembershipState(membershipStateFromError(error));
     }
   };
 
   if (loadingClub) {
-    return <Container size="lg" py={80}>Loading...</Container>;
+    return <Container size="lg" py={80} role="status">{msg("Загрузка...")}</Container>;
+  }
+
+  if (loadError === 'missing') {
+    return <Container size="lg" py={80}>
+      <Text role="status" mb="md">{msg("Страница клуба пока не опубликована.")}</Text>
+      <Button component={Link} href="/students/clubs">{msg("Студенческие клубы")}</Button>
+    </Container>;
   }
 
   if (loadError || !club) {
@@ -85,10 +124,7 @@ export default function ClubDetailsPage() {
 
   const handleSubmit = async () => {
     setActionError('');
-    if (loadingClubs || membershipError) {
-      setActionError('Не удалось проверить статус заявки. Повторите загрузку.');
-      return;
-    }
+    if (membershipState !== 'student' || submitting) return;
     if (!validateContact(contact.trim())) {
       setContactError('Введите @username или номер +996XXXXXXXXX');
       return;
@@ -109,7 +145,7 @@ export default function ClubDetailsPage() {
   };
 
   const handleCancelOrLeave = async () => {
-    if (!membership || membershipError) return;
+    if (!membership || membershipState !== 'student' || submitting) return;
     setActionError('');
     setSubmitting(true);
     try {
@@ -170,34 +206,38 @@ export default function ClubDetailsPage() {
             <Text c="#495057" size="lg" lh={1.7} mb={48}>{club.description}</Text>
           )}
 
-          {/* Основные направления */}
+          {!!club.activities?.length && <>
           <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>{msg("Основные направления деятельности")}</Title>
           <List spacing="sm" size="md" c="#495057" mb={60} style={{ paddingLeft: '20px' }}>
             {club.activities?.map((act: string, idx: number) => <List.Item key={idx}>{act}</List.Item>)}
           </List>
 
-          {/* Почему стоит вступить */}
+          </>}
+
+          {(club.quote || club.image_url) && (
           <Grid gutter={60} align="center" mb={60}>
-            <Grid.Col span={{ base: 12, md: 7 }}>
+            {club.quote && <Grid.Col span={{ base: 12, md: 7 }}>
               <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>{msg("Почему стоит вступить в клуб?")}</Title>
               <Box style={{ borderLeft: '4px solid #1A235E', paddingLeft: '20px' }}>
                 <Text c="#495057" size="md" lh={1.7}>{club.quote}</Text>
               </Box>
-            </Grid.Col>
+            </Grid.Col>}
             <Grid.Col span={{ base: 12, md: 5 }}>
               <Box style={{ position: 'relative', width: '100%', height: '250px' }}>
                 {club.image_url ? <Image src={getImageUrl(club.image_url)} alt={msg("Изображение клуба {0}", club.name)} fill style={{ objectFit: 'contain' }} unoptimized /> : <Box className="h-full flex items-center justify-center bg-gray-50 rounded-lg"><Text c="dimmed">{msg("Фото клуба пока не добавлено")}</Text></Box>}
               </Box>
             </Grid.Col>
-          </Grid>
+          </Grid>)}
 
-          {/* Что это дает */}
+          {!!club.benefits?.length && <>
           <Title order={2} style={{ fontSize: '22px' }} c="#212529" mb={24}>{msg("Что это дает студенту?")}</Title>
           <List spacing="sm" size="md" c="#495057" mb={80} style={{ paddingLeft: '20px' }}>
             {club.benefits?.map((ben: string, idx: number) => <List.Item key={idx}>{ben}</List.Item>)}
           </List>
 
-          {/* Карточка лидера */}
+          </>}
+
+          {club.leader_name && (
           <Box style={{
             display: 'flex', gap: '24px', alignItems: 'center',
             backgroundColor: 'white', borderRadius: '16px', padding: '24px',
@@ -213,26 +253,34 @@ export default function ClubDetailsPage() {
               <Text c="dimmed" fz="13px" mb={12} lh={1.4}>{club.leader_role}</Text>
               <Text c="dimmed" fz="13px">{club.leader_email}</Text>
             </Box>
-          </Box>
+          </Box>)}
 
           {/* A club application saves only the selected club and a contact method. */}
           <Box style={{ maxWidth: '700px', margin: '0 auto', backgroundColor: 'white', borderRadius: '24px', padding: '40px 32px', boxShadow: '0 20px 50px rgba(0,0,0,0.05)', border: '1px solid #f1f3f5' }}>
             <Title order={2} ta="center" c="#212529" style={{ fontSize: '30px' }} mb={24}>
               {msg("Вступить в клуб")}
             </Title>
-            {actionError && <Text role="alert" c="red" mb="md">{actionError}</Text>}
-            {membershipError && (
-              <Box role="alert" ta="center" mb="md">
-                <Text c="red" size="sm" mb="sm">
-                  {msg("Статус ваших заявок недоступен. Для подачи заявки войдите в личный кабинет или повторите проверку статуса.")}
-                </Text>
-                <Group justify="center">
-                  <Button component={Link} href="/login" variant="outline">{msg("Войти")}</Button>
-                  <Button variant="light" onClick={() => void loadMyClubs()}>{msg("Повторить проверку")}</Button>
-                </Group>
+            {actionError && <Text role="alert" c="red" mb="md">{msg(actionError)}</Text>}
+            {membershipState === 'loading' ? (
+              <Text ta="center" role="status">{msg("Загрузка...")}</Text>
+            ) : membershipState === 'guest' ? (
+              <Box ta="center">
+                <Text mb="sm">{msg("Войдите в аккаунт, чтобы подать заявку в клуб.")}</Text>
+                <Button component={Link} href={withClubReturnPath("/login", clubPath(currentId))}>{msg("Войти")}</Button>
               </Box>
-            )}
-            {membershipError ? null : isSuccess ? (
+            ) : membershipState === 'staff' ? (
+              <Text ta="center">{msg("Подать заявку в клуб могут только студенты.")}</Text>
+            ) : membershipState === 'password' ? (
+              <Box ta="center">
+                <Text mb="sm">{msg("Чтобы продолжить, смените временный пароль.")}</Text>
+                <Button component={Link} href={withClubReturnPath("/change-password", clubPath(currentId))}>{msg("Изменить пароль")}</Button>
+              </Box>
+            ) : membershipState === 'unavailable' ? (
+              <Box role="alert" ta="center">
+                <Text c="red" size="sm" mb="sm">{msg("Не удалось проверить статус заявки. Повторите загрузку.")}</Text>
+                <Button variant="light" onClick={() => void loadMyClubs()}>{msg("Повторить проверку")}</Button>
+              </Box>
+            ) : isSuccess ? (
               <Text role="status" ta="center" c="teal">{msg("Заявка сохранена и ожидает решения администратора. Проверить её статус можно в личном кабинете.")}</Text>
             ) : membership ? (
               <Box ta="center">
@@ -251,9 +299,9 @@ export default function ClubDetailsPage() {
                 <Text mb="sm" c="dimmed" size="sm">{msg("Для заявки требуется только контакт. Имя и учебная группа берутся из вашей учётной записи.")}</Text>
                 <TextInput label={msg("Контакт в Telegram или WhatsApp")} placeholder={msg("@username или +996XXXXXXXXX")}
                   value={contact} onChange={event => { setContact(event.currentTarget.value); setContactError(''); }}
-                  error={contactError} styles={inputStyles(!!contactError)} mb="lg" />
-                <Button fullWidth size="lg" color="#141A51" loading={submitting || loadingClubs}
-                  disabled={submitting || loadingClubs || membershipError} onClick={handleSubmit}>{msg("Отправить заявку")}</Button>
+                  error={msg(contactError)} styles={inputStyles(!!contactError)} mb="lg" />
+                <Button fullWidth size="lg" color="#141A51" loading={submitting}
+                  disabled={submitting} onClick={handleSubmit}>{msg("Отправить заявку")}</Button>
               </Box>
             )}
           </Box>

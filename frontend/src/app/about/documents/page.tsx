@@ -2,7 +2,8 @@
 
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
-import { Container, Title, Text, Group, Grid, UnstyledButton } from '@mantine/core';
+import Link from 'next/link';
+import { Button, Container, Title, Text, Group, Grid, UnstyledButton } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 
 import { monKrDocuments, kgipiDocuments } from '../../../data/normativeDocsData';
@@ -83,11 +84,15 @@ export default function NormativeDocumentsPage() {
 
         </Grid>
 
-        <Text size="sm" mt="lg">
-          <a className="underline text-[#1A235E]" href={inaiSources.normative} target="_blank" rel="noopener noreferrer">
-            {msg('Все нормативные документы на сайте INAI')}
-          </a>
-        </Text>
+        <Group mt="lg">
+          <Button component={Link} href="/students/documents?category=regulations" variant="outline" color="#1A235E" className="wrap-button">
+            {msg("Положения в библиотеке портала")}
+          </Button>
+          <Button component="a" href={inaiSources.normative} target="_blank" rel="noopener noreferrer"
+            variant="subtle" color="#1A235E" className="wrap-button">
+            {msg("Все нормативные документы на сайте INAI")}
+          </Button>
+        </Group>
       </Container>
     </div>
   );

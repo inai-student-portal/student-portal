@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Index, text
 from datetime import datetime
 from src.config.database import Base
 
@@ -13,3 +13,13 @@ class ClubMembership(Base):
     status = Column(String, default="active")  # "active", "pending", "left"
     joined_at = Column(DateTime, default=datetime.utcnow)
     left_at = Column(DateTime, nullable=True)
+
+# Keep historical left/rejected rows while forbidding concurrent duplicate
+# pending/active memberships. The database, not a pre-insert SELECT, enforces it.
+Index(
+    "uq_club_member_open_application",
+    ClubMembership.user_id, ClubMembership.club_id,
+    unique=True,
+    postgresql_where=text("status IN ('pending', 'active')"),
+    sqlite_where=text("status IN ('pending', 'active')"),
+)

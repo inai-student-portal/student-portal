@@ -1,52 +1,52 @@
 "use client";
 
-import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Container, Title, Text, Group, Button, Grid, UnstyledButton, Box } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 import Link from 'next/link';
-import { bachelorSidebarMenu, masterSidebarMenu, admissionRulesData } from '../../../data/admissionData';
+import { bachelorSidebarMenu, masterSidebarMenu } from '../../../data/admissionData';
 import { inaiSources } from '@/data/inaiSources';
 
 export default function AdmissionRulesPage() {
   const { msg } = useLocale();
-  const [degree, setDegree] = useState<'bachelor' | 'master'>('bachelor');
-  const [activeTab, setActiveTab] = useState('Правила приема студентов');
+  return <Suspense fallback={<Container size="lg" py="xl">{msg("Загрузка...")}</Container>}>
+    <AdmissionRules />
+  </Suspense>;
+}
 
-  // Динамически выбираем меню и контент в зависимости от выбранной степени
-  const currentMenu = degree === 'bachelor' ? bachelorSidebarMenu : masterSidebarMenu;
-  const currentData = degree === 'bachelor' ? admissionRulesData.bachelor : admissionRulesData.master;
+function AdmissionRules() {
+  const degree = useSearchParams().get('degree') === 'master' ? 'master' : 'bachelor';
+  return <AdmissionRulesContent key={degree} degree={degree} />;
+}
+
+function AdmissionRulesContent({ degree }: { degree: 'bachelor' | 'master' }) {
+  const { msg } = useLocale();
+  const [activeTab, setActiveTab] = useState('Правила приема студентов');
   const officialPage = inaiSources.admissions[degree];
+  const currentMenu = degree === 'bachelor' ? bachelorSidebarMenu : masterSidebarMenu.filter(item => item !== 'Портал заявок');
   const officialTabs: Record<string, string> = degree === 'bachelor' ? {
-    'План приема': inaiSources.intakePlan2026,
+    'План приема': officialPage + '#p2',
     'Документы для поступления': officialPage + '#p3',
     'Портал заявок': officialPage + '#p4',
     'Для иностранных граждан': officialPage + '#p5',
-    'Стипендия ДААД': officialPage + '#p6',
-    'Образцы договоров': inaiSources.agreement,
-    'Контакты приемной комиссии': officialPage + '#p9',
-    'Стоимость обучения': inaiSources.fees2026,
+    'Стипендия ДААД': inaiSources.daad.bachelor,
+    'Образцы договоров': officialPage + '#p8',
+    'Контакты приемной комиссии': inaiSources.admissionsContact,
+    'Стоимость обучения': inaiSources.admissionsTuition,
   } : {
     'Документы для поступления': officialPage + '#p2',
-    'Портал заявок': officialPage + '#p2',
-    'Стипендия ДААД': officialPage + '#p3',
+    'Стипендия ДААД': inaiSources.daad.master,
     'Примерное задание программирование': officialPage + '#p4',
-    'Контакты приемной комиссии': inaiSources.admissions.bachelor + '#p9',
-    'Стоимость обучения': inaiSources.fees2026,
-  };
-
-  // Функция для смены степени. Она также сбрасывает боковое меню на первую вкладку
-  const handleDegreeChange = (newDegree: 'bachelor' | 'master') => {
-    setDegree(newDegree);
-    setActiveTab('Правила приема студентов');
+    'Контакты приемной комиссии': inaiSources.admissionsContact,
+    'Стоимость обучения': inaiSources.admissionsTuition,
   };
 
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
       <Container size="lg">
         
-        <OriginalLanguageNotice />
         {/* Хлебные крошки */}
         <Group gap={8} mb={32}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
@@ -55,14 +55,14 @@ export default function AdmissionRulesPage() {
           </Text>
         </Group>
 
-        <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '42px', textTransform: 'uppercase' }}>
+        <Title order={1} c="#1A235E" mb={40} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: 'clamp(1.75rem, 7vw, 2.625rem)', textTransform: 'uppercase' }}>
           {msg("Правила приема студентов")}
         </Title>
 
         {/* Переключатель степени */}
         <Group mb={60} gap={16}>
           <Button 
-            onClick={() => handleDegreeChange('bachelor')}
+            component={Link} href="/applicants/rules" aria-current={degree === "bachelor" ? "page" : undefined}
             variant={degree === 'bachelor' ? 'filled' : 'outline'}
             color="#1A235E"
             size="md"
@@ -76,7 +76,7 @@ export default function AdmissionRulesPage() {
             {msg("Бакалавриат")}
           </Button>
           <Button 
-            onClick={() => handleDegreeChange('master')}
+            component={Link} href="/applicants/rules?degree=master" aria-current={degree === "master" ? "page" : undefined}
             variant={degree === 'master' ? 'filled' : 'outline'}
             color="#1A235E"
             size="md"
@@ -100,6 +100,7 @@ export default function AdmissionRulesPage() {
                 return (
                   <UnstyledButton
                     key={item}
+                    aria-pressed={isActive}
                     onClick={() => setActiveTab(item)}
                     style={{
                       padding: '16px 20px',
@@ -120,51 +121,35 @@ export default function AdmissionRulesPage() {
 
           {/* Контентная область */}
           <Grid.Col span={{ base: 12, md: 8, lg: 9 }}>
-            {activeTab === 'Правила приема студентов' ? (
-              <Box>
-                <Title order={2} c="#1A235E" mb={32} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: '32px', textTransform: 'uppercase' }}>
-                  {currentData.title}
-                </Title>
-
-                {currentData.sections.map((section, idx) => (
-                  <Box key={idx} mb={section.subtitle ? 40 : 20}>
-                    {/* Рендерим подзаголовок только если он есть */}
-                    {section.subtitle && (
-                      <Title order={3} size="20px" c="#212529" mb={20} fw={600}>
-                        {section.subtitle}
-                      </Title>
-                    )}
-                    {section.content.map((p, pIdx) => (
-                      <Text key={pIdx} c="#495057" lh={1.7} mb={24} size="15px">
-                        {p}
-                      </Text>
-                    ))}
-                  </Box>
-                ))}
-
-                <Text fw={500} size="sm" c="dimmed" mb="sm">
-                  {msg("Информацию о действующих сроках и документах можно уточнить у сотрудников института.")}
-                </Text>
-                <Group gap="sm">
-                  <Button component={Link} href="/contacts" color="#1A235E" variant="outline">
-                    {msg("Контакты института")}
-                  </Button>
-                  <Button component="a" href={inaiSources.admissionRules2026} target="_blank" rel="noopener noreferrer"
-                    color="#1A235E" variant="subtle" className="wrap-button">
-                    {msg('Правила приёма INAI на 2026/27 (PDF)')}
-                  </Button>
-                </Group>
-              </Box>
-            ) : (
-              <Box>
-                <Title order={2} size="h3" c="#1A235E" mb="md">{msg(activeTab)}</Title>
-                <Text c="dimmed" mb="md">{msg('Актуальные условия и документы публикует институт.')}</Text>
+            <Box>
+              <Title order={2} size="h3" c="#1A235E" mb="md">{msg(activeTab)}</Title>
+              {activeTab === 'Правила приема студентов' ? (
+                <Text mb="md" c="dimmed">{degree === 'bachelor'
+                  ? msg("Институт опубликовал порядок подачи заявок на бакалавриат на 2027/28 учебный год. Сроки туров, перечень документов и условия конкурса сверяйте на сайте INAI.")
+                  : msg("На странице магистратуры INAI опубликованы требования к образованию, документы и порядок вступительного собеседования. Сроки приёма уточняйте у приёмной комиссии.")}</Text>
+              ) : activeTab === 'Стоимость обучения' || activeTab === 'План приема' || activeTab === 'Образцы договоров' ? (
+                <Text c="dimmed" mb="md">{msg("Если документ за нужный учебный год не открывается, запросите действующую версию у приёмной комиссии.")}</Text>
+              ) : (
+                <Text c="dimmed" mb="md">{msg("Актуальные условия и документы публикует институт.")}</Text>
+              )}
+              <Group gap="sm">
                 <Button component="a" href={officialTabs[activeTab] ?? officialPage} target="_blank"
                   rel="noopener noreferrer" color="#1A235E" variant="outline" className="wrap-button">
-                  {msg('Открыть на сайте INAI')}
+                  {msg("Открыть на сайте INAI")}
                 </Button>
-              </Box>
-            )}
+                {degree === 'bachelor' && activeTab === 'Портал заявок' && (
+                  <Button component="a" href={inaiSources.admissionsPortal} target="_blank" rel="noopener noreferrer"
+                    color="#1A235E" className="wrap-button">{msg("Портал подачи заявок")}</Button>
+                )}
+                {degree === 'bachelor' && activeTab === 'Для иностранных граждан' && (
+                  <Button component="a" href={inaiSources.foreignAdmissionsPortal} target="_blank" rel="noopener noreferrer"
+                    color="#1A235E" className="wrap-button">{msg("Портал для иностранных абитуриентов")}</Button>
+                )}
+                <Button component={Link} href="/contacts" color="#1A235E" variant="subtle" className="wrap-button">
+                  {msg("Контакты института")}
+                </Button>
+              </Group>
+            </Box>
           </Grid.Col>
         </Grid>
       </Container>

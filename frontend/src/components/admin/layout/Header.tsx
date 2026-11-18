@@ -50,7 +50,7 @@ export default function Header({
   const handleLogout = async () => {
     try {
       await authAPI.logout();
-      window.location.assign('/login');
+      window.location.assign('/admin/login');
     } catch {
       // Do not imply the session was revoked when the request failed.
       window.alert(msg("Не удалось завершить сеанс. Повторите попытку."));

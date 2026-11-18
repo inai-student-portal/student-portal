@@ -42,13 +42,7 @@ export default function ProgramsPage() {
   // Use hardcoded data for general info (not managed by admin)
   const currentData = activeTab === 'bachelor' ? bachelorData : masterData;
 
-  // Функция для плавной прокрутки к правилам приема
-  const scrollToRules = () => {
-    const rulesSection = document.getElementById('admission-rules');
-    if (rulesSection) {
-      rulesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const admissionHref = activeTab === "master" ? "/applicants/rules?degree=master" : "/applicants/rules";
 
   return (
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
@@ -99,7 +93,8 @@ export default function ProgramsPage() {
           </Button>
           <Button
             className="wrap-button"
-            onClick={scrollToRules}
+            component={Link}
+            href={admissionHref}
             variant="outline"
             color="gray"
             size="md"
@@ -203,12 +198,12 @@ export default function ProgramsPage() {
             {/* Рендерим строки таблицы */}
             {[
               { label: msg("Степень"), value: currentData.generalInfo.degree },
-              { label: msg("Форма обучения"), value: currentData.generalInfo.format },
+              { label: msg("Форма обучения"), value: msg(currentData.generalInfo.format) },
               { label: msg("Срок обучения"), value: currentData.generalInfo.duration },
               { label: msg("Длительность / ECTS"), value: currentData.generalInfo.credits },
               ...((currentData.generalInfo as any).practice ? [{ label: msg("Практика"), value: (currentData.generalInfo as any).practice }] : []),
               ...((currentData.generalInfo as any).thesis ? [{ label: msg("Выпускная работа"), value: (currentData.generalInfo as any).thesis }] : []),
-              { label: msg("Условия поступления"), value: currentData.generalInfo.admission.map((item, i) => <div key={i} style={{ marginBottom: '8px' }}>— {item}</div>) },
+              { label: msg("Условия поступления"), value: <Link className="underline text-[#1A235E]" href={admissionHref}>{msg("Открыть правила приема")}</Link> },
             ].map((row, index, array) => (
               <Grid.Col span={12} key={index} style={{
                 padding: '20px 0',
@@ -231,7 +226,7 @@ export default function ProgramsPage() {
           <Text size="sm" ta="center" c="dimmed" mt="lg">
             <a className="underline text-[#1A235E]" href={inaiSources.programs[activeTab]} target="_blank" rel="noopener noreferrer">{msg('Программы на сайте INAI')}</a>
             {' · '}
-            <a className="underline text-[#1A235E]" href={inaiSources.fees2026} target="_blank" rel="noopener noreferrer">{msg('Прейскурант INAI на 2026/27 (PDF)')}</a>
+            <a className="underline text-[#1A235E]" href={inaiSources.admissionsTuition} target="_blank" rel="noopener noreferrer">{msg('Стоимость обучения на сайте INAI')}</a>
           </Text>
 
           <Box mt={40} style={{ display: 'flex', justifyContent: 'center' }}>
@@ -241,40 +236,6 @@ export default function ProgramsPage() {
             </Button>
           </Box>
         </Box>
-
-        {/* ЯКОРЬ: ПРАВИЛА ПРИЕМА */}
-        <div id="admission-rules" style={{ paddingTop: '40px' }}>
-          <Title order={2} c="#1A235E" mb={32} style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: 'clamp(1.5rem, 5vw, 2rem)', textTransform: 'uppercase', overflowWrap: 'anywhere' }}>
-            {msg("Правила приема студентов")}
-          </Title>
-
-          {activeTab === 'bachelor' ? (
-            <Box>
-              <Title order={3} size="20px" c="#212529" mb={16}>{msg("1. Общие положения")}</Title>
-              <Text c="dimmed" mb={24} lh={1.6}>
-                {msg("Настоящие Правила регламентируют прием граждан Кыргызской Республики и граждан других государств в Кыргызско-Германский институт прикладной информатики (далее – КГИПИ) для обучения по образовательным программам высшего профессионального образования по договорам с оплатой стоимости обучения с юридическими и (или) физическими лицами (далее - договор с оплатой стоимости обучения). На первый курс в КГИПИ принимаются лица, имеющие среднее общее и среднее профессиональное образование. На последующие курсы принимаются лица, имеющие академическую справку установленного образца о незаконченном высшем профессиональном образовании или диплом государственного образца о высшем профессиональном образовании различных уровней. КГИПИ объявляет прием после согласования с МОиН КР перечня направлений подготовки и их плана приема.")}
-              </Text>
-
-              <Title order={3} size="20px" c="#212529" mb={16}>{msg("2. Организация приема в КГИПИ")}</Title>
-              <Text c="dimmed" mb={24} lh={1.6}>
-                {msg("Для организации приема студентов на очную форму обучения по договору с оплатой стоимости обучения приказом руководителя вуза создается приемная комиссия, председателем которой является ректор КГИПИ. Председатель приемной комиссии несет ответственность за выполнение плана приема, соблюдение предельного контингента, установленного лицензией, а также требований нормативно-правовых актов по приему в вузы, определяет обязанности членов приемной и апелляционной комиссий, утверждает порядок их работы, график приема граждан приемной и апелляционной комиссиями. Состав, полномочия и порядок деятельности приемной комиссии определяется положением, утверждаемым ректором КГИПИ. Срок полномочий приемной комиссии составляет один год. Приемная комиссия обязана осуществлять контроль за достоверностью сведений об участии абитуриента в ОРТ, а также имеет право осуществлять проверку иных документов об образовании, представляемых абитуриентом.")}
-              </Text>
-
-              <Title order={3} size="20px" c="#212529" style={{ textDecoration: 'underline' }}>
-                {msg("3. ПРАВИЛА ПРИЕМА в INAI.kg")}
-              </Title>
-            </Box>
-          ) : (
-            <Box>
-              <Text c="dimmed" mb={24} lh={1.6}>
-                {msg("Актуальные условия поступления в магистратуру уточняйте в официальных правилах приема.")}
-              </Text>
-              <Button component={Link} href="/applicants/rules" variant="outline" color="#1A235E">
-                {msg("Открыть правила приема")}
-              </Button>
-            </Box>
-          )}
-        </div>
 
       </Container>
     </div>

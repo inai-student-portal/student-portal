@@ -38,6 +38,21 @@ export function getImageUrl(path: string | null | undefined): string {
   return `${API_BASE_URL}${path}`;
 }
 
+/** Local published PDFs use a document-specific URL so shared files count
+ * against the card selected by the visitor. Official external links stay unchanged.
+ */
+export function getPublicDocumentDownloadUrl(doc: {
+  id: number;
+  file_path: string | null | undefined;
+}): string {
+  const filePath = doc.file_path || '';
+  if (/^\/?uploads\/documents\/[A-Za-z0-9][A-Za-z0-9_.-]{0,200}$/.test(filePath) &&
+      !filePath.includes('..')) {
+    return getImageUrl(`/api/admin/documents/public/${doc.id}/file`);
+  }
+  return getImageUrl(filePath);
+}
+
 // All public CMS endpoints must check HTTP status. Otherwise FastAPI 404/500
 // error JSON gets mistaken for a published record or empty list.
 async function fetchPublicJson(path: string): Promise<any> {
@@ -46,6 +61,13 @@ async function fetchPublicJson(path: string): Promise<any> {
     throw new Error(`Public API request failed: HTTP ${response.status}`);
   }
   return response.json();
+}
+
+export class APIRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'APIRequestError';
+  }
 }
 
 // Helper function to make authenticated requests
@@ -69,7 +91,7 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
 
     if (!response.ok) {
       const error: unknown = await response.json().catch(() => null);
-      throw new Error(apiErrorMessage(error, response.status, 'Запрос не выполнен'));
+      throw new APIRequestError(apiErrorMessage(error, response.status, 'Запрос не выполнен'), response.status);
     }
 
     if (response.status === 204) return null;
@@ -83,12 +105,12 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
 // ==================== AUTH API ====================
 
 export const authAPI = {
-  async login(email: string, password: string, factors?: { otp_code?: string; recovery_code?: string }) {
+  async login(email: string, password: string, factors?: { otp_code?: string; recovery_code?: string }, audience?: "student" | "staff") {
     const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, ...factors }),
+      body: JSON.stringify({ email, password, ...factors, audience }),
     });
 
     if (!response.ok) {
@@ -240,7 +262,7 @@ export const clubsAPI = {
   },
 
   async getClubBySlug(slug: string) {
-    return fetchWithAuth(`/api/clubs/slug/${slug}`);
+    return fetchWithAuth(`/api/clubs/slug/${encodeURIComponent(slug)}`);
   },
 
   async getMyClubs() {
@@ -287,8 +309,15 @@ export const moderationAPI = {
       method: 'POST',
     });
   },
-  async resumes(status?: 'pending' | 'approved' | 'rejected' | 'withdrawn'): Promise<ResumeRecord[]> {
-    return fetchWithAuth(`/api/admin/resumes${status ? `?review_status=${status}` : ''}`);
+  async resumes(
+    status?: 'pending' | 'approved' | 'rejected' | 'withdrawn',
+    options: { skip?: number; limit?: number } = {},
+  ): Promise<ResumeRecord[]> {
+    const params = new URLSearchParams();
+    if (status) params.set('review_status', status);
+    if (options.skip !== undefined) params.set('skip', String(options.skip));
+    if (options.limit !== undefined) params.set('limit', String(options.limit));
+    return fetchWithAuth(`/api/admin/resumes?${params.toString()}`);
   },
   async reviewResume(id: number, decision: 'approve' | 'reject', reviewNote?: string) {
     return fetchWithAuth(`/api/admin/resumes/${id}/review`, {
@@ -537,12 +566,13 @@ export const eventsAPI = {
     return fetchPublicJson(`/api/admin/events/public/${id}`);
   },
 
-  async getPublicCatalog(params?: { skip?: number; limit?: number; category?: string; search?: string }) {
+  async getPublicCatalog(params?: { skip?: number; limit?: number; category?: string; search?: string; period?: "all" | "upcoming" | "past" }) {
     const query = new URLSearchParams();
     query.set('skip', String(params?.skip ?? 0));
     query.set('limit', String(params?.limit ?? 10));
     if (params?.category && params.category !== 'Все') query.set('category', params.category);
     if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.period) query.set('period', params.period);
     return fetchPublicJson('/api/admin/events/public/catalog?' + query.toString());
   },
 };

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function signIn(page: Page) {
-  await page.goto("/login");
+  await page.goto("/admin/login");
   await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
   await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
   await page.getByRole("button", { name: "Войти" }).click();

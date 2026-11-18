@@ -1,6 +1,9 @@
 """Browser-cookie authentication, global logout revocation and CSRF checks."""
 import unittest
+from datetime import datetime
 
+from src.models.login_attempt import LoginAttempt
+from src.utils.login_throttle import fingerprint, MAX_CLIENT_FAILURES, enforce_login_limit, remember_failure
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
@@ -46,6 +49,31 @@ class AuthSessionTests(unittest.TestCase):
         token = self.client.cookies.get("auth_token")
         self.assertTrue(token)
         return token
+
+    def test_sign_in_checks_the_requested_audience_before_issuing_a_session(self):
+        password = "strong-example-password"
+        with self.Session.begin() as db:
+            for role in ("teacher", "news_editor"):
+                db.add(User(email=f"{role}@example.org", role=role, full_name=role,
+                            is_active=True, hashed_password=get_password_hash(password)))
+        for email, audience in [
+            ("auth@example.org", "staff"),
+            ("news_editor@example.org", "student"),
+            ("teacher@example.org", "student"),
+            ("teacher@example.org", "staff"),
+            ("teacher@example.org", None),
+        ]:
+            response = self.client.post("/api/auth/login", headers=self.origin, json={
+                "email": email, "password": password, "audience": audience,
+            })
+            self.assertEqual(response.status_code, 401, response.text)
+            self.assertNotIn("set-cookie", response.headers)
+        for email, audience in [("auth@example.org", "student"), ("news_editor@example.org", "staff")]:
+            response = self.client.post("/api/auth/login", headers=self.origin, json={
+                "email": email, "password": password, "audience": audience,
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertIn("HttpOnly", response.headers.get("set-cookie", ""))
 
     def test_login_cookie_logout_revokes_token(self):
         token = self.login()
@@ -200,6 +228,60 @@ class AuthSessionTests(unittest.TestCase):
         response = self.client.post("/api/auth/logout", headers={"Origin": "https://untrusted.example"})
         self.assertEqual(response.status_code, 403)
         self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
+
+    def test_shared_nated_ip_cannot_block_correct_password_for_other_account(self):
+        now = datetime.utcnow()
+        client = fingerprint("client", "testclient")
+        with self.Session.begin() as db:
+            db.add_all([
+                LoginAttempt(
+                    client_hash=client,
+                    account_hash=fingerprint("account", f"other{i}@example.invalid"),
+                    created_at=now,
+                ) for i in range(MAX_CLIENT_FAILURES)
+            ])
+        # Previously the global pre-password check blocked this correct login.
+        token = self.login()
+        self.assertIsNotNone(token)
+        with self.Session() as db:
+            self.assertEqual(
+                db.query(LoginAttempt).filter(LoginAttempt.client_hash == client).count(),
+                MAX_CLIENT_FAILURES,
+            )
+            from fastapi import HTTPException
+            with self.assertRaises(HTTPException) as caught:
+                remember_failure(db, client, fingerprint("account", "next@example.invalid"), now)
+            self.assertEqual(caught.exception.status_code, 429)
+
+    def test_pair_limit_still_blocks_repeated_password_guessing(self):
+        now = datetime.utcnow()
+        client = fingerprint("client", "testclient")
+        account = fingerprint("account", "auth@example.org")
+        with self.Session.begin() as db:
+            db.add_all([
+                LoginAttempt(client_hash=client, account_hash=account, created_at=now)
+                for _ in range(5)
+            ])
+        with self.Session() as db:
+            from fastapi import HTTPException
+            with self.assertRaises(HTTPException) as caught:
+                enforce_login_limit(db, client, account, now)
+            self.assertEqual(caught.exception.status_code, 429)
+
+    def test_superadmin_cannot_update_account_role_or_status_to_null(self):
+        from src.utils.auth import create_access_token
+        with self.Session.begin() as db:
+            db.get(User, 101).role = "superadmin"
+        token = create_access_token({"sub": "auth@example.org", "ver": 0})
+        headers = {"Authorization": f"Bearer {token}"}
+        for payload in ({"role": None}, {"is_active": None}, {"full_name": None}, {"email": None}):
+            with self.subTest(payload=payload):
+                response = self.client.put("/api/admin/users/101", headers=headers, json=payload)
+                self.assertEqual(response.status_code, 422, response.text)
+        with self.Session() as db:
+            actor = db.get(User, 101)
+            self.assertEqual(actor.role, "superadmin")
+            self.assertTrue(actor.is_active)
 
 
 if __name__ == "__main__":

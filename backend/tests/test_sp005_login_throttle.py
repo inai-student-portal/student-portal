@@ -77,15 +77,22 @@ class LoginThrottleTests(TestCase):
                 self.assertNotIn("@", row.account_hash)
                 self.assertNotIn("testclient", row.client_hash)
 
-    def test_shared_client_limit_across_different_accounts(self):
-        # Stub bcrypt only for the repeated wrong-password work in this test.
+    def test_shared_client_limit_blocks_wrong_guesses_not_valid_staff(self):
+        # An attacker cannot spray more guesses across accounts on one IP.
+        # A shared university NAT must still allow a legitimate staff login.
         with patch("src.routers.auth.verify_password", return_value=False):
             for i in range(30):
                 response = self.attempt(email=f"other{i}@example.org")
                 self.assertEqual(response.status_code, 401, response.text)
-        blocked = self.attempt(email="staff@example.org", password="valid-password-long")
-        self.assertEqual(blocked.status_code, 429, blocked.text)
-        self.assertNotIn("auth_token", self.client.cookies)
+            blocked = self.attempt(email="another@example.org")
+            self.assertEqual(blocked.status_code, 429, blocked.text)
+            self.assertEqual(blocked.headers["retry-after"], "900")
+            self.assertNotIn("auth_token", self.client.cookies)
+
+        allowed = self.attempt(email="staff@example.org", password="valid-password-long")
+        self.assertEqual(allowed.status_code, 200, allowed.text)
+        self.assertIsNone(allowed.json()["access_token"])
+        self.assertIn("auth_token", self.client.cookies)
 
 
 if __name__ == "__main__":

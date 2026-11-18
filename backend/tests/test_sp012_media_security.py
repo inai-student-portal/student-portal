@@ -98,6 +98,15 @@ class SecureMediaTests(unittest.TestCase):
         self.assertEqual(too_large.status_code, 413, too_large.text)
         self.assertEqual(list(self.store.rglob("*.*")), [])
 
+    def test_partner_logo_bad_png_checksum_is_rejected_without_writing_a_file(self):
+        corrupted = bytearray(PNG)
+        chunk_size_offset = corrupted.index(b"IDAT") - 4
+        length = int.from_bytes(corrupted[chunk_size_offset:chunk_size_offset + 4], "big")
+        corrupted[chunk_size_offset + 8 + length] ^= 1  # Corrupt the first CRC byte.
+        response = self._upload("partners", "damaged.png", bytes(corrupted))
+        self.assertEqual(response.status_code, 400, response.text)
+        self.assertEqual(list(self.store.rglob("*.*")), [])
+
     def test_valid_image_and_document_uploads_use_verified_media_types(self):
         image = self._upload("news", "example.png", PNG, media_type="image/png")
         self.assertEqual(image.status_code, 200, image.text)

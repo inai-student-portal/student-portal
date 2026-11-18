@@ -1,6 +1,7 @@
 "use client";
 
 import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
+import { inaiModuleCatalogs } from "@/data/inaiSources";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useRef } from 'react';
 import { Container, Title, Breadcrumbs, Anchor, Select, Text } from '@mantine/core';
@@ -68,6 +69,14 @@ export default function CatalogPage() {
                 >
                     {msg("КАТАЛОГ ДИСЦИПЛИН")}
                 </Title>
+                <Text c="dimmed" mb="sm">{msg("Это справочный каталог портала. Актуальные планы и модули сверяйте на странице своей программы.")}</Text>
+                <Text component={Link} href="/applicants/programs" c="#1A235E" mb="xs" className="underline">
+                    {msg("Программы")}
+                </Text>
+                <Text component="a" href={inaiModuleCatalogs['software-engineering']} target="_blank" rel="noopener noreferrer"
+                    c="#1A235E" mb="lg" className="underline">
+                    {msg("Официальный каталог дисциплин: Программные технологии")}
+                </Text>
 
                 <div
                     className="mb-14 w-full sm:w-[350px]"

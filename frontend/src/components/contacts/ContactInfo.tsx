@@ -1,39 +1,18 @@
 'use client';
 
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { useState, useEffect } from 'react';
-import { SimpleGrid, Group, Text, Box } from '@mantine/core';
+import { SimpleGrid, Group, Text } from '@mantine/core';
 import { IconMapPin, IconPhone, IconMail, IconClock } from '@tabler/icons-react';
-import { settingsAPI } from '@/lib/api';
 
-export function ContactInfo() {
+export function ContactInfo({ address, settings, loading, loadError }: {
+    address: string;
+    settings: Record<string, string>;
+    loading: boolean;
+    loadError: boolean;
+}) {
     const { msg } = useLocale();
-    const [settings, setSettings] = useState<any>({});
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState(false);
-
-    useEffect(() => {
-        loadSettings();
-    }, []);
-
-    async function loadSettings() {
-        try {
-            setLoading(true);
-            setLoadError(false);
-            // This component is public. Never query the privileged /settings list.
-            const data = await settingsAPI.getPublic();
-            setSettings(data?.contacts || {});
-        } catch (error) {
-            console.error('Failed to load public contacts:', error);
-            setLoadError(true);
-            setSettings({});
-        } finally {
-            setLoading(false);
-        }
-    }
-
     const data = [
-        { icon: IconMapPin, text: settings.contact_address || msg("Улица Анкара, 1/5, 720082") },
+        { icon: IconMapPin, text: address },
         { icon: IconClock, text: settings.contact_hours || msg("Пн-Пт с 9:00 - 17:00") },
         { icon: IconPhone, text: settings.contact_phone || '+996 500 549 238' },
         { icon: IconMail, text: settings.contact_email || 'info@inai.kg' },

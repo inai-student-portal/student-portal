@@ -7,6 +7,7 @@ from typing import List
 from src.config.database import get_db
 from src.models.user import User
 from src.models.club import Club
+from src.models.club_membership import ClubMembership
 from src.schemas.admin import (
     UserCreateAdmin,
     UserUpdateAdmin,
@@ -75,10 +76,14 @@ def create_user(
         is_active=user_data.is_active
     )
 
-    db.add(new_user)
-    db.flush()
-    record_audit(db, current_user, "user_created", "user", new_user.id)
-    db.commit()
+    try:
+        db.add(new_user)
+        db.flush()
+        record_audit(db, current_user, "user_created", "user", new_user.id)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="User with this email already exists") from None
     db.refresh(new_user)
 
     return new_user
@@ -162,6 +167,9 @@ def update_user(
     if user_data.role in PRIVILEGED_ROLES and current_user.role != "superadmin":
         raise HTTPException(status_code=403, detail="Only superadmin can assign privileged roles")
 
+    if user_data.role == "teacher" and user.role != "teacher":
+        raise HTTPException(status_code=422, detail="Teacher account role is no longer assignable")
+
     # Update only provided fields
     update_data = user_data.model_dump(exclude_unset=True)
 
@@ -182,7 +190,15 @@ def update_user(
         if "role" in update_data or "is_active" in update_data:
             user.auth_version += 1
         record_audit(db, current_user, "user_updated", "user", user.id)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if "email" in update_data and db.query(User).filter(
+            User.email == update_data["email"], User.id != user_id
+        ).first():
+            raise HTTPException(status_code=409, detail="User with this email already exists") from None
+        raise
     db.refresh(user)
 
     return user
@@ -341,7 +357,10 @@ def update_club(
     if "slug" in update_data:
         if update_data["slug"] is None:
             raise HTTPException(status_code=422, detail="Club slug cannot be null")
-        update_data["slug"] = canonical_slug(club.name, update_data["slug"])
+        update_data["slug"] = canonical_slug(update_data.get("name", club.name), update_data["slug"])
+    elif not club.slug:
+        # Restore the public URL when an older, slugless club is saved.
+        update_data["slug"] = canonical_slug(update_data.get("name", club.name))
 
     if "name" in update_data and update_data["name"] != club.name and db.query(Club).filter(
         Club.name == update_data["name"], Club.id != club_id
@@ -373,7 +392,7 @@ def deactivate_club(
     """
     Deactivate club (admin only)
     """
-    club = db.query(Club).filter(Club.id == club_id).first()
+    club = db.query(Club).filter(Club.id == club_id).with_for_update().first()
     if not club:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -381,6 +400,10 @@ def deactivate_club(
         )
 
     club.is_active = False
+    # Close stale pending requests, keeping the historical rows for audit.
+    db.query(ClubMembership).filter(
+        ClubMembership.club_id == club_id, ClubMembership.status == "pending",
+    ).update({"status": "rejected"}, synchronize_session=False)
     record_audit(db, current_user, "club_deactivated", "club", club.id)
     db.commit()
 

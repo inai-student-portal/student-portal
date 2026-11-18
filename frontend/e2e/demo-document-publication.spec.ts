@@ -23,7 +23,7 @@ test('demo PDF is downloadable by a guest only while published', async ({ page, 
       expect((await listed).status()).toBe(200);
     };
 
-    await page.goto('/login');
+    await page.goto('/admin/login');
     await page.getByPlaceholder('E-mail').fill('admin.e2e@example.org');
     await page.getByPlaceholder('Пароль').fill('admin-e2e-2026-password');
     await page.getByRole('button', { name: 'Войти', exact: true }).click();
@@ -65,10 +65,10 @@ test('demo PDF is downloadable by a guest only while published', async ({ page, 
     await refreshDocuments();
     await expect(heading).toBeVisible();
     const link = guest.getByRole('link', { name: 'Скачать', exact: true }).and(
-      guest.locator('a[href="' + created.file_path + '"]')
+      guest.locator('a[href="/api/admin/documents/public/' + created.id + '/file"]')
     );
     await expect(link).toBeVisible();
-    const download = await guest.request.get(created.file_path);
+    const download = await guest.request.get('/api/admin/documents/public/' + created.id + '/file');
     expect(download.status()).toBe(200);
     expect(download.headers()['content-type']).toContain('application/pdf');
     expect(download.headers()['content-disposition']).toContain('attachment');
@@ -90,6 +90,7 @@ test('demo PDF is downloadable by a guest only while published', async ({ page, 
     await expect(heading).toHaveCount(0);
     await expect(link).toHaveCount(0);
     expect((await guest.request.get(created.file_path)).status()).toBe(404);
+    expect((await guest.request.get('/api/admin/documents/public/' + created.id + '/file')).status()).toBe(404);
   } finally {
     await visitor.close();
   }

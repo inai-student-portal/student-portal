@@ -1,7 +1,9 @@
-from pydantic import BaseModel, Field, field_validator
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, Field, field_validator, model_validator
 from src.utils.html_sanitizer import sanitize_cms_html
 from typing import Optional, List
 from datetime import datetime, date
+import re
 
 
 class EventBase(BaseModel):
@@ -28,12 +30,38 @@ class EventBase(BaseModel):
     seo_keywords: Optional[str] = None
 
 
+def normalize_event_clock(value: Optional[str]) -> Optional[str]:
+    if value is None or not value.strip():
+        return None
+    match = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", value.strip())
+    if match is None:
+        raise ValueError("Event time must be HH:MM (24-hour clock)")
+    return f"{int(match.group(1)):02d}:{match.group(2)}"
+
+
 class EventCreate(EventBase):
     """Creation may omit a slug; the backend generates one from the title."""
     slug: Optional[str] = Field(default=None, min_length=1, max_length=200)
 
+    @field_validator("event_time")
+    @classmethod
+    def valid_event_time(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_event_clock(value)
+
+    @model_validator(mode="after")
+    def published_requires_date(self):
+        if self.status == "published" and self.event_date is None:
+            raise ValueError("Published events require an event date")
+        return self
+
 
 class EventUpdate(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "title", "content", "status", "is_featured")
+
+
     """Schema for updating event - all fields optional"""
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     slug: Optional[str] = Field(None, min_length=1, max_length=200)
@@ -49,6 +77,12 @@ class EventUpdate(BaseModel):
     status: Optional[str] = Field(None, pattern="^(draft|published|archived)$")
     event_date: Optional[date] = None
     event_time: Optional[str] = None
+
+    @field_validator("event_time")
+    @classmethod
+    def valid_event_time(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_event_clock(value)
+
     location: Optional[str] = None
     organizer: Optional[str] = None
     cover_image: Optional[str] = None

@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, Field, model_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -27,6 +28,12 @@ class ProgramCreate(ProgramBase):
 
 
 class ProgramUpdate(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "title", "description", "category", "order", "is_active", "is_published")
+
+
     title: Optional[str] = None
     slug: Optional[str] = Field(default=None, min_length=1, max_length=200)
     description: Optional[str] = None

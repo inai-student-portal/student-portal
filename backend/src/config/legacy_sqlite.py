@@ -41,7 +41,27 @@ def upgrade_legacy_sqlite(engine: Engine, database_url: str) -> Path | None:
         for column, statement in columns
         if column not in {item["name"] for item in inspector.get_columns(table)}
     ]
-    if not missing:
+    # create_all() does not install a missing index on an existing table.
+    index_name = "uq_club_member_open_application"
+    missing_index = "club_memberships" in tables and index_name not in {
+        item["name"] for item in inspector.get_indexes("club_memberships")
+    }
+    if missing_index:
+        club_columns = {item["name"] for item in inspector.get_columns("club_memberships")}
+        if not {"user_id", "club_id", "status"}.issubset(club_columns):
+            raise RuntimeError("Legacy club_memberships lacks fields needed for the unique index")
+        with engine.connect() as connection:
+            duplicate = connection.execute(text(
+                "SELECT user_id, club_id FROM club_memberships "
+                "WHERE status IN ('pending', 'active') "
+                "GROUP BY user_id, club_id HAVING COUNT(*) > 1 LIMIT 1"
+            )).first()
+        if duplicate:
+            raise RuntimeError(
+                "Duplicate open club applications found in legacy SQLite. "
+                "Resolve the conflicting records before retrying startup."
+            )
+    if not missing and not missing_index:
         return None
 
     source = Path(url.database or "")
@@ -56,4 +76,10 @@ def upgrade_legacy_sqlite(engine: Engine, database_url: str) -> Path | None:
     with engine.begin() as connection:
         for statement in missing:
             connection.execute(text(statement))
+        if missing_index:
+            connection.execute(text(
+                "CREATE UNIQUE INDEX uq_club_member_open_application "
+                "ON club_memberships (user_id, club_id) "
+                "WHERE status IN ('pending', 'active')"
+            ))
     return backup

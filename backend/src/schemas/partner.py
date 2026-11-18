@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, model_validator
 from typing import Optional, List
 from datetime import datetime
 
@@ -18,6 +19,12 @@ class PartnerCreate(PartnerBase):
 
 
 class PartnerUpdate(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "title", "order", "is_active")
+
+
     title: Optional[str] = None
     logo: Optional[str] = None
     short_desc: Optional[str] = None

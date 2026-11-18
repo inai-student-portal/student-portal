@@ -59,8 +59,9 @@ async function checkPage(page, route, collector) {
   if (overflow) collector.warnings.push(`Horizontal overflow on ${route}`);
 }
 
-async function login(page, creds) {
-  await page.goto(BASE + '/login', { waitUntil: 'networkidle' });
+async function login(page, creds, audience = 'student') {
+  const loginRoute = audience === 'staff' ? '/admin/login' : '/login';
+  await page.goto(BASE + loginRoute, { waitUntil: 'networkidle' });
   await page.fill('input[placeholder="E-mail"]', creds.email);
   await page.fill('input[placeholder="Пароль"]', creds.password);
   await page.getByText('Войти').click();
@@ -102,7 +103,7 @@ async function testStudent(page, collector) {
 }
 
 async function testAdmin(page, collector) {
-  await login(page, ADMIN);
+  await login(page, ADMIN, 'staff');
   const adminRoutes = ['/admin/dashboard', '/admin/news', '/admin/events', '/admin/users', '/admin/pages', '/admin/partners'];
   for (const route of adminRoutes) {
     try {

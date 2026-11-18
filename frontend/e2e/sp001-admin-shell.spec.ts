@@ -39,14 +39,14 @@ test('staff editors never appear as superadmin in the header', async ({ page }) 
 
 test('admin sidebar stays expanded after client navigation and create-page link is not duplicated', async ({ page }) => {
   await login(page, 'admin.e2e@example.org', 'admin-e2e-2026-password');
-  await expect(page).toHaveURL(/\\/admin\\/dashboard/);
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
   await page.getByRole('button', { name: 'Страницы', exact: true }).click();
   await page.getByRole('link', { name: 'Все страницы' }).click();
-  await expect(page).toHaveURL(/\\/admin\\/pages$/);
+  await expect(page).toHaveURL(/\/admin\/pages$/);
   await expect(page.getByRole('link', { name: 'Все страницы' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Добавить страницу' })).toHaveCount(1);
   await page.getByRole('link', { name: 'Добавить страницу' }).click();
-  await expect(page).toHaveURL(/\\/admin\\/pages\\/create$/);
+  await expect(page).toHaveURL(/\/admin\/pages\/create$/);
   await expect(page.getByRole('link', { name: 'Все страницы' })).toBeVisible();
   await expect(page.getByText('Добавить страницу', { exact: true })).toBeVisible();
 });

@@ -63,7 +63,7 @@ export default function StaffSecurityPage() {
         ? { recovery_code: disableCode.trim() }
         : { otp_code: disableCode.trim() }
       );
-      window.location.assign("/login");
+      window.location.assign("/admin/login");
     });
   }
 
@@ -123,7 +123,7 @@ export default function StaffSecurityPage() {
           <Text size="sm" mt="md" mb="md">
             {msg("Для защиты аккаунта прежняя сессия завершена. Следующий вход потребует нового 6-значного кода или одного из резервных кодов.")}
           </Text>
-          <Button component={Link} href="/login">{msg("Перейти ко входу")}</Button>
+          <Button component={Link} href="/admin/login">{msg("Перейти ко входу")}</Button>
         </Card>
       )}
 

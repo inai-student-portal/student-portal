@@ -1,5 +1,7 @@
 "use client";
 
+import { inaiSources } from "@/data/inaiSources";
+
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group } from '@mantine/core';
@@ -114,6 +116,11 @@ export default function OrganigramPage() {
           </div>
 
         </div>
+        <Text size="sm" mt="lg" mb="lg">
+          <a className="underline text-[#1A235E]" href={inaiSources.organigram} target="_blank" rel="noopener noreferrer">
+            {msg("Открыть на сайте INAI")}
+          </a>
+        </Text>
       </Container>
     </div>
   );

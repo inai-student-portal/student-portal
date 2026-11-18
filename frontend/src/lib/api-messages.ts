@@ -6,6 +6,7 @@ const detailSources: Readonly<Record<string, string>> = {
   'Could not validate credentials': 'Войдите в аккаунт, чтобы продолжить.',
   'Not authenticated': 'Войдите в аккаунт, чтобы продолжить.',
   'Admin access required': 'У вас нет доступа к этому действию.',
+  'Teacher account role is no longer assignable': 'Роль преподавателя больше не назначается для входа на портал.',
   'Staff access required': 'У вас нет доступа к этому действию.',
   'Insufficient permissions': 'У вас нет доступа к этому действию.',
   'Forbidden': 'У вас нет доступа к этому действию.',
@@ -30,6 +31,8 @@ const detailSources: Readonly<Record<string, string>> = {
   'Page not found': 'Страница не найдена',
   'Partner not found': 'Партнёр не найден',
   'Club not found': 'Клуб не найден',
+  'Invalid or damaged image file': 'Изображение повреждено или не читается.',
+  'File extension is not permitted': 'Этот формат файла не поддерживается.',
   'File not found': 'Файл не найден.',
   'Failed to fetch': 'Не удалось связаться с сервером. Попробуйте ещё раз.',
 };

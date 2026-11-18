@@ -4,6 +4,7 @@ import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, SimpleGrid, Button } from '@mantine/core';
 import { IconSchool, IconDownload, IconFile, IconCalendar } from '@tabler/icons-react';
+import { inaiSources } from "@/data/inaiSources";
 import { documentsAPI, getImageUrl } from '@/lib/api';
 
 export default function AcademicCalendarPage() {
@@ -63,6 +64,11 @@ export default function AcademicCalendarPage() {
                 >
                     {msg("График учебного процесса")}
                 </Title>
+
+                <Button component="a" href={inaiSources.schedule} target="_blank" rel="noopener noreferrer"
+                    variant="outline" color="#1A235E" mb="lg" className="wrap-button">
+                    {msg("Открыть на сайте INAI")}
+                </Button>
 
                 {loading ? (
                     <Text ta="center" c="dimmed" py={40}>{msg("Загрузка расписаний...")}</Text>

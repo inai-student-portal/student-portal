@@ -3,8 +3,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 const backendOrigin = process.env.E2E_BACKEND_ORIGIN || "http://localhost:18000";
 const frontendOrigin = process.env.E2E_FRONTEND_ORIGIN || "http://localhost:13000";
 
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
+async function signIn(page: Page, email: string, password: string, audience: "student" | "staff" = "student") {
+  await page.goto(audience === "staff" ? "/admin/login" : "/login");
   await page.getByPlaceholder("E-mail").fill(email);
   await page.getByPlaceholder("Пароль").fill(password);
   await page.getByRole("button", { name: "Войти" }).click();
@@ -17,7 +17,7 @@ async function withIdentity(
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
-    await signIn(page, email, password);
+    await signIn(page, email, password, home.source.includes("admin") ? "staff" : "student");
     await expect(page).toHaveURL(home);
     await action(page);
   } finally {
@@ -30,7 +30,7 @@ test("forged or revoked cookies cannot open admin or student private pages", asy
     name: "auth_token", value: "fake.jwt.value", url: frontendOrigin,
   }]);
   await page.goto("/admin/dashboard");
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/admin\/login$/);
   await page.goto("/students/profile");
   await expect(page).toHaveURL(/\/login/);
 });

@@ -32,12 +32,12 @@ export default function DashboardPage() {
     void authAPI.getMe()
       .then((user: { role: string }) => {
         if (user.role !== 'admin' && user.role !== 'superadmin') {
-          window.location.assign('/login');
+          window.location.assign('/admin/login');
           return;
         }
         void loadDashboardData();
       })
-      .catch(() => { window.location.assign('/login'); });
+      .catch(() => { window.location.assign('/admin/login'); });
   }, []);
 
   async function loadDashboardData() {

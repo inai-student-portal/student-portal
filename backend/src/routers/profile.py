@@ -3,13 +3,13 @@ from sqlalchemy.orm import Session
 from src.config.database import get_db
 from src.models.user import User
 from src.schemas.profile import ProfileResponse, ProfileUpdateRequest
-from src.utils.dependencies import get_current_user
+from src.utils.dependencies import require_student
 
 router = APIRouter(prefix="/api/students", tags=["Student Profile"])
 
 
 @router.get("/profile", response_model=ProfileResponse)
-def get_student_profile(current_user: User = Depends(get_current_user)):
+def get_student_profile(current_user: User = Depends(require_student)):
     """
     Get current student's profile information
     """
@@ -19,7 +19,7 @@ def get_student_profile(current_user: User = Depends(get_current_user)):
 @router.put("/profile", response_model=ProfileResponse)
 def update_student_profile(
     profile_data: ProfileUpdateRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_student),
     db: Session = Depends(get_db)
 ):
     """

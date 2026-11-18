@@ -31,6 +31,8 @@ class ClubApplicationTests(unittest.TestCase):
                      full_name="Other", role="student", is_active=True),
                 Club(id=9, name="Science club", slug="science", is_active=True),
                 Club(id=10, name="Inactive club", slug="inactive", is_active=False),
+                User(id=4, email="teacher@example.invalid", hashed_password="test",
+                     full_name="Teacher", role="teacher", is_active=True),
             ])
         self.identity = 1
         def override_db():
@@ -45,6 +47,33 @@ class ClubApplicationTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         self.addCleanup(app.dependency_overrides.clear)
         self.addCleanup(self.engine.dispose)
+
+    def test_teacher_can_read_public_clubs_but_cannot_use_student_actions(self):
+        self.identity = 4
+        self.assertEqual(self.client.get("/api/clubs/slug/science").status_code, 200)
+        requests = [
+            self.client.get("/api/clubs/my-clubs"),
+            self.client.post("/api/clubs/join", json={"club_id": 9, "contact": "@demo_teacher"}),
+            self.client.delete("/api/clubs/applications/9"),
+            self.client.delete("/api/clubs/leave/9"),
+        ]
+        self.assertEqual([response.status_code for response in requests], [403] * 4)
+        with self.Session() as db:
+            self.assertEqual(db.query(ClubMembership).count(), 0)
+
+    def test_publishing_an_existing_slugless_club_generates_a_stable_url(self):
+        with self.Session.begin() as db:
+            db.add(Club(id=11, name="Old robotics club", slug=None, is_active=False))
+        self.identity = 2
+        saved = self.client.put("/api/admin/clubs/11", json={
+            "name": "Клуб робототехники", "is_active": True,
+        })
+        self.assertEqual(saved.status_code, 200, saved.text)
+        slug = saved.json()["slug"]
+        self.assertEqual(slug, "клуб-робототехники")
+        renamed = self.client.put("/api/admin/clubs/11", json={"name": "Новое имя"})
+        self.assertEqual(renamed.json()["slug"], slug)
+        self.assertEqual(self.client.get(f"/api/clubs/slug/{slug}").status_code, 200)
 
     def test_pending_cannot_double_submit_and_admin_controls_approval(self):
         first = self.client.post("/api/clubs/join", json={

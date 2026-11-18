@@ -162,6 +162,9 @@ def update_user(
     if user_data.role in PRIVILEGED_ROLES and current_user.role != "superadmin":
         raise HTTPException(status_code=403, detail="Only superadmin can assign privileged roles")
 
+    if user_data.role == "teacher" and user.role != "teacher":
+        raise HTTPException(status_code=422, detail="Teacher account role is no longer assignable")
+
     # Update only provided fields
     update_data = user_data.model_dump(exclude_unset=True)
 
@@ -341,7 +344,10 @@ def update_club(
     if "slug" in update_data:
         if update_data["slug"] is None:
             raise HTTPException(status_code=422, detail="Club slug cannot be null")
-        update_data["slug"] = canonical_slug(club.name, update_data["slug"])
+        update_data["slug"] = canonical_slug(update_data.get("name", club.name), update_data["slug"])
+    elif not club.slug:
+        # Restore the public URL when an older, slugless club is saved.
+        update_data["slug"] = canonical_slug(update_data.get("name", club.name))
 
     if "name" in update_data and update_data["name"] != club.name and db.query(Club).filter(
         Club.name == update_data["name"], Club.id != club_id

@@ -23,7 +23,7 @@ test('demo PDF is downloadable by a guest only while published', async ({ page, 
       expect((await listed).status()).toBe(200);
     };
 
-    await page.goto('/login');
+    await page.goto('/admin/login');
     await page.getByPlaceholder('E-mail').fill('admin.e2e@example.org');
     await page.getByPlaceholder('Пароль').fill('admin-e2e-2026-password');
     await page.getByRole('button', { name: 'Войти', exact: true }).click();

@@ -16,8 +16,9 @@ export function displayUserRole(role: string) {
     : { label: role || 'Неизвестная роль', color: 'gray' };
 }
 
-export function assignableRoleOptions(actorRole: string) {
+export function assignableRoleOptions(actorRole: string, originalRole?: string) {
   return USER_ROLE_OPTIONS
-    .filter(item => actorRole === 'superadmin' || !item.privileged)
+    .filter(item => (actorRole === 'superadmin' || !item.privileged)
+      && (item.value !== 'teacher' || originalRole === 'teacher'))
     .map(({ value, label }) => ({ value, label }));
 }

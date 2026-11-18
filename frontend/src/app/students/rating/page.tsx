@@ -1,5 +1,7 @@
 "use client";
 
+import { inaiSources } from "@/data/inaiSources";
+
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { Container, Title, Text, Group } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
@@ -30,6 +32,11 @@ export default function StudentRatingPage() {
                     {msg("Рейтинг студентов")}
                 </Title>
 
+                <Text size="sm" mt="lg" mb="lg">
+                  <a className="underline text-[#1A235E]" href={inaiSources.ratingsArchive} target="_blank" rel="noopener noreferrer">
+                    {msg("Открыть на сайте INAI")}
+                  </a>
+                </Text>
                 <div className="mt-12">
                     <StudentRatingContent />
                 </div>

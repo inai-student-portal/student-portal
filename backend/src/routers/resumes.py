@@ -12,7 +12,7 @@ from src.config.database import get_db
 from src.models.resume import Resume
 from src.models.user import User
 from src.schemas.resume import ResumePayload, ResumeResponse, ResumeReviewRequest
-from src.utils.dependencies import get_current_user
+from src.utils.dependencies import require_student
 from src.utils.permissions import require_permission
 from src.utils.audit import record_audit
 
@@ -22,7 +22,7 @@ moderation_router = APIRouter(prefix="/api/admin/resumes", tags=["Resume moderat
 
 @router.get("", response_model=Optional[ResumeResponse])
 def get_my_resume(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_student),
     db: Session = Depends(get_db),
 ):
     return db.query(Resume).filter(Resume.user_id == current_user.id).first()
@@ -31,7 +31,7 @@ def get_my_resume(
 @router.put("", response_model=ResumeResponse)
 def save_my_resume(
     payload: ResumePayload,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_student),
     db: Session = Depends(get_db),
 ):
     data = payload.model_dump()
@@ -58,7 +58,7 @@ def save_my_resume(
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
 def withdraw_my_resume(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_student),
     db: Session = Depends(get_db),
 ):
     record = db.query(Resume).filter(Resume.user_id == current_user.id).first()

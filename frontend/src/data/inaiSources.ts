@@ -1,16 +1,51 @@
-// First-party pages and published documents checked against inai.kg on 2026-11-14.
+// First-party references. Admissions and academic resource links checked 2026-11-16.
 const inai = 'https://inai.kg';
-const pdf = (path: string) => encodeURI(inai + '/uploads/filemanager/' + path);
+const bachelorAdmission = `${inai}/application/bachelor_for_graduates`;
+const masterAdmission = `${inai}/application/master_for_graduates`;
 
 export const inaiSources = {
+  about: `${inai}/about`,
+  organigram: `${inai}/application/organigram`,
+  ratingsArchive: `${inai}/page/reyting-studentov`,
   contact: `${inai}/contact`,
   normative: `${inai}/application/normative_documents`,
   programs: { bachelor: `${inai}/application/bachelor`, master: `${inai}/application/master` },
-  admissions: { bachelor: `${inai}/application/bachelor_for_graduates`, master: `${inai}/application/master_for_graduates` },
-  admissionRules2026: pdf("Правила приема 2026-2027.pdf"),
-  intakePlan2026: pdf("приема 2026-2027.pdf"),
-  agreement: pdf("со студентами.pdf"),
-  fees2026: pdf("Прейскурант 2026г.-2027г..pdf"),
+  admissions: { bachelor: bachelorAdmission, master: masterAdmission },
+  admissionsTuition: bachelorAdmission + '#p10',
+  admissionsContact: bachelorAdmission + '#p9',
+  admissionsPortal: 'https://2020.edu.gov.kg/vuz',
+  foreignAdmissionsPortal: 'https://edugate.edu.gov.kg/',
+  daad: {
+    bachelor: bachelorAdmission + '#p6',
+    master: masterAdmission + '#p3',
+    zwickau: `${inai}/page/daad-grants-for-zwickau`,
+  },
+  international: `${inai}/application/internationalization`,
+  schedule: `${inai}/page/grafik-sessii`,
+  exams: `${inai}/page/grafik-sessii-1`,
+  projects: `${inai}/page/grafik-zashchity-kursovyh-rabot`,
+  graduatingStudents: `${inai}/application/s_graduates`,
+  alumni: `${inai}/application/graduates`,
+  alumniEvents: `${inai}/application/graduates2`,
+};
+
+export const inaiProgramPages: Readonly<Record<string, string>> = {
+  'software-engineering': inaiSources.programs.bachelor + '#p2',
+  'financial-engineering': inaiSources.programs.bachelor + '#p3',
+  'web-informatics': inaiSources.programs.bachelor + '#p4',
+  'data-analysis': inaiSources.programs.bachelor + '#p5',
+  'systems-engineering': inaiSources.programs.master + '#p2',
+  'it-entrepreneurship': inaiSources.programs.master + '#p3',
+  'digital-transformation': inaiSources.programs.master + '#p4',
+  'cs-management': inaiSources.programs.master + '#p5',
+};
+
+export const inaiModuleCatalogs: Readonly<Record<string, string>> = {
+  'software-engineering': `${inai}/module/software-technologies`,
+  'web-informatics': `${inai}/module/web-informatics`,
+  'data-analysis': `${inai}/module/applied-data-analysis`,
+  'systems-engineering': `${inai}/module/ISSE`,
+  'it-entrepreneurship': `${inai}/module/SWEPS`,
 };
 
 export const inaiNormativeLinks: Record<string, string> = {

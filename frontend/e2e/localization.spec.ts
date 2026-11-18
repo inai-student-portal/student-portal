@@ -22,7 +22,7 @@ test('language persists from public pages to login, reload and student profile',
 });
 
 test('admin form relabels selections without losing the draft or changing an API category', async ({ page }) => {
-  await page.goto('/login');
+  await page.goto('/admin/login');
   await page.locator('input[name=email]').fill('admin.e2e@example.org');
   await page.locator('input[name=password]').fill('admin-e2e-2026-password');
   await page.getByRole('button', { name: 'Войти', exact: true }).click();

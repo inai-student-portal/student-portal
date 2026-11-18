@@ -3,18 +3,18 @@
 import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
-import { Container, Title, Text, Group } from '@mantine/core';
+import { Button, Container, Title, Text, Group } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 
-import { partnerData, daadProjects, universitiesData } from '../../../data/internationalData';
+import { partnerData } from '../../../data/internationalData';
 import { PartnerTab } from '../../../components/international/PartnerTab';
-import { DaadTab } from '../../../components/international/DaadTab';
-import { UniversitiesTab } from '../../../components/international/UniversitiesTab';
+import { inaiSources } from "@/data/inaiSources";
 
 const menuTabs = [
     'Ассоциированный партнер',
     'Проекты ДААД',
-    'Партнеры ВУЗы'
+    'Партнеры ВУЗы',
+    'Проект Erasmus+'
 ];
 
 export default function InternationalPage() {
@@ -41,6 +41,11 @@ export default function InternationalPage() {
                 >
                     {msg("Международное сотрудничество")}
                 </Title>
+
+                <Button component="a" href={inaiSources.international} target="_blank" rel="noopener noreferrer"
+                    color="#1A235E" variant="outline" className="wrap-button">
+                    {msg("Открыть на сайте INAI")}
+                </Button>
 
                 <div className="relative pl-8 md:pl-12 mt-[50px]">
                     {/* Навигационное меню */}
@@ -73,13 +78,28 @@ export default function InternationalPage() {
 
                     <div className="w-full animate-fadeIn min-w-0">
                         {activeTab === 'Ассоциированный партнер' && (
-                            <PartnerTab data={partnerData} />
+                            <PartnerTab data={{ ...partnerData, contractLink: inaiSources.international + "#p1", contractTitle: msg("Открыть на сайте INAI") }} />
                         )}
                         {activeTab === 'Проекты ДААД' && (
-                            <DaadTab data={daadProjects} />
+                            <Text component="a" href="/students/daad" c="#1A235E" className="underline">
+                                {msg("Стипендии DAAD для обучения в WHZ")}
+                            </Text>
                         )}
                         {activeTab === 'Партнеры ВУЗы' && (
-                            <UniversitiesTab data={universitiesData} />
+                            <Group>
+                                <Button component="a" href="/about/partners" color="#1A235E" variant="outline" className="wrap-button">
+                                    {msg("Партнёрские организации")}
+                                </Button>
+                                <Button component="a" href={inaiSources.international + "#p3"} target="_blank" rel="noopener noreferrer"
+                                    color="#1A235E" variant="subtle" className="wrap-button">{msg("Открыть на сайте INAI")}</Button>
+                            </Group>
+                        )}
+                        {activeTab === 'Проект Erasmus+' && (
+                            <>
+                                <Text mb="md" maw={800}>{msg("DIGITECH — проект Erasmus+ по цифровизации технологических процессов и модернизации образования.")}</Text>
+                                <Button component="a" href={inaiSources.international + "#p4"} target="_blank" rel="noopener noreferrer"
+                                    color="#1A235E" variant="outline" className="wrap-button">{msg("Открыть на сайте INAI")}</Button>
+                            </>
                         )}
                     </div>
                 </div>

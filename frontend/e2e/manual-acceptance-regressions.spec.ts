@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function logIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
+async function logIn(page: Page, email: string, password: string, audience: "student" | "staff" = "student") {
+  await page.goto(audience === "staff" ? "/admin/login" : "/login");
   await page.getByPlaceholder("E-mail").fill(email);
   await page.getByPlaceholder("Пароль").fill(password);
   await page.getByRole("button", { name: "Войти", exact: true }).click();
 }
 
 async function createStudent(admin: Page, email: string, temporaryPassword: string, fullName: string) {
-  await logIn(admin, "admin.e2e@example.org", "admin-e2e-2026-password");
+  await logIn(admin, "admin.e2e@example.org", "admin-e2e-2026-password", "staff");
   await expect(admin).toHaveURL(/\/admin\/dashboard$/);
   await admin.goto("/admin/users/create");
   await admin.getByRole("textbox", { name: "Email" }).fill(email);
@@ -107,7 +107,7 @@ test("student can correct a rejected resume, resubmit it and withdraw consent wi
     await submit.click();
     await expect(student.getByText("Резюме: Ожидает проверки")).toBeVisible();
 
-    await logIn(moderator, "resume-moderator.e2e@example.org", "resume-moderator-e2e-2026-password");
+    await logIn(moderator, "resume-moderator.e2e@example.org", "resume-moderator-e2e-2026-password", "staff");
     await expect(moderator).toHaveURL(/\/admin\//);
     await moderator.goto("/admin/resumes");
     const original = reviewCard(firstProject);

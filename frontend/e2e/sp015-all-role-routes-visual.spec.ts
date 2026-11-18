@@ -40,7 +40,7 @@ const studentRoutes = [
 ] as const;
 
 async function login(page: Page, identity: 'admin' | 'student') {
-  await page.goto('/login');
+  await page.goto(identity === 'admin' ? '/admin/login' : '/login');
   await page.getByPlaceholder('E-mail').fill(
     identity === 'admin' ? 'admin.e2e@example.org' : 'student.e2e@example.org',
   );

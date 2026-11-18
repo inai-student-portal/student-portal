@@ -28,6 +28,8 @@ class ResumeApiTests(unittest.TestCase):
                      full_name="Student Two", role="student", is_active=True),
                 User(id=13, email="admin13@example.invalid", hashed_password="test",
                      full_name="Moderator", role="admin", is_active=True),
+                User(id=14, email="teacher14@example.invalid", hashed_password="test",
+                     full_name="Teacher", role="teacher", is_active=True),
             ])
         self.user_id = 11
 
@@ -57,6 +59,13 @@ class ResumeApiTests(unittest.TestCase):
             "skills": {"programming": "Java, Python"},
             "consent_to_publish": False,
         }
+
+    def test_teacher_cannot_read_submit_or_withdraw_student_resume(self):
+        self.user_id = 14
+        url = "/api/students/resume"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.put(url, json=self.payload).status_code, 403)
+        self.assertEqual(self.client.delete(url).status_code, 403)
 
     def test_resume_is_persisted_and_hidden_from_other_student(self):
         self.assertIsNone(self.client.get("/api/students/resume").json())

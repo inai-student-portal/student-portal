@@ -1,13 +1,11 @@
 "use client";
 
-import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { Container, Title, Text, Group, Button, Box } from '@mantine/core';
 import { IconSchool } from '@tabler/icons-react';
 
-// Импорт данных
-import { daadData } from '../../../data/daadData';
+import { inaiSources } from "@/data/inaiSources";
 
 export default function DaadPage() {
   const { msg } = useLocale();
@@ -17,7 +15,6 @@ export default function DaadPage() {
     <div style={{ backgroundColor: 'white', padding: '80px 0', minHeight: '100vh' }}>
       <Container size="lg">
         
-        <OriginalLanguageNotice />
         {/* Хлебные крошки */}
         <Group gap={8} mb={32}>
           <IconSchool size={20} color="#1A235E" stroke={1.5} />
@@ -63,72 +60,17 @@ export default function DaadPage() {
           </Button>
         </Group>
 
-        {/* КОНТЕНТНАЯ ОБЛАСТЬ */}
-        <Box style={{ maxWidth: '900px' }}>
-          
-          {/* Контент Бакалавриата */}
-          {activeTab === 'bachelor' && (
-            <Box>
-              <Title order={2} c="#1A235E" mb={32} style={{ fontSize: '28px' }}>
-                {msg("Бакалавриат")}
-              </Title>
-              {daadData.bachelor.map((text, index) => (
-                <Text key={index} c="#495057" lh={1.7} mb={24} size="16px">
-                  {text}
-                </Text>
-              ))}
-            </Box>
-          )}
-
-          {/* Контент Магистратуры */}
-          {activeTab === 'master' && (
-            <Box>
-              <Title order={2} c="#1A235E" mb={24} style={{ fontSize: '28px' }}>
-                {msg("Магистратура")}
-              </Title>
-              <Text c="#495057" lh={1.7} mb={40} size="16px">
-                {daadData.master.description}
-              </Text>
-
-              {/* Требования */}
-              <Title order={3} c="#212529" mb={16} size="20px" fw={600}>
-                {daadData.master.requirements.title}
-              </Title>
-              <Box mb={40}>
-                {daadData.master.requirements.items.map((item, idx) => (
-                  <Text key={idx} c="#495057" lh={1.7} mb={8} style={{ whiteSpace: 'pre-line' }}>
-                    {item}
-                  </Text>
-                ))}
-              </Box>
-
-              {/* Длительность */}
-              <Title order={3} c="#212529" mb={16} size="20px" fw={600}>
-                {daadData.master.duration.title}
-              </Title>
-              <Box mb={40}>
-                {daadData.master.duration.items.map((item, idx) => (
-                  <Text key={idx} c="#495057" lh={1.7} mb={8}>
-                    {item}
-                  </Text>
-                ))}
-              </Box>
-
-              {/* Размер */}
-              <Title order={3} c="#212529" mb={16} size="20px" fw={600}>
-                {daadData.master.size.title}
-              </Title>
-              <Box mb={40}>
-                {daadData.master.size.items.map((item, idx) => (
-                  <Text key={idx} c="#495057" lh={1.7} mb={8}>
-                    {item}
-                  </Text>
-                ))}
-              </Box>
-            </Box>
-          )}
+        <Box maw={900}>
+          <Text c="#495057" lh={1.7} mb="lg">
+            {activeTab === 'bachelor'
+              ? msg("INAI публикует условия отбора на грант DAAD для поступивших на бакалавриат. Проверяйте требования для своего набора на сайте института.")
+              : msg("Для студентов магистратуры INAI публикует отдельные условия отбора на стипендии DAAD. Актуальные суммы, сроки и наличие мест уточняйте у института.")}
+          </Text>
+          <Button component="a" href={inaiSources.daad[activeTab]} target="_blank" rel="noopener noreferrer"
+            color="#1A235E" variant="outline" className="wrap-button">
+            {msg("Открыть на сайте INAI")}
+          </Button>
         </Box>
-
       </Container>
     </div>
   );

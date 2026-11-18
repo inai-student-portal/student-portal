@@ -8,7 +8,7 @@ from pathlib import Path
 import zipfile
 
 from fastapi import HTTPException, UploadFile
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 
 IMAGE_FORMATS = {
     ".jpg": ("JPEG", "image/jpeg"),
@@ -49,7 +49,7 @@ def _decode_image(data: bytes, expected: str) -> None:
             image.load()
     except HTTPException:
         raise
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError, Image.DecompressionBombWarning):
         raise bad_file("Invalid or damaged image file") from None
 
 

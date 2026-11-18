@@ -36,6 +36,6 @@ test("master admissions has an actual destination instead of a nonfunctional vid
   await page.goto("/applicants/programs");
   await page.getByRole("button", { name: "Магистратура" }).click();
   await expect(page.getByRole("link", { name: "Открыть правила приема" }))
-    .toHaveAttribute("href", "/applicants/rules");
+    .toHaveAttribute("href", "/applicants/rules?degree=master");
   await expect(page.getByText("YouTube видео", { exact: true })).toHaveCount(0);
 });

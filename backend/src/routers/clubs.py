@@ -8,7 +8,7 @@ from src.models.user import User
 from src.models.club import Club
 from src.models.club_membership import ClubMembership
 from src.schemas.club import ClubResponse, ClubMembershipResponse, JoinClubRequest
-from src.utils.dependencies import get_current_user
+from src.utils.dependencies import require_student
 from src.utils.permissions import require_permission
 from src.utils.audit import record_audit
 
@@ -26,7 +26,7 @@ def get_all_clubs(db: Session = Depends(get_db)):
 
 @router.get("/my-clubs", response_model=List[ClubMembershipResponse])
 def get_my_clubs(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_student),
     db: Session = Depends(get_db)
 ):
     """
@@ -85,7 +85,7 @@ def get_club_by_id(club_id: int, db: Session = Depends(get_db)):
 @router.post("/join", response_model=ClubMembershipResponse)
 def join_club(
     join_data: JoinClubRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_student),
     db: Session = Depends(get_db)
 ):
     """
@@ -150,7 +150,7 @@ def join_club(
 @router.delete("/applications/{club_id}", status_code=status.HTTP_204_NO_CONTENT)
 def cancel_club_application(
     club_id: int,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_student),
     db: Session = Depends(get_db),
 ):
     """Students may cancel only their own pending application."""
@@ -223,7 +223,7 @@ def review_club_application(
 @router.delete("/leave/{club_id}")
 def leave_club(
     club_id: int,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_student),
     db: Session = Depends(get_db)
 ):
     """

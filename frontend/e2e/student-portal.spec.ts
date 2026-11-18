@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function logIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
+async function logIn(page: Page, email: string, password: string, audience: "student" | "staff" = "student") {
+  await page.goto(audience === "staff" ? "/admin/login" : "/login");
   await page.getByPlaceholder("E-mail").fill(email);
   await page.getByPlaceholder("Пароль").fill(password);
   await page.getByRole("button", { name: "Войти" }).click();
@@ -45,7 +45,7 @@ test("student application, admin approval, resume review and revoked logout", as
     await student.reload();
     await expect(student.getByText("Резюме: Ожидает проверки")).toBeVisible();
 
-    await logIn(admin, "admin.e2e@example.org", "admin-e2e-2026-password");
+    await logIn(admin, "admin.e2e@example.org", "admin-e2e-2026-password", "staff");
     // The login route redirects /admin -> /admin/dashboard. Wait for the
     // complete navigation rather than interrupting an in-flight redirect.
     await expect(admin).toHaveURL(/\/admin\/dashboard/);
@@ -77,7 +77,7 @@ test("student application, admin approval, resume review and revoked logout", as
 
 test("unauthenticated browser cannot access protected pages", async ({ page }) => {
   await page.goto("/admin/applications");
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/admin\/login$/);
   await page.goto("/students/profile");
   await expect(page).toHaveURL(/\/login/);
 });

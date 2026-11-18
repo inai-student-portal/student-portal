@@ -86,7 +86,9 @@ test("public API errors are displayed as errors, not mistaken for empty publicat
 test("frontend no longer exposes dead student resume link or public debug route", async ({ page }) => {
   const headerSource = readFileSync(path.resolve(__dirname, "../src/components/layout/Header.tsx"), "utf8");
   expect(headerSource).not.toContain('href="/students/resumes"');
-  expect(headerSource).toContain('href="/students/profile"');
+  await page.goto("/");
+  await expect(page.locator("header").getByRole("link", { name: "Войти", exact: true }))
+    .toHaveAttribute("href", "/login");
   await page.goto("/debug");
   await expect(page.getByText("Страница не найдена")).toBeVisible();
 });

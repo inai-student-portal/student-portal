@@ -48,6 +48,13 @@ async function fetchPublicJson(path: string): Promise<any> {
   return response.json();
 }
 
+export class APIRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'APIRequestError';
+  }
+}
+
 // Helper function to make authenticated requests
 async function fetchWithAuth(url: string, options: RequestInit = {}) {
   const headers: Record<string, string> = {
@@ -69,7 +76,7 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
 
     if (!response.ok) {
       const error: unknown = await response.json().catch(() => null);
-      throw new Error(apiErrorMessage(error, response.status, 'Запрос не выполнен'));
+      throw new APIRequestError(apiErrorMessage(error, response.status, 'Запрос не выполнен'), response.status);
     }
 
     if (response.status === 204) return null;
@@ -83,12 +90,12 @@ async function fetchWithAuth(url: string, options: RequestInit = {}) {
 // ==================== AUTH API ====================
 
 export const authAPI = {
-  async login(email: string, password: string, factors?: { otp_code?: string; recovery_code?: string }) {
+  async login(email: string, password: string, factors?: { otp_code?: string; recovery_code?: string }, audience?: "student" | "staff") {
     const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, ...factors }),
+      body: JSON.stringify({ email, password, ...factors, audience }),
     });
 
     if (!response.ok) {
@@ -240,7 +247,7 @@ export const clubsAPI = {
   },
 
   async getClubBySlug(slug: string) {
-    return fetchWithAuth(`/api/clubs/slug/${slug}`);
+    return fetchWithAuth(`/api/clubs/slug/${encodeURIComponent(slug)}`);
   },
 
   async getMyClubs() {
@@ -537,12 +544,13 @@ export const eventsAPI = {
     return fetchPublicJson(`/api/admin/events/public/${id}`);
   },
 
-  async getPublicCatalog(params?: { skip?: number; limit?: number; category?: string; search?: string }) {
+  async getPublicCatalog(params?: { skip?: number; limit?: number; category?: string; search?: string; period?: "all" | "upcoming" | "past" }) {
     const query = new URLSearchParams();
     query.set('skip', String(params?.skip ?? 0));
     query.set('limit', String(params?.limit ?? 10));
     if (params?.category && params.category !== 'Все') query.set('category', params.category);
     if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.period) query.set('period', params.period);
     return fetchPublicJson('/api/admin/events/public/catalog?' + query.toString());
   },
 };

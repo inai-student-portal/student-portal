@@ -3,14 +3,15 @@ from typing import Optional, Literal
 from datetime import datetime
 
 
-Role = Literal["student", "teacher", "news_editor", "events_editor", "resume_moderator", "admin", "superadmin"]
+AssignableRole = Literal["student", "news_editor", "events_editor", "resume_moderator", "admin", "superadmin"]
+Role = Literal[AssignableRole, "teacher"]
 
 class UserCreateAdmin(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=72)
     full_name: str
     short_name: Optional[str] = None
-    role: Role = "student"
+    role: AssignableRole = "student"
     course: Optional[str] = None
     group: Optional[str] = None
     direction: Optional[str] = None

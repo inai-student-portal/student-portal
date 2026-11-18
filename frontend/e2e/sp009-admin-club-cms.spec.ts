@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("admin creates club, edits metadata, publishes, then archives public card", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/admin/login");
   await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
   await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
   await page.getByRole("button", { name: "Войти" }).click();
@@ -43,6 +43,6 @@ test("admin creates club, edits metadata, publishes, then archives public card",
   await page.getByRole("button", { name: "В архив E2E UI Club" }).click();
   await expect(page.getByRole("row").filter({ hasText: "E2E UI Club" })).toContainText("Скрыт");
   await page.goto("/students/clubs/e2e-ui-club");
-  await expect(page.getByRole("alert").filter({ hasText: "Не удалось загрузить сведения о клубе" }))
+  await expect(page.getByText("Страница клуба пока не опубликована."))
     .toBeVisible();
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { inaiSources } from "@/data/inaiSources";
+
 import { OriginalLanguageNotice } from "@/components/layout/OriginalLanguageNotice";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
@@ -175,6 +177,11 @@ export default function AlumniAssociationPage() {
           </Grid.Col>
         </Grid>
 
+        <Text size="sm" mt="lg" mb="lg">
+          <a className="underline text-[#1A235E]" href={inaiSources.alumni + "#p1"} target="_blank" rel="noopener noreferrer">
+            {msg("Открыть на сайте INAI")}
+          </a>
+        </Text>
       </Container>
     </div>
   );

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("admin uploads an actual document before publishing", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/admin/login");
   await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
   await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
   await page.getByRole("button", { name: "Войти" }).click();
@@ -46,7 +46,7 @@ test("admin uploads an actual document before publishing", async ({ page }) => {
     page.waitForResponse(r => new URL(r.url()).pathname === `/api/admin/documents/${created.id}` && r.request().method() === "DELETE"),
     row.getByTitle("В архив").click(),
   ]);
-  expect(deleted.status(), await deleted.text()).toBe(204);
+  expect(deleted.status()).toBe(204);
   await expect(row).toContainText("Неактивно");
   expect((await page.request.get(publicUrl)).status()).toBe(404);
 

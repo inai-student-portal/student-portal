@@ -47,6 +47,31 @@ class AuthSessionTests(unittest.TestCase):
         self.assertTrue(token)
         return token
 
+    def test_sign_in_checks_the_requested_audience_before_issuing_a_session(self):
+        password = "strong-example-password"
+        with self.Session.begin() as db:
+            for role in ("teacher", "news_editor"):
+                db.add(User(email=f"{role}@example.org", role=role, full_name=role,
+                            is_active=True, hashed_password=get_password_hash(password)))
+        for email, audience in [
+            ("auth@example.org", "staff"),
+            ("news_editor@example.org", "student"),
+            ("teacher@example.org", "student"),
+            ("teacher@example.org", "staff"),
+            ("teacher@example.org", None),
+        ]:
+            response = self.client.post("/api/auth/login", headers=self.origin, json={
+                "email": email, "password": password, "audience": audience,
+            })
+            self.assertEqual(response.status_code, 401, response.text)
+            self.assertNotIn("set-cookie", response.headers)
+        for email, audience in [("auth@example.org", "student"), ("news_editor@example.org", "staff")]:
+            response = self.client.post("/api/auth/login", headers=self.origin, json={
+                "email": email, "password": password, "audience": audience,
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertIn("HttpOnly", response.headers.get("set-cookie", ""))
+
     def test_login_cookie_logout_revokes_token(self):
         token = self.login()
         self.assertEqual(self.client.get("/api/auth/me").status_code, 200)

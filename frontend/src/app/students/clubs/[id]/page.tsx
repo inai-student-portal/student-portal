@@ -20,9 +20,22 @@ const validateContact = (value: string): boolean => {
 };
 
 export default function ClubDetailsPage() {
-  const { msg } = useLocale();
   const params = useParams();
   const currentId = params?.id as string;
+  // Changing clubs must discard the previous club's form and in-flight state.
+  return <ClubDetails key={currentId} currentId={currentId} />;
+}
+
+function membershipStateFromError(error: unknown): MembershipState {
+  if (error instanceof APIRequestError && error.status === 401) return 'guest';
+  if (error instanceof APIRequestError && error.status === 403) {
+    return error.message === 'Password update required' ? 'password' : 'staff';
+  }
+  return 'unavailable';
+}
+
+function ClubDetails({ currentId }: { currentId: string }) {
+  const { msg } = useLocale();
 
   const [club, setClub] = useState<any>(null);
   const [myClubs, setMyClubs] = useState<any[]>([]);
@@ -36,12 +49,30 @@ export default function ClubDetailsPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    setContact('');
-    setContactError('');
-    setActionError('');
-    setIsSuccess(false);
-    void loadClubData();
-    void loadMyClubs();
+    let active = true;
+    // These requests belong to one keyed club page. Late responses from an
+    // old slug must never overwrite the selected club or its membership.
+    void clubsAPI.getClubBySlug(currentId)
+      .then(data => { if (active) setClub(data); })
+      .catch(error => {
+        if (active) setLoadError(
+          error instanceof APIRequestError && error.status === 404 ? 'missing' : 'unavailable'
+        );
+      })
+      .finally(() => { if (active) setLoadingClub(false); });
+
+    void clubsAPI.getMyClubs()
+      .then(data => {
+        if (!active) return;
+        setMyClubs(data);
+        setMembershipState('student');
+      })
+      .catch(error => {
+        if (!active) return;
+        setMyClubs([]);
+        setMembershipState(membershipStateFromError(error));
+      });
+    return () => { active = false; };
   }, [currentId]);
 
   const loadClubData = async () => {
@@ -63,15 +94,9 @@ export default function ClubDetailsPage() {
       setMyClubs(await clubsAPI.getMyClubs());
       setMembershipState('student');
     } catch (error) {
-      // Only retry service failures: a guest must sign in and staff can't apply.
+      // A guest must sign in, staff can't apply, and transient errors can retry.
       setMyClubs([]);
-      if (error instanceof APIRequestError && error.status === 401) {
-        setMembershipState('guest');
-      } else if (error instanceof APIRequestError && error.status === 403) {
-        setMembershipState(error.message === 'Password update required' ? 'password' : 'staff');
-      } else {
-        setMembershipState('unavailable');
-      }
+      setMembershipState(membershipStateFromError(error));
     }
   };
 

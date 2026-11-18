@@ -9,9 +9,10 @@ import { ChangePassword } from "../../../components/profile/ChangePassword";
 import { ProfileActions } from "../../../components/profile/ProfileActions";
 import { ClubApplicationForm } from "../../../components/profile/ClubApplicationForm";
 import { ResumeForm } from "../../../components/profile/ResumeForm";
+import { ResumePreview } from "../../../components/profile/ResumePreview";
 import { profileAPI, clubsAPI, resumeAPI, authAPI, APIRequestError, type ResumeRecord } from "@/lib/api";
 
-type ActiveView = "profile" | "club" | "resume";
+type ActiveView = "profile" | "club" | "resume" | "resume-preview";
 
 export default function ProfilePage() {
     const { msg } = useLocale();
@@ -150,6 +151,12 @@ export default function ProfilePage() {
             );
         }
 
+        if (activeView === "resume-preview" && resumeData && resumeData.status !== "withdrawn") {
+            return <ResumePreview resume={resumeData}
+                onBack={() => setActiveView("profile")}
+                onEdit={() => setActiveView("resume")} />;
+        }
+
         if (activeView === "resume") {
             return (
                 <ResumeForm
@@ -247,6 +254,7 @@ export default function ProfilePage() {
                                 onLeaveClub={(clubId) => { void handleClubAction("leave", clubId); }}
                                 onCancelApplication={(clubId) => { void handleClubAction("cancel", clubId); }}
                                 onEditResume={() => setActiveView("resume")}
+                                onPreviewResume={() => setActiveView("resume-preview")}
                                 onRevokeResume={() => { void handleRevokeResume(); }}
                                 onLogout={() => { void handleLogout(); }}
                             />

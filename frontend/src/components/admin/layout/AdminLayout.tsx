@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
 import Header from './Header';
-import { authAPI } from '@/lib/api';
+import { authAPI, APIRequestError } from '@/lib/api';
 
 import { isStaffAuthPage, permittedStaffRoute, staffDestination, STAFF_LOGIN, STAFF_PASSWORD_CHANGE } from '@/lib/account-navigation';
 
@@ -20,10 +20,16 @@ function StaffLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const [identity, setIdentity] = useState<{ role: string; fullName: string } | null>(null);
     const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+    const [verifiedPath, setVerifiedPath] = useState<string | null>(null);
+    const [authError, setAuthError] = useState(false);
+    const [retry, setRetry] = useState(0);
 
     useEffect(() => {
         let active = true;
-        setIdentity(null);
+        // Preserve the sidebar between client-side routes. Only the content
+        // awaits a fresh role check; never unmount navigation on every click.
+        setVerifiedPath(null);
+        setAuthError(false);
         setMobileNavigationOpen(false);
         void authAPI.getMe().then((user: { role: string; full_name?: string; must_change_password?: boolean }) => {
             if (!active) return;
@@ -41,14 +47,28 @@ function StaffLayout({ children }: { children: React.ReactNode }) {
                 return;
             }
             setIdentity({ role: user.role, fullName: user.full_name || msg("Сотрудник") });
-        }).catch(() => {
-            if (active) window.location.assign(STAFF_LOGIN);
+            setVerifiedPath(pathname);
+        }).catch((error: unknown) => {
+            if (!active) return;
+            if (error instanceof APIRequestError && [401, 403].includes(error.status)) {
+                window.location.assign(STAFF_LOGIN);
+            } else {
+                // A temporary backend outage is not a logout.
+                setAuthError(true);
+            }
         });
         return () => { active = false; };
-    }, [pathname]);
+    }, [pathname, retry]);
 
     if (!identity) {
-        return <div role="status" className="p-8 text-gray-600">{msg("Проверка доступа…")}</div>;
+        return authError
+            ? <div role="alert" className="p-8 text-red-700">
+                {msg("Не удалось связаться с сервером. Попробуйте ещё раз.")}
+                <button type="button" className="ml-3 underline" onClick={() => setRetry(v => v + 1)}>
+                    {msg("Повторить")}
+                </button>
+              </div>
+            : <div role="status" className="p-8 text-gray-600">{msg("Проверка доступа…")}</div>;
     }
 
     return (
@@ -74,7 +94,14 @@ function StaffLayout({ children }: { children: React.ReactNode }) {
                     onOpenNavigation={() => setMobileNavigationOpen(true)}
                 />
                 <main className="flex-1 min-w-0 px-3 py-4 sm:p-6 lg:p-7">
-                    {children}
+                    {authError ? (
+                        <div role="alert">
+                            <p className="mb-3 text-red-700">{msg("Не удалось связаться с сервером. Попробуйте ещё раз.")}</p>
+                            <button type="button" className="underline text-[#141A51]"
+                                onClick={() => setRetry(v => v + 1)}>{msg("Повторить")}</button>
+                        </div>
+                    ) : verifiedPath === pathname && permittedStaffRoute(identity.role, pathname) ? children
+                    : <div role="status" className="text-gray-600">{msg("Проверка доступа…")}</div>}
                 </main>
             </div>
         </div>

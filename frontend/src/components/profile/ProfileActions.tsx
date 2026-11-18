@@ -17,6 +17,7 @@ interface Props {
     onLeaveClub: (clubId: number) => void;
     onCancelApplication: (clubId: number) => void;
     onEditResume: () => void;
+    onPreviewResume: () => void;
     onRevokeResume: () => void;
     onLogout: () => void;
 }
@@ -37,6 +38,7 @@ export const ProfileActions = ({
                                    onLeaveClub,
                                    onCancelApplication,
                                    onEditResume,
+                                   onPreviewResume,
                                    onRevokeResume,
                                    onLogout,
                                }: Props) => {
@@ -138,6 +140,12 @@ export const ProfileActions = ({
                     </div>
                 )}
 
+                {resumeStatus !== "none" && !resumeUnavailable && (
+                    <Button radius="xl" fullWidth variant="light" color="blue"
+                        onClick={onPreviewResume}>
+                        {msg("Просмотреть резюме")}
+                    </Button>
+                )}
                 {getResumeButtons()}
                 <Button radius="xl" fullWidth color="red" variant="outline" onClick={onLogout}>
                     {msg("Выйти из аккаунта")}

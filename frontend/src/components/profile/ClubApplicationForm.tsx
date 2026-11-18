@@ -4,7 +4,7 @@ import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState } from "react";
 import { Card, Text, TextInput, Button, Stack, MultiSelect, ActionIcon, Group } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import { clubsAPI } from "@/lib/api";
+import { clubsAPI, APIRequestError } from "@/lib/api";
 
 interface ClubOption { id: number; name: string; is_active: boolean; }
 interface Props {
@@ -65,7 +65,14 @@ export const ClubApplicationForm = ({ onClose, onSubmit }: Props) => {
                     // A partial failure must not close the form, otherwise the
                     // error disappears and users cannot retry remaining requests.
                     setSelected(selectedClubs.slice(index).map(c => String(c.id)));
-                    setPartialError({ saved: allSaved, club: club.name, reason: cause.message || "Запрос отклонён" });
+                    const sessionConflict = cause instanceof APIRequestError && [401, 403].includes(cause.status);
+                    setPartialError({
+                        saved: allSaved,
+                        club: club.name,
+                        reason: sessionConflict
+                            ? "Для заявки нужна студенческая сессия. Если администратор открыт в другом окне, войдите как студент через отдельный профиль браузера."
+                            : cause.message || "Запрос отклонён",
+                    });
                     return;
                 }
             }

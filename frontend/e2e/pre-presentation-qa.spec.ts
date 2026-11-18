@@ -201,6 +201,6 @@ test("past events are discoverable without publishing an archived entry", async 
   await expect(page.getByRole("heading", { name: "QA Past public event" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "QA Future public event" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "QA Archived event" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Предстоящие", exact: true }).click();
+  await page.getByRole("button", { name: "Сегодня и предстоящие", exact: true }).click();
   await expect(page.getByRole("heading", { name: "QA Future public event" })).toBeVisible();
 });

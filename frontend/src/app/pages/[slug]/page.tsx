@@ -14,6 +14,7 @@ export default function PublicPageDisplay() {
     const [page, setPage] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [notFoundError, setNotFoundError] = useState(false);
 
     useEffect(() => {
         loadPage();
@@ -23,12 +24,15 @@ export default function PublicPageDisplay() {
         try {
             setLoading(true);
             setError(null);
+            setNotFoundError(false);
             const data = await pagesAPI.getBySlug(slug);
             setPage(data);
         } catch (error: any) {
             console.error('Failed to load page:', error);
             setPage(null);
-            setError(error instanceof Error && error.message.includes('HTTP 404')
+            const missing = error instanceof Error && error.message.includes('HTTP 404');
+            setNotFoundError(missing);
+            setError(missing
                 ? msg("Страница не найдена") : msg("Не удалось загрузить страницу. Попробуйте позже."));
         } finally {
             setLoading(false);
@@ -46,7 +50,7 @@ export default function PublicPageDisplay() {
     }
 
     if (error || !page) {
-        const missing = error === 'Страница не найдена' || !error;
+        const missing = notFoundError || !error;
         return (
             <main className="bg-white py-16 md:py-24 min-h-screen">
                 <Container size="lg" className="max-w-[1200px] text-center">

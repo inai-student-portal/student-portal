@@ -5,8 +5,9 @@ No endpoint exposes resume contents to unauthenticated visitors or employers.
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from src.config.database import get_db
 from src.models.resume import Resume
@@ -38,7 +39,9 @@ def save_my_resume(
     for key in ("linkedin", "github"):
         data[key] = str(data[key]) if data[key] is not None else None
 
-    record = db.query(Resume).filter(Resume.user_id == current_user.id).first()
+    record = db.query(Resume).filter(
+        Resume.user_id == current_user.id
+    ).with_for_update().first()
     if record is None:
         record = Resume(user_id=current_user.id, **data)
         db.add(record)
@@ -51,7 +54,11 @@ def save_my_resume(
     record.reviewer_id = None
     record.review_note = None
     record.updated_at = datetime.utcnow()
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Resume changed concurrently; reload and retry") from None
     db.refresh(record)
     return record
 
@@ -61,7 +68,9 @@ def withdraw_my_resume(
     current_user: User = Depends(require_student),
     db: Session = Depends(get_db),
 ):
-    record = db.query(Resume).filter(Resume.user_id == current_user.id).first()
+    record = db.query(Resume).filter(
+        Resume.user_id == current_user.id
+    ).with_for_update().first()
     if record is None or record.status == "withdrawn":
         raise HTTPException(status_code=404, detail="Submitted resume not found")
     record.status = "withdrawn"
@@ -73,6 +82,8 @@ def withdraw_my_resume(
 @moderation_router.get("", response_model=List[ResumeResponse])
 def list_resumes_for_moderation(
     review_status: Optional[str] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(200, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_permission('resumes:review')),
 ):
@@ -81,7 +92,7 @@ def list_resumes_for_moderation(
         if review_status not in {"pending", "approved", "rejected", "withdrawn"}:
             raise HTTPException(status_code=422, detail="Invalid review_status")
         query = query.filter(Resume.status == review_status)
-    return query.order_by(Resume.id).limit(200).all()
+    return query.order_by(Resume.id).offset(skip).limit(limit).all()
 
 
 @moderation_router.post("/{resume_id}/review", response_model=ResumeResponse)
@@ -91,7 +102,9 @@ def review_resume(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_permission('resumes:review')),
 ):
-    record = db.query(Resume).filter(Resume.id == resume_id).first()
+    record = db.query(Resume).filter(
+        Resume.id == resume_id
+    ).with_for_update().first()
     if record is None or record.status != "pending":
         raise HTTPException(status_code=404, detail="Pending resume not found")
     record.status = "approved" if payload.decision == "approve" else "rejected"

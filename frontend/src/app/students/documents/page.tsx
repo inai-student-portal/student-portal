@@ -5,7 +5,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Container, Title, Text, Group, Box, Button, SimpleGrid } from '@mantine/core';
 import { IconFileText, IconDownload, IconFile } from '@tabler/icons-react';
-import { documentsAPI, getImageUrl } from '@/lib/api';
+import { documentsAPI, getPublicDocumentDownloadUrl } from '@/lib/api';
 
 const categories = [
   { value: 'all', label: 'Все документы' },
@@ -48,14 +48,6 @@ function DocumentsContent({ initialCategory }: { initialCategory: string }) {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [activeCategory, retryKey]);
-
-  function recordDownload(docId: number) {
-    // Use native anchors so keyboard users can activate downloads and the
-    // browser does not block a window.open after an async API round trip.
-    void documentsAPI.incrementDownload(docId).catch(error => {
-      console.error("Unable to update download counter:", error);
-    });
-  }
 
   const formatFileSize = (bytes: number) => {
     if (!bytes) return '';
@@ -174,10 +166,9 @@ function DocumentsContent({ initialCategory }: { initialCategory: string }) {
                 {/* Download Button */}
                 <Button
                   component="a"
-                  href={getImageUrl(doc.file_path) || undefined}
+                  href={getPublicDocumentDownloadUrl(doc) || undefined}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => recordDownload(doc.id)}
                   disabled={!doc.file_path}
                   fullWidth
                   mt={16}

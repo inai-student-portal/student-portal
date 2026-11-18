@@ -14,6 +14,7 @@ import {
 import Link from 'next/link';
 import { newsAPI, uploadAPI } from '@/lib/api';
 import { slugFromTitle } from '@/lib/slugs';
+import { localInputToUtc } from '@/lib/datetime-local';
 
 const categories = ['События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
@@ -80,7 +81,7 @@ export default function CreateNewsPage() {
         category: category || null,
         tags: selTags.length > 0 ? selTags : null,
         status: status || 'draft',
-        publish_date: publishDate ? new Date(publishDate).toISOString() : null,
+        publish_date: localInputToUtc(publishDate),
         cover_image: coverImage || null,
         is_pinned: isPinned,
         seo_title: seoTitle || null,
@@ -271,7 +272,7 @@ export default function CreateNewsPage() {
                     classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                 />
                 <TextInput
-                    label={msg("Дата публикации")}
+                    label={`${msg("Дата публикации")} · ${msg("Бишкек (UTC+6)")}`}
                     type="datetime-local"
                     value={publishDate}
                     onChange={(e) => setPublishDate(e.currentTarget.value)}

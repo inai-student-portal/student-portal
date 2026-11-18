@@ -7,6 +7,8 @@ import tempfile
 import unittest
 
 from scripts.sqlite_inventory import _read_only, inventory, create_backup
+from sqlalchemy import create_engine, inspect
+from src.config.legacy_sqlite import upgrade_legacy_sqlite
 
 
 class SqliteInventoryTests(unittest.TestCase):
@@ -51,6 +53,61 @@ class SqliteInventoryTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             _read_only(absent)
         self.assertFalse(absent.exists())
+
+    def test_upgrade_existing_sqlite_adds_partial_index_and_keeps_history(self):
+        with sqlite3.connect(self.source) as db:
+            db.execute(
+                "CREATE TABLE club_memberships "
+                "(id INTEGER PRIMARY KEY, user_id INTEGER, club_id INTEGER, "
+                "status TEXT, contact TEXT)"
+            )
+            db.execute("INSERT INTO club_memberships (user_id,club_id,status) VALUES (7,9,'left')")
+            db.commit()
+        engine = create_engine("sqlite:///" + str(self.source))
+        try:
+            backup = upgrade_legacy_sqlite(engine, str(engine.url))
+            self.assertIsNotNone(backup)
+            self.assertTrue(backup.exists())
+            names = {item["name"] for item in inspect(engine).get_indexes("club_memberships")}
+            self.assertIn("uq_club_member_open_application", names)
+            self.assertIsNone(upgrade_legacy_sqlite(engine, str(engine.url)))
+            with sqlite3.connect(self.source) as db:
+                db.execute("INSERT INTO club_memberships (user_id,club_id,status) VALUES (7,9,'pending')")
+                db.commit()
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("INSERT INTO club_memberships (user_id,club_id,status) VALUES (7,9,'active')")
+                db.rollback()
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM club_memberships WHERE user_id=7").fetchone()[0],
+                    2,
+                )
+        finally:
+            engine.dispose()
+
+    def test_duplicate_legacy_open_applications_block_upgrade_without_mutation(self):
+        with sqlite3.connect(self.source) as db:
+            db.execute(
+                "CREATE TABLE club_memberships "
+                "(id INTEGER PRIMARY KEY, user_id INTEGER, club_id INTEGER, "
+                "status TEXT)"
+            )
+            db.executemany(
+                "INSERT INTO club_memberships (user_id,club_id,status) VALUES (7,9,?)",
+                [("pending",), ("active",)],
+            )
+            db.commit()
+        engine = create_engine("sqlite:///" + str(self.source))
+        try:
+            with self.assertRaisesRegex(RuntimeError, "Duplicate open club applications"):
+                upgrade_legacy_sqlite(engine, str(engine.url))
+            self.assertNotIn(
+                "uq_club_member_open_application",
+                {x["name"] for x in inspect(engine).get_indexes("club_memberships")},
+            )
+            with sqlite3.connect(self.source) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM club_memberships").fetchone()[0], 2)
+        finally:
+            engine.dispose()
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import { Badge, Button, Card, Group, Select, Stack, Text, Textarea, Title } from
 import { moderationAPI, type ResumeRecord } from "@/lib/api";
 
 type ResumeFilter = "pending" | "approved" | "rejected" | "withdrawn";
+const PAGE_SIZE = 50;
 
 export default function ResumeModerationPage() {
   const { msg } = useLocale();
@@ -16,24 +17,49 @@ export default function ResumeModerationPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [moreError, setMoreError] = useState("");
   const requestId = useRef(0);
 
   const reload = useCallback(async () => {
     const request = ++requestId.current;
     setLoading(true);
     setError("");
+    setMoreError("");
+    setLoadingMore(false);
     try {
-      const records = await moderationAPI.resumes(filter);
+      const records = await moderationAPI.resumes(filter, { skip: 0, limit: PAGE_SIZE });
       if (request !== requestId.current) return;
       setResumes(records);
+      setHasMore(records.length === PAGE_SIZE);
     } catch (cause: unknown) {
       if (request !== requestId.current) return;
       setResumes([]);
+      setHasMore(false);
       setError(cause instanceof Error ? cause.message : "Не удалось загрузить резюме");
     } finally {
       if (request === requestId.current) setLoading(false);
     }
   }, [filter]);
+
+  const loadMore = async () => {
+    if (loading || loadingMore || working !== null || !hasMore) return;
+    const request = ++requestId.current;
+    setLoadingMore(true);
+    setMoreError("");
+    try {
+      const next = await moderationAPI.resumes(filter, { skip: resumes.length, limit: PAGE_SIZE });
+      if (request !== requestId.current) return;
+      setResumes(previous => [...previous, ...next]);
+      setHasMore(next.length === PAGE_SIZE);
+    } catch (cause: unknown) {
+      if (request !== requestId.current) return;
+      setMoreError(cause instanceof Error ? cause.message : "Не удалось загрузить резюме");
+    } finally {
+      if (request === requestId.current) setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     void reload();
@@ -70,9 +96,13 @@ export default function ResumeModerationPage() {
             { value: "withdrawn", label: msg("Отозваны") },
           ]}
           onChange={value => {
+            const next = (value as ResumeFilter) || "pending";
+            if (next === filter) return;
             setLoading(true);
             setResumes([]);
-            setFilter((value as ResumeFilter) || "pending");
+            setHasMore(false);
+            setMoreError("");
+            setFilter(next);
           }}
         />
         <Button variant="light" disabled={working !== null || loading} onClick={() => { void reload(); }}>{msg("Обновить")}</Button>
@@ -118,6 +148,20 @@ export default function ResumeModerationPage() {
           </Stack>
         </Card>
       ))}
+      {!loading && !error && hasMore && (
+        <Button variant="light" loading={loadingMore} disabled={working !== null}
+          onClick={() => void loadMore()}>
+          {msg("Загрузить ещё")}
+        </Button>
+      )}
+      {moreError && (
+        <Text c="red" role="alert">
+          {msg(moreError)}{" "}
+          <button className="underline" type="button" onClick={() => void loadMore()}>
+            {msg("Повторить")}
+          </button>
+        </Text>
+      )}
     </Stack>
   );
 }

@@ -39,8 +39,9 @@ def enforce_login_limit(db: Session, client_hash: str, account_hash: str, now: d
         LoginAttempt.client_hash == client_hash,
         LoginAttempt.created_at >= cutoff,
     )
-    # Both limits are checked before password verification.
-    if recent.count() >= MAX_CLIENT_FAILURES or recent.filter(
+    # Target-specific protection must always run before password hashing.
+    # A shared campus NAT must not lock out unrelated valid accounts.
+    if recent.filter(
         LoginAttempt.account_hash == account_hash
     ).count() >= MAX_PAIR_FAILURES:
         raise HTTPException(
@@ -51,6 +52,19 @@ def enforce_login_limit(db: Session, client_hash: str, account_hash: str, now: d
 
 
 def remember_failure(db: Session, client_hash: str, account_hash: str, now: datetime) -> None:
+    # The global client cap applies to *failed* authentication only; valid
+    # credentials on a shared school IP are not denied by other users' errors.
+    # Edge/WAF rate limits are still required against distributed CPU floods.
+    count = db.query(LoginAttempt).filter(
+        LoginAttempt.client_hash == client_hash,
+        LoginAttempt.created_at >= now - WINDOW,
+    ).count()
+    if count >= MAX_CLIENT_FAILURES:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many login attempts. Try again later.",
+            headers={"Retry-After": str(int(WINDOW.total_seconds()))},
+        )
     db.add(LoginAttempt(
         client_hash=client_hash, account_hash=account_hash, created_at=now
     ))

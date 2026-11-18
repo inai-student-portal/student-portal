@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field
+from src.schemas._guards import reject_explicit_nulls
+from pydantic import BaseModel, Field, model_validator
 from typing import Optional
 from datetime import datetime
 
@@ -23,6 +24,12 @@ class DocumentCreate(DocumentBase):
 
 
 class DocumentUpdate(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        return reject_explicit_nulls(value, "title", "file_path", "file_name", "category", "order", "is_active", "is_published")
+
+
     title: Optional[str] = None
     description: Optional[str] = None
     file_path: Optional[str] = None

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.exc import IntegrityError
 from src.utils.cms_slugs import canonical_slug
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_
+from sqlalchemy import or_, and_, func
 from typing import List, Literal, Optional
 from datetime import datetime, timedelta, timezone
 from src.config.database import get_db
@@ -17,6 +17,18 @@ router = APIRouter(prefix="/api/admin/events", tags=["Events"])
 
 # Editors may manage only their assigned content category.
 require_admin = require_permission("events:manage")
+
+
+def upcoming_events(now: datetime | None = None):
+    """Today's and future events: legacy records lack an ending time."""
+    local_day = (now or datetime.now(timezone(timedelta(hours=6)))).date()
+    return Event.event_date >= local_day
+
+
+def past_events(now: datetime | None = None):
+    """An event becomes past the following day, not a minute after it starts."""
+    local_day = (now or datetime.now(timezone(timedelta(hours=6)))).date()
+    return Event.event_date < local_day
 
 
 @router.get("", response_model=List[EventListItem])
@@ -145,6 +157,9 @@ def update_event(
 
     # Update only provided fields
     update_data = event_data.model_dump(exclude_unset=True)
+    if (update_data.get("status", event.status) == "published"
+            and update_data.get("event_date", event.event_date) is None):
+        raise HTTPException(status_code=422, detail="Published events require an event date")
 
     if "slug" in update_data:
         if update_data["slug"] is None:
@@ -219,10 +234,13 @@ def get_event_by_slug(
             detail="Event not found"
         )
 
-    # Increment views
-    event.views += 1
+    # Atomically count page views.
+    db.query(Event).filter(Event.id == event.id).update(
+        {Event.views: func.coalesce(Event.views, 0) + 1},
+        synchronize_session=False,
+    )
     db.commit()
-
+    db.refresh(event)
     return event
 
 
@@ -247,9 +265,7 @@ def list_public_events(
         query = query.filter(Event.category == category)
 
     if upcoming:
-        # The calendar describes events in Bishkek, independent of the host time zone.
-        today = datetime.now(timezone(timedelta(hours=6))).date()
-        query = query.filter(Event.event_date >= today).order_by(Event.event_date, Event.event_time, Event.id)
+        query = query.filter(upcoming_events()).order_by(Event.event_date, Event.event_time, Event.id)
     else:
         query = query.order_by(Event.is_featured.desc(), Event.event_date.desc(), Event.id.desc())
 
@@ -270,12 +286,11 @@ def catalog_public_events(
 ):
     """Paginated archive over the entire public dataset, never draft/archived rows."""
     visible = db.query(Event).filter(Event.is_active.is_(True), Event.status == 'published')
-    # Keep the date boundary consistent with the home page calendar.
-    today = datetime.now(timezone(timedelta(hours=6))).date()
+    # One local date/time rule for both the homepage and the catalog.
     if period == "past":
-        visible = visible.filter(Event.event_date < today)
+        visible = visible.filter(past_events())
     elif period == "upcoming":
-        visible = visible.filter(Event.event_date >= today)
+        visible = visible.filter(upcoming_events())
     categories = sorted({
         name for (name,) in visible.with_entities(Event.category)
             .filter(Event.category.isnot(None)).distinct().all() if name and name.strip()
@@ -321,8 +336,11 @@ def get_public_event_by_id(
             detail="Event not found"
         )
 
-    # Increment views
-    event.views += 1
+    # Atomically count page views.
+    db.query(Event).filter(Event.id == event.id).update(
+        {Event.views: func.coalesce(Event.views, 0) + 1},
+        synchronize_session=False,
+    )
     db.commit()
-
+    db.refresh(event)
     return event

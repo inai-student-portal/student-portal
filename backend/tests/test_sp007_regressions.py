@@ -4,7 +4,6 @@ Run inside the backend container:
     python -m unittest discover -s tests -p 'test_sp007_*.py'
 """
 import base64
-import asyncio
 import io
 import tempfile
 import unittest
@@ -48,10 +47,8 @@ class StartupAndUploadRegressionTests(unittest.TestCase):
                     file=io.BytesIO(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOskDNiYGBgYmBgYGBgAAAJ0ADMTiF1mAAAAABJRU5ErkJggg==")),
                     headers=Headers({"content-type": "image/png"}),
                 )
-                result = asyncio.run(
-                    upload_router.upload_club_image(
-                        file=file, db=None, current_user=None
-                    )
+                result = upload_router.upload_club_image(
+                    file=file, db=None, current_user=None
                 )
                 self.assertIsInstance(result, UploadResponse)
                 self.assertTrue(result.url.startswith("/uploads/clubs/"))

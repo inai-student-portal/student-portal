@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Tabs, Container, Grid } from "@mantine/core";
 import { ProfileCard } from "../../../components/profile/ProfileCard";
 import { ProfileInfo } from "../../../components/profile/ProfileInfo";
@@ -26,14 +26,9 @@ export default function ProfilePage() {
     const [profileError, setProfileError] = useState("");
     const [logoutError, setLogoutError] = useState("");
 
-    useEffect(() => {
-        // Browser JWT is HttpOnly; validate the session through the API.
-        void loadProfileData();
-    }, []);
-
-    const loadProfileData = async () => {
-        setLoading(true);
-        setProfileError("");
+    // The initial request starts with loading=true; unlike a user-triggered
+    // refresh it does not need synchronous state changes inside an effect.
+    const fetchProfileData = useCallback(async () => {
         try {
             // The student's own record is essential. Optional modules must not
             // make the entire profile unusable when one service is offline.
@@ -74,6 +69,17 @@ export default function ProfilePage() {
         } finally {
             setLoading(false);
         }
+    }, []);
+
+    useEffect(() => {
+        // Browser JWT is HttpOnly; validate the session through the API.
+        void fetchProfileData();
+    }, [fetchProfileData]);
+
+    const loadProfileData = () => {
+        setLoading(true);
+        setProfileError("");
+        return fetchProfileData();
     };
 
     const handleClubSubmit = (clubName: string) => {

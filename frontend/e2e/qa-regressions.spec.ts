@@ -71,5 +71,14 @@ test("temporary admin API outage does not pretend the session expired", async ({
   await expect(page).toHaveURL(/\/admin\/dashboard/);
   await page.unroute("**/api/auth/me");
   await page.getByRole("button", { name: "Повторить" }).click();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  // The page may contain unrelated ARIA live regions. Check that the
+  // authentication failure cleared and that the real dashboard recovered.
+  await expect(page.getByText(
+    "Не удалось связаться с сервером. Попробуйте ещё раз."
+  )).toHaveCount(0);
+  await expect(page.getByText(
+    "Не удалось загрузить статистику. Данные временно недоступны."
+  )).toHaveCount(0);
+  await expect(page.getByText("Страниц", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
 });

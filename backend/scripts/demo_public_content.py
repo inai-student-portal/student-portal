@@ -88,7 +88,7 @@ def illustrative_cover(category, name, order):
 def seed_public_content(db):
     """Add missing records without overwriting edits, users, or uploaded documents."""
     require_demo()
-    from src.models import Club, Document, Event, News, Partner, Program, Setting, Teacher
+    from src.models import Club, Document, Event, News, Page, Partner, Program, Setting, Teacher
 
     data = json.loads((CONTENT_DIR / "inai_public.json").read_text(encoding="utf-8"))
     added = 0
@@ -125,6 +125,26 @@ def seed_public_content(db):
             event_time=row.get("event_time"), location=row.get("location"), organizer=row.get("organizer"),
             status="published", is_active=True,
         ))
+
+    # A clearly labelled fictional CMS page makes the Pages list non-empty
+    # for reviewers and allows a complete editor -> published preview tour.
+    add_if_missing(Page, "slug", dict(
+        slug="demo-student-portal-guide",
+        title="ДЕМО — Возможности студенческого портала",
+        content="<p>Это вымышленная страница для демонстрации редактора портала. "
+                "Она не является официальной публикацией INAI.</p>"
+                "<p>Администратор может изменить текст, опубликовать его "
+                "и затем открыть страницу для просмотра.</p>",
+        content_blocks=[{
+            "type": "text",
+            "content": "<p>Демонстрационная страница CMS. "
+                       "Содержимое можно изменять в панели администратора.</p>",
+            "layout": "left",
+            "image_url": "",
+        }],
+        template_type="default", show_in_menu=False, menu_location="none",
+        menu_order=0, is_active=True, is_published=True,
+    ))
 
     for order, row in enumerate(data["documents"]):
         official_url(row["file_path"])

@@ -73,7 +73,13 @@ export default function ProfilePage() {
 
     useEffect(() => {
         // Browser JWT is HttpOnly; validate the session through the API.
-        void fetchProfileData();
+        // Schedule the initial request outside the synchronous effect body.
+        // Strict Mode cleanup also prevents scheduling a stale initial load.
+        let active = true;
+        void Promise.resolve().then(() => {
+            if (active) return fetchProfileData();
+        });
+        return () => { active = false; };
     }, [fetchProfileData]);
 
     const loadProfileData = () => {

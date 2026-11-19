@@ -23,8 +23,8 @@ test('mobile admin navigation opens and closes without obscuring the content', a
   await expect(page).toHaveURL(/\/admin\/dashboard/);
   await page.getByRole('button', { name: 'Открыть меню' }).click();
   await expect(page.getByRole('button', { name: 'Закрыть меню' })).toBeVisible();
-  await page.getByRole('button', { name: 'Программы', exact: true }).click();
-  await page.getByRole('link', { name: 'Все программы' }).click();
+  await page.getByRole('navigation', { name: 'Управление порталом' })
+    .getByRole('link', { name: 'Программы', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/programs/);
   await expect(page.getByRole('button', { name: 'Закрыть меню' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Образовательные программы' })).toBeVisible();
@@ -35,18 +35,38 @@ test('staff editors never appear as superadmin in the header', async ({ page }) 
   await expect(page).toHaveURL(/\/admin\/news/);
   await expect(page.getByText('Редактор новостей', { exact: true })).toBeVisible();
   await expect(page.getByText('Суперадмин', { exact: true })).toHaveCount(0);
+  const nav = page.getByRole('navigation', { name: 'Управление порталом' });
+  await expect(nav.getByRole('link', { name: 'Новости', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'Программы', exact: true })).toHaveCount(0);
+  await expect(page.locator('a[href="/admin/news/create"]')).toHaveCount(1);
 });
 
-test('admin sidebar stays expanded after client navigation and create-page link is not duplicated', async ({ page }) => {
+test('admin sidebar links directly to sections and never duplicates the create action', async ({ page }) => {
   await login(page, 'admin.e2e@example.org', 'admin-e2e-2026-password');
   await expect(page).toHaveURL(/\/admin\/dashboard/);
-  await page.getByRole('button', { name: 'Страницы', exact: true }).click();
-  await page.getByRole('link', { name: 'Все страницы' }).click();
-  await expect(page).toHaveURL(/\/admin\/pages$/);
-  await expect(page.getByRole('link', { name: 'Все страницы' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Добавить страницу' })).toHaveCount(1);
-  await page.getByRole('link', { name: 'Добавить страницу' }).click();
+  const nav = page.getByRole('navigation', { name: 'Управление порталом' });
+  await expect(nav.getByRole('button')).toHaveCount(0);
+  await expect(nav.locator('a[href$="/create"]')).toHaveCount(0);
+
+  const sections = [
+    ['Органиграмма', 'teachers'], ['Программы', 'programs'],
+    ['Документы', 'documents'], ['Партнеры', 'partners'],
+    ['Страницы', 'pages'], ['Новости', 'news'],
+    ['Мероприятия', 'events'], ['Пользователи', 'users'],
+  ] as const;
+  for (const [label, slug] of sections) {
+    const link = nav.getByRole('link', { name: label, exact: true });
+    await link.click();
+    await expect(page).toHaveURL(new RegExp('/admin/' + slug + '$'));
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('a[href="/admin/' + slug + '/create"]')).toHaveCount(1);
+  }
+  const pages = nav.getByRole('link', { name: 'Страницы', exact: true });
+  await pages.click();
+  await page.getByRole('link', { name: 'Добавить страницу', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/create$/);
-  await expect(page.getByRole('link', { name: 'Все страницы' })).toBeVisible();
+  await expect(pages).toHaveAttribute('aria-current', 'location');
   await expect(page.getByText('Добавить страницу', { exact: true })).toBeVisible();
+  await pages.click();
+  await expect(page).toHaveURL(/\/admin\/pages$/);
 });

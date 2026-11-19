@@ -1,0 +1,17 @@
+export const qaUi: Record<string, readonly [string, string, string]> = {
+  "Новости и мероприятия": ["News and events", "Жаңылыктар жана иш-чаралар", "Nachrichten und Veranstaltungen"],
+  "Открыть на карте": ["Open on map", "Картадан ачуу", "Auf der Karte öffnen"],
+  "Добавить в Google Calendar": ["Add to Google Calendar", "Google Calendar'га кошуу", "Zu Google Kalender hinzufügen"],
+  "Профиль организатора": ["Organizer profile", "Уюштуруучунун профили", "Profil des Veranstalters"],
+  "Профиль руководителя": ["Club leader profile", "Клуб жетекчисинин профили", "Profil der Clubleitung"],
+  "Управление моими клубами": ["Manage my clubs", "Клубдарымды башкаруу", "Meine Clubs verwalten"],
+  "Управление клубами": ["Club management", "Клубдарды башкаруу", "Clubverwaltung"],
+  "Участие прекращено": ["Membership ended", "Мүчөлүк токтотулду", "Mitgliedschaft beendet"],
+  "Бакалавриат": ["Bachelor’s", "Бакалавриат", "Bachelor"],
+  "Магистратура": ["Master’s", "Магистратура", "Master"],
+  "Уровень обучения": ["Degree level", "Окуу деңгээли", "Abschlussniveau"],
+  "Максимальный размер файла — {0} МиБ.": ["Maximum file size is {0} MiB.", "Файлдын эң чоң өлчөмү — {0} МиБ.", "Die maximale Dateigröße beträgt {0} MiB."],
+  "Предпросмотр без публикации": ["Preview without publishing", "Жарыялабай көрүү", "Vorschau ohne Veröffentlichung"],
+  "Переводы контента": ["Content translations", "Мазмундун котормолору", "Übersetzungen des Inhalts"],
+  "Снято с публикации": ["Unpublished", "Жарыялоодон алынды", "Veröffentlichung zurückgezogen"],
+};

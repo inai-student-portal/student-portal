@@ -33,6 +33,7 @@ function PartnerCard({ item }: { item: any }) {
                     <div className="h-[60px] flex items-center">
                         <Image
                             src={getImageUrl(item.logo)}
+                            unoptimized
                             alt={item.title}
                             width={180}
                             height={60}

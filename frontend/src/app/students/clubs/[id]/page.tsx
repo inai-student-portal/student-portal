@@ -237,7 +237,7 @@ function ClubDetails({ currentId }: { currentId: string }) {
 
           </>}
 
-          {club.leader_name && (
+          {(club.leader_name || club.leader_teacher_id) && (
           <Box style={{
             display: 'flex', gap: '24px', alignItems: 'center',
             backgroundColor: 'white', borderRadius: '16px', padding: '24px',
@@ -249,7 +249,10 @@ function ClubDetails({ currentId }: { currentId: string }) {
               </Box>
             </Box>
             <Box flex={1}>
-              <Title order={3} style={{ fontSize: '22px' }} c="#1A235E" mb={8}>{club.leader_name}</Title>
+              <Title order={3} style={{ fontSize: '22px' }} c="#1A235E" mb={8}>{club.leader_teacher_id
+                ? <Link className="underline" href={'/about/organigram/' + club.leader_teacher_id}>
+                    {club.leader_name || msg("Профиль руководителя")}
+                  </Link> : club.leader_name}</Title>
               <Text c="dimmed" fz="13px" mb={12} lh={1.4}>{club.leader_role}</Text>
               <Text c="dimmed" fz="13px">{club.leader_email}</Text>
             </Box>

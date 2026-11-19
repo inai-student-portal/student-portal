@@ -12,7 +12,7 @@ import { LocalePicker } from '@/components/layout/LocalePicker';
 import { STUDENT_LOGIN, STUDENT_PASSWORD_CHANGE, STUDENT_PROFILE } from "@/lib/account-navigation";
 import type { TranslationKey } from '@/lib/i18n';
 
-function getLinks(t: (key: TranslationKey) => string) {
+function getLinks(t: (key: TranslationKey) => string, news: string) {
   return [
     { link: '/', label: t('home'), hasDropdown: false },
     {
@@ -56,13 +56,14 @@ function getLinks(t: (key: TranslationKey) => string) {
             { label: t('regulations'), link: '/alumni/docs' },
         ]
     },
+    { link: '/events', label: news, hasDropdown: false },
     { link: '/contacts', label: t('contacts'), hasDropdown: false },
 ];
 }
 
 export function Header() {
     const { t, msg } = useLocale();
-    const links = getLinks(t);
+    const links = getLinks(t, msg("Новости и мероприятия"));
     const [opened, { toggle, close }] = useDisclosure(false);
     const isDesktop = useMediaQuery('(min-width: 1024px)'); // Tailwind lg used by the header below.
     const [searchQuery, setSearchQuery] = useState('');

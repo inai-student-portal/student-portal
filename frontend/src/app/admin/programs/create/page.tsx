@@ -1,12 +1,14 @@
 'use client';
 
+import { ProgramIconPicker } from '@/components/admin/ProgramIconPicker';
+import { CmsPreview } from "@/components/admin/CmsPreview";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { TextInput, Textarea, Select, Button, FileInput, Switch } from '@mantine/core';
 import { IconArrowLeft, IconDeviceFloppy, IconUpload, IconPlus, IconTrash } from '@tabler/icons-react';
 import Link from 'next/link';
-import { programsAPI, uploadAPI } from '@/lib/api';
+import { programsAPI, uploadAPI, getImageUrl } from '@/lib/api';
 
 const categories = [
   { value: 'bachelor', label: 'Бакалавриат' },
@@ -17,6 +19,7 @@ export default function CreateProgramPage() {
   const { msg } = useLocale();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
 
@@ -48,14 +51,15 @@ export default function CreateProgramPage() {
 
   async function handleImageUpload(file: File | null) {
     if (!file) return;
+    setUploadError("");
+    if (file.size > 5 * 1024 * 1024) { setUploadError(msg("Максимальный размер файла — {0} МиБ.", 5)); return; }
 
     try {
       setUploadingImage(true);
       const result = await uploadAPI.uploadProgramImage(file);
       setImage(result.url);
     } catch (error) {
-      console.error('Failed to upload image:', error);
-      alert(msg("Ошибка при загрузке изображения"));
+      setUploadError(error instanceof Error ? msg(error.message) : msg("Не удалось загрузить файл"));
     } finally {
       setUploadingImage(false);
     }
@@ -63,14 +67,15 @@ export default function CreateProgramPage() {
 
   async function handleHeroUpload(file: File | null) {
     if (!file) return;
+    setUploadError("");
+    if (file.size > 5 * 1024 * 1024) { setUploadError(msg("Максимальный размер файла — {0} МиБ.", 5)); return; }
 
     try {
       setUploadingHero(true);
       const result = await uploadAPI.uploadProgramImage(file);
       setHeroImage(result.url);
     } catch (error) {
-      console.error('Failed to upload hero image:', error);
-      alert(msg("Ошибка при загрузке hero изображения"));
+      setUploadError(error instanceof Error ? msg(error.message) : msg("Не удалось загрузить файл"));
     } finally {
       setUploadingHero(false);
     }
@@ -144,6 +149,7 @@ export default function CreateProgramPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        <CmsPreview title={title} blocks={[{ image_url: heroImage || image, content: description }, { content: introText }, ...features.map(f => ({ heading: f.title, content: f.desc })), { heading: msg("Навыки выпускника"), content: skills.filter(Boolean).join("\n") }, { content: careerText }, ...curriculum.map(p => ({ heading: p.year, content: p.subjects.join("\n") })), { content: conclusionText }]} />
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -210,7 +216,9 @@ export default function CreateProgramPage() {
             <label className="block text-sm font-medium mb-2">{msg("Изображение карточки")}</label>
             <FileInput
               placeholder={msg("Выберите изображение")}
-              accept="image/*"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              description={msg("Максимальный размер файла — {0} МиБ.", 5)}
+              error={uploadError || undefined}
               onChange={handleImageUpload}
               leftSection={<IconUpload size={16} />}
               disabled={uploadingImage}
@@ -218,7 +226,7 @@ export default function CreateProgramPage() {
             />
             {image && (
               <div className="mt-3">
-                <img src={image} alt={msg("Предпросмотр")} className="w-32 h-32 rounded-lg object-cover border-2 border-gray-200" />
+                <img src={getImageUrl(image)} alt={msg("Предпросмотр")} className="w-32 h-32 rounded-lg object-cover border-2 border-gray-200" />
               </div>
             )}
           </div>
@@ -233,7 +241,9 @@ export default function CreateProgramPage() {
             <label className="block text-sm font-medium mb-2">{msg("Hero изображение")}</label>
             <FileInput
               placeholder={msg("Выберите большое изображение для страницы")}
-              accept="image/*"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              description={msg("Максимальный размер файла — {0} МиБ.", 5)}
+              error={uploadError || undefined}
               onChange={handleHeroUpload}
               leftSection={<IconUpload size={16} />}
               disabled={uploadingHero}
@@ -241,7 +251,7 @@ export default function CreateProgramPage() {
             />
             {heroImage && (
               <div className="mt-3">
-                <img src={heroImage} alt={msg("Предпросмотр обложки")} className="w-full h-40 rounded-lg object-cover border-2 border-gray-200" />
+                <img src={getImageUrl(heroImage)} alt={msg("Предпросмотр обложки")} className="w-full h-40 rounded-lg object-cover border-2 border-gray-200" />
               </div>
             )}
           </div>
@@ -303,17 +313,9 @@ export default function CreateProgramPage() {
                 )}
               </div>
 
-              <TextInput
-                label={msg("Иконка")}
-                placeholder={msg("📚 или название иконки")}
-                value={feature.icon}
-                onChange={(e) => {
-                  const newFeatures = [...features];
-                  newFeatures[index].icon = e.currentTarget.value;
-                  setFeatures(newFeatures);
-                }}
-                size="sm"
-              />
+              <ProgramIconPicker value={feature.icon} onChange={value => {
+                  setFeatures(features.map((item, i) => i === index ? { ...item, icon: value } : item));
+                }} />
 
               <TextInput
                 label={msg("Заголовок")}

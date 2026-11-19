@@ -1,5 +1,10 @@
 'use client';
 
+import { TranslationsEditor } from "@/components/admin/TranslationsEditor";
+import { localContent, type Translations } from "@/lib/cms-content";
+import { RelatedNewsPicker } from "@/components/admin/RelatedNewsPicker";
+import { CmsPreview } from "@/components/admin/CmsPreview";
+import { getImageUrl } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -20,14 +25,17 @@ const categories = ['События', 'Конференции', 'Меропри�
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
 
 export default function CreateNewsPage() {
-  const { msg } = useLocale();
+  const { locale, msg } = useLocale();
   const router = useRouter();
+  const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [excerpt, setExcerpt] = useState('');
+  const [translations, setTranslations] = useState<Translations>({});
+  const [relatedIds, setRelatedIds] = useState<number[] | null>(null);
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [selTags, setSelTags] = useState<string[]>([]);
@@ -51,14 +59,15 @@ export default function CreateNewsPage() {
 
   const handleImageUpload = async (file: File | null) => {
     if (!file) return;
+    setUploadError("");
+    if (file.size > 5 * 1024 * 1024) { setUploadError(msg("Максимальный размер файла — {0} МиБ.", 5)); return; }
 
     try {
       setUploading(true);
       const result = await uploadAPI.uploadNewsImage(file);
       setCoverImage(result.url);
-    } catch (error) {
-      console.error('Failed to upload image:', error);
-      alert(msg("Ошибка загрузки изображения"));
+    } catch (error: unknown) {
+      setUploadError(error instanceof Error ? msg(error.message) : msg("Не удалось загрузить файл"));
     } finally {
       setUploading(false);
     }
@@ -77,7 +86,7 @@ export default function CreateNewsPage() {
         title,
         slug: slug || slugFromTitle(title),
         excerpt: excerpt || null,
-        content,
+        content, translations, related_ids: relatedIds,
         category: category || null,
         tags: selTags.length > 0 ? selTags : null,
         status: status || 'draft',
@@ -121,6 +130,8 @@ export default function CreateNewsPage() {
 
           {/* Кнопки действий */}
           <div className="flex flex-wrap items-center gap-2.5">
+            <CmsPreview title={localContent({ title, excerpt, content, translations }, locale).title}
+              blocks={[{ image_url: coverImage, content: localContent({ title, excerpt, content, translations }, locale).content, format: "html" }]} />
             <Button
               onClick={handleSubmit}
               loading={loading}
@@ -209,6 +220,8 @@ export default function CreateNewsPage() {
                         radius="md"
                         classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1.5' }}
                     />
+                    <TranslationsEditor value={translations} onChange={setTranslations} />
+                      <RelatedNewsPicker value={relatedIds} onChange={setRelatedIds} />
                   </div>
               )}
 
@@ -325,7 +338,9 @@ export default function CreateNewsPage() {
               <div className="space-y-3">
                 <FileInput
                   placeholder={uploading ? msg("Загрузка...") : msg("Загрузить изображение")}
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                      description={msg("Максимальный размер файла — {0} МиБ.", 5)}
+                      error={uploadError || undefined}
                   onChange={handleImageUpload}
                   disabled={uploading}
                   radius="md"
@@ -335,7 +350,7 @@ export default function CreateNewsPage() {
                 {coverImage && (
                   <div className="mt-2">
                     <img
-                      src={`http://localhost:8000${coverImage}`}
+                      src={getImageUrl(coverImage)}
                       alt={msg("Предпросмотр")}
                       className="w-full rounded-lg"
                     />

@@ -134,7 +134,7 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
   const visibleItems = ['admin', 'superadmin'].includes(role)
     ? navItems
     : navItems.filter(item =>
-        (role === 'news_editor' && item.label === 'Новости') ||
+        ((role === 'news_editor' || role === 'news_contributor') && item.label === 'Новости') ||
         (role === 'events_editor' && item.label === 'Мероприятия') ||
         (role === 'resume_moderator' && item.label === 'Резюме') ||
         item.label === 'Безопасность аккаунта'

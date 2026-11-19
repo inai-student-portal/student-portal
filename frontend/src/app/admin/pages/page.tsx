@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordSort } from "@/components/admin/RecordSort";
+import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Badge } from '@mantine/core';
@@ -12,6 +14,7 @@ import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 export default function PagesListPage() {
   const { msg } = useLocale();
+  const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -23,8 +26,8 @@ export default function PagesListPage() {
 
   const {
     records: pages, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(debouncedSearch, (skip, limit) =>
-    pagesAPI.getAll({ skip, limit, search: debouncedSearch || undefined }));
+  } = useAdminPagedList<any>(JSON.stringify([debouncedSearch, sort]), (skip, limit) =>
+    pagesAPI.getAll({ sort, skip, limit, search: debouncedSearch || undefined }));
 
   async function handleDelete(id: number) {
     if (deleting !== null || !confirm(msg("Удалить страницу?"))) return;
@@ -59,6 +62,7 @@ export default function PagesListPage() {
       </div>
 
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
+        <RecordSort value={sort} onChange={setSort} />
         <TextInput
           placeholder={msg("Поиск по названию страницы...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}

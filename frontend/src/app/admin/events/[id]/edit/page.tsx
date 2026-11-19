@@ -1,5 +1,10 @@
 'use client';
 
+import { TranslationsEditor } from "@/components/admin/TranslationsEditor";
+import { localContent, type Translations } from "@/lib/cms-content";
+import { StaffPicker } from "@/components/admin/StaffPicker";
+import { CmsPreview } from "@/components/admin/CmsPreview";
+import { getImageUrl } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -20,12 +25,13 @@ const categories = ['Воркаут', 'Хакатоны', 'Гостевые ле
 const tags = ['IT', 'Программирование', 'DAAD', 'Студсовет', 'Карьера', 'Германия', 'Мастер-класс'];
 
 export default function EditEventPage() {
-    const { msg, formatLocale } = useLocale();
+    const { locale, msg, formatLocale } = useLocale();
     const router = useRouter();
   // Next.js 16 route params are async in page props; useParams resolves them in client components.
   const params = useParams<{ id: string }>();
   const eventId = Number(params.id);
-    const [loading, setLoading] = useState(true);
+    const [uploadError, setUploadError] = useState("");
+  const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
 
@@ -33,13 +39,15 @@ export default function EditEventPage() {
     const [title, setTitle] = useState('');
     const [slug, setSlug] = useState('');
     const [excerpt, setExcerpt] = useState('');
-    const [content, setContent] = useState('');
+    const [translations, setTranslations] = useState<Translations>({});
+  const [content, setContent] = useState('');
     const [category, setCategory] = useState<string | null>(null);
     const [selTags, setSelTags] = useState<string[]>([]);
     const [status, setStatus] = useState<string | null>('draft');
     const [eventDate, setEventDate] = useState('');
     const [eventTime, setEventTime] = useState('');
     const [location, setLocation] = useState('');
+    const [staffId, setStaffId] = useState<number | null>(null);
     const [organizer, setOrganizer] = useState('');
     const [coverImage, setCoverImage] = useState('');
     const [isFeatured, setIsFeatured] = useState(false);
@@ -66,6 +74,7 @@ export default function EditEventPage() {
             setSlug(data.slug || '');
             setExcerpt(data.excerpt || '');
             setContent(data.content || '');
+      setTranslations(data.translations || {});
             setCategory(data.category || null);
             setSelTags(data.tags || []);
             setStatus(data.status || 'draft');
@@ -73,6 +82,7 @@ export default function EditEventPage() {
             setEventTime(data.event_time || '');
             setLocation(data.location || '');
             setOrganizer(data.organizer || '');
+      setStaffId(data.organizer_teacher_id || null);
             setCoverImage(data.cover_image || '');
             setIsFeatured(data.is_featured || false);
             setSeoTitle(data.seo_title || '');
@@ -93,15 +103,16 @@ export default function EditEventPage() {
 
     const handleImageUpload = async (file: File | null) => {
         if (!file) return;
+    setUploadError("");
+    if (file.size > 5 * 1024 * 1024) { setUploadError(msg("Максимальный размер файла — {0} МиБ.", 5)); return; }
 
         try {
             setUploading(true);
             const result = await uploadAPI.uploadEventImage(file);
             setCoverImage(result.url);
-        } catch (error) {
-            console.error('Failed to upload image:', error);
-            alert(msg("Ошибка загрузки изображения"));
-        } finally {
+        } catch (error: unknown) {
+      setUploadError(error instanceof Error ? msg(error.message) : msg("Не удалось загрузить файл"));
+    } finally {
             setUploading(false);
         }
     };
@@ -119,14 +130,14 @@ export default function EditEventPage() {
                 title,
                 slug,
                 excerpt: excerpt || null,
-                content,
+                content, translations,
                 category: category || null,
                 tags: selTags.length > 0 ? selTags : null,
                 status: status || 'draft',
                 event_date: eventDate || null,
                 event_time: eventTime || null,
                 location: location || null,
-                organizer: organizer || null,
+                organizer: organizer || null, organizer_teacher_id: staffId,
                 cover_image: coverImage || null,
                 is_featured: isFeatured,
                 seo_title: seoTitle || null,
@@ -200,7 +211,7 @@ export default function EditEventPage() {
                             radius="sm"
                             className="font-bold"
                         >
-                            {status === 'published' ? msg("Активно") : status === 'archived' ? msg("Завершено") : msg("Черновик")}
+                            {status === 'published' ? msg("Активно") : status === 'archived' ? msg("Снято с публикации") : msg("Черновик")}
                         </Badge>
                     </div>
                     <p className="text-xs text-gray-400">
@@ -220,7 +231,9 @@ export default function EditEventPage() {
                     >
                         {msg("Удалить")}
                     </Button>
-                    <Button
+                    <CmsPreview title={localContent({ title, excerpt, content, translations }, locale).title}
+               blocks={[{ image_url: coverImage, content: localContent({ title, excerpt, content, translations }, locale).content, format: "html" }]} />
+            <Button
                         onClick={handleSave}
                         loading={saving}
                         leftSection={<IconDeviceFloppy size={16} />}
@@ -301,6 +314,7 @@ export default function EditEventPage() {
                                     radius="md"
                                     classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1.5' }}
                                 />
+                    <TranslationsEditor value={translations} onChange={setTranslations} />
                             </div>
                         )}
 
@@ -380,6 +394,7 @@ export default function EditEventPage() {
                                 size="sm"
                                 classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                             />
+                            <StaffPicker value={staffId} onChange={setStaffId} />
                         </div>
                     </div>
 
@@ -394,7 +409,7 @@ export default function EditEventPage() {
                                 data={[
                                     { value: 'draft',     label: msg("Черновик") },
                                     { value: 'published', label: msg("Опубликовано") },
-                                    { value: 'archived',  label: msg("Завершено") },
+                                    { value: 'archived',  label: msg("Снято с публикации") },
                                 ]}
                                 value={status}
                                 onChange={setStatus}
@@ -435,7 +450,9 @@ export default function EditEventPage() {
                         <div className="space-y-3">
                             <FileInput
                                 placeholder={uploading ? msg("Загрузка...") : msg("Загрузить изображение")}
-                                accept="image/*"
+                                accept="image/jpeg,image/png,image/gif,image/webp"
+                      description={msg("Максимальный размер файла — {0} МиБ.", 5)}
+                      error={uploadError || undefined}
                                 onChange={handleImageUpload}
                                 disabled={uploading}
                                 radius="md"
@@ -445,7 +462,7 @@ export default function EditEventPage() {
                             {coverImage && (
                                 <div className="mt-2">
                                     <img
-                                        src={`http://localhost:8000${coverImage}`}
+                                        src={getImageUrl(coverImage)}
                                         alt={msg("Предпросмотр")}
                                         className="w-full rounded-lg"
                                     />

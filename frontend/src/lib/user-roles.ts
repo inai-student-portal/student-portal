@@ -2,6 +2,7 @@
 export const USER_ROLE_OPTIONS = [
   { value: 'student', label: 'Студент', color: 'teal', privileged: false },
   { value: 'teacher', label: 'Преподаватель', color: 'blue', privileged: false },
+  { value: 'news_contributor', label: 'Автор новостей (только свои)', color: 'indigo', privileged: true },
   { value: 'news_editor', label: 'Редактор новостей', color: 'indigo', privileged: true },
   { value: 'events_editor', label: 'Редактор мероприятий', color: 'indigo', privileged: true },
   { value: 'resume_moderator', label: 'Модератор резюме', color: 'violet', privileged: true },

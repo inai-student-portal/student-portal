@@ -19,6 +19,7 @@ class Club(Base):
     benefits = Column(JSON, nullable=True)  # List of benefits
 
     # Leader information
+    leader_teacher_id = Column(Integer, nullable=True)
     leader_name = Column(String, nullable=True)
     leader_role = Column(String, nullable=True)
     leader_email = Column(String, nullable=True)

@@ -12,6 +12,17 @@ from scripts.sqlite_inventory import _read_only, create_backup
 
 
 LEGACY_COLUMNS = {
+    "news": [
+        ("translations", "ALTER TABLE news ADD COLUMN translations JSON"),
+        ("related_ids", "ALTER TABLE news ADD COLUMN related_ids JSON"),
+    ],
+    "events": [
+        ("translations", "ALTER TABLE events ADD COLUMN translations JSON"),
+        ("organizer_teacher_id", "ALTER TABLE events ADD COLUMN organizer_teacher_id INTEGER"),
+    ],
+    "clubs": [
+        ("leader_teacher_id", "ALTER TABLE clubs ADD COLUMN leader_teacher_id INTEGER"),
+    ],
     "users": [
         ("auth_version", "ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0"),
         ("must_change_password", "ALTER TABLE users ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT 0"),

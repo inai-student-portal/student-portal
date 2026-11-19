@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordSort } from "@/components/admin/RecordSort";
+import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect, useRef } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
@@ -13,6 +15,7 @@ import { USER_ROLE_OPTIONS, displayUserRole } from '@/lib/user-roles';
 export default function UsersListPage() {
   const { msg } = useLocale();
   const PAGE_SIZE = 50;
+  const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [role, setRole] = useState<string | null>('all');
@@ -32,13 +35,13 @@ export default function UsersListPage() {
   useEffect(() => {
     void loadUsers();
     return () => { requestId.current += 1; };
-  }, [role, debouncedSearch]);
+  }, [role, debouncedSearch, sort]);
 
   const query = (skip: number) => ({
     skip,
     limit: PAGE_SIZE,
     role: role && role !== 'all' ? role : undefined,
-    search: debouncedSearch || undefined,
+    search: debouncedSearch || undefined, sort,
   });
 
   async function loadUsers() {
@@ -119,7 +122,8 @@ export default function UsersListPage() {
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
-            <TextInput
+            <RecordSort value={sort} onChange={setSort} />
+                  <TextInput
               placeholder={msg("Поиск по имени или email...")}
               leftSection={<IconSearch size={16} className="text-gray-400" />}
               value={search}

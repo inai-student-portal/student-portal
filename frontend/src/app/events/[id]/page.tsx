@@ -1,5 +1,7 @@
 "use client";
 
+import { calendarLink, mapLink } from "@/lib/event-links";
+import { localContent } from "@/lib/cms-content";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Button, Grid } from '@mantine/core';
@@ -11,11 +13,11 @@ import { eventsAPI, getImageUrl } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/calendar-dates';
 
 export default function EventDetailsPage() {
-  const { msg, formatLocale } = useLocale();
+  const { locale, msg, formatLocale } = useLocale();
   const params = useParams();
   const currentId = params?.id;
 
-  const [event, setEvent] = useState<any>(null);
+  const [original, setEvent] = useState<any>(null);
   const [relatedEvents, setRelatedEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -55,6 +57,8 @@ export default function EventDetailsPage() {
     }
   }
 
+  const event = original ? localContent(original, locale) : null;
+
   if (loading) {
     return (
       <div className="bg-white py-12 md:py-20 min-h-screen">
@@ -79,6 +83,7 @@ export default function EventDetailsPage() {
     return notFound();
   }
 
+  const calendarUrl = calendarLink(event);
   return (
     <div className="bg-white py-12 md:py-20 min-h-screen">
       <Container size="lg" className="max-w-[1000px] mx-auto">
@@ -119,6 +124,12 @@ export default function EventDetailsPage() {
           {event.event_time && ` • ${event.event_time}`}
           {event.location && ` • ${event.location}`}
         </Text>
+        <Group gap="sm" justify="center" mb="md">
+          {event.location && <Button component="a" href={mapLink(event.location)} target="_blank"
+            rel="noopener noreferrer" variant="light">{msg("Открыть на карте")}</Button>}
+          {calendarUrl && <Button component="a" href={calendarUrl} target="_blank"
+            rel="noopener noreferrer" variant="outline">{msg("Добавить в Google Calendar")}</Button>}
+        </Group>
 
         {/* Главный заголовок */}
         <Title
@@ -155,14 +166,18 @@ export default function EventDetailsPage() {
           </Title>
 
           <Box className="flex flex-col gap-5 text-gray-700 leading-relaxed text-[16px] md:text-[17px]">
-            <div dangerouslySetInnerHTML={{ __html: event.content }} />
+            <div className="cms-rich" dangerouslySetInnerHTML={{ __html: event.content }} />
           </Box>
 
           {/* Информация об организаторе */}
-          {event.organizer && (
+          {(event.organizer || event.organizer_teacher_id) && (
             <Box mt={30}>
               <Text fw={600} c="#1A235E" mb={8}>{msg("Организатор:")}</Text>
-              <Text c="dimmed">{event.organizer}</Text>
+              {event.organizer_teacher_id
+                ? <Text component={Link} href={'/about/organigram/' + event.organizer_teacher_id} td="underline">
+                    {event.organizer || msg("Профиль организатора")}
+                  </Text>
+                : <Text c="dimmed">{event.organizer}</Text>}
             </Box>
           )}
         </Box>
@@ -176,7 +191,7 @@ export default function EventDetailsPage() {
             </Title>
 
             <Grid gutter={40}>
-              {relatedEvents.map((related: any) => (
+              {relatedEvents.map(item => localContent(item, locale)).map((related: any) => (
                 <Grid.Col key={related.id} span={{ base: 12, md: 6 }}>
                   <Box
                     component={Link}

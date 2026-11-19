@@ -90,7 +90,7 @@ export default function PublicPageDisplay() {
                             <div key={index}>
                                 {block.type === 'text' && (
                                     <div className="prose prose-lg max-w-none" style={{ color: '#374151', lineHeight: '1.8' }}>
-                                        <p className="whitespace-pre-wrap">{block.content}</p>
+                                        <>{block.format === "html" ? <div className="cms-rich" dangerouslySetInnerHTML={{ __html: block.content }} /> : <p className="whitespace-pre-wrap">{block.content}</p>}</>
                                     </div>
                                 )}
 
@@ -120,14 +120,14 @@ export default function PublicPageDisplay() {
                                                 )}
                                                 {/* Text on right */}
                                                 <div className="prose prose-lg" style={{ color: '#374151', lineHeight: '1.8' }}>
-                                                    <p className="whitespace-pre-wrap">{block.content}</p>
+                                                    <>{block.format === "html" ? <div className="cms-rich" dangerouslySetInnerHTML={{ __html: block.content }} /> : <p className="whitespace-pre-wrap">{block.content}</p>}</>
                                                 </div>
                                             </>
                                         ) : (
                                             <>
                                                 {/* Text on left */}
                                                 <div className="prose prose-lg" style={{ color: '#374151', lineHeight: '1.8' }}>
-                                                    <p className="whitespace-pre-wrap">{block.content}</p>
+                                                    <>{block.format === "html" ? <div className="cms-rich" dangerouslySetInnerHTML={{ __html: block.content }} /> : <p className="whitespace-pre-wrap">{block.content}</p>}</>
                                                 </div>
                                                 {/* Image on right */}
                                                 {block.image_url && (

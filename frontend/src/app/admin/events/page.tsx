@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordSort } from "@/components/admin/RecordSort";
+import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
@@ -15,7 +17,8 @@ const categories = ['Все категории', 'Воркаут', 'Хакато
 
 export default function EventsListPage() {
     const { msg } = useLocale();
-    const [search, setSearch] = useState('');
+    const [sort, setSort] = useState<AdminSort>("default");
+  const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [category, setCategory] = useState<string | null>('Все категории');
     const [activeStatus, setActiveStatus] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
@@ -26,14 +29,14 @@ export default function EventsListPage() {
       return () => clearTimeout(timeout);
     }, [search]);
 
-    const queryKey = JSON.stringify([activeStatus, category, debouncedSearch]);
+    const queryKey = JSON.stringify([activeStatus, category, debouncedSearch, sort]);
     const {
       records: events, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
     } = useAdminPagedList<any>(queryKey, (skip, limit) => eventsAPI.getAll({
       skip, limit,
       status: activeStatus === 'all' ? undefined : activeStatus,
       category: category && category !== 'Все категории' ? category : undefined,
-      search: debouncedSearch || undefined,
+      search: debouncedSearch || undefined, sort,
     }));
 
     async function handleDelete(id: number) {
@@ -109,14 +112,15 @@ export default function EventsListPage() {
                             activeStatus === 'archived' ? 'text-[#00c5b5]' : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
-                        {msg("Завершенные")}
+                        {msg("Снятые с публикации")}
                     </button>
                 </div>
 
                 {/* Поля поиска и фильтрации */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="md:col-span-2">
-                        <TextInput
+                        <RecordSort value={sort} onChange={setSort} />
+                  <TextInput
                             placeholder={msg("Поиск по названию мероприятия...")}
                             leftSection={<IconSearch size={16} className="text-gray-400" />}
                             value={search}
@@ -212,7 +216,7 @@ export default function EventsListPage() {
                                             <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">{msg("Черновик")}</Badge>
                                         )}
                                         {event.status === 'archived' && (
-                                            <Badge size="sm" variant="light" color="red" radius="sm" className="font-bold">{msg("Завершено")}</Badge>
+                                            <Badge size="sm" variant="light" color="red" radius="sm" className="font-bold">{msg("Снято с публикации")}</Badge>
                                         )}
                                     </td>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { CmsPreview } from "@/components/admin/CmsPreview";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -34,6 +35,7 @@ interface ContentBlock {
   id: string;
   type: 'text' | 'image' | 'text-image';
   content: string;
+  format?: "text" | "html";
   image_url: string;
   layout: 'left' | 'right';
 }
@@ -44,6 +46,7 @@ export default function EditPagePage() {
   const params = useParams();
   const pageId = parseInt(params.id as string);
 
+  const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
 
@@ -129,6 +132,8 @@ export default function EditPagePage() {
 
   async function handleImageUpload(blockId: string, file: File | null) {
     if (!file) return;
+    setUploadError("");
+    if (file.size > 10 * 1024 * 1024) { setUploadError(msg("Максимальный размер файла — {0} МиБ.", 10)); return; }
 
     try {
       const result = await uploadAPI.uploadPageImage(file);
@@ -222,6 +227,7 @@ export default function EditPagePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        <CmsPreview title={title} blocks={blocks} />
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -341,20 +347,27 @@ export default function EditPagePage() {
                 </div>
 
                 {(block.type === 'text' || block.type === 'text-image') && (
-                  <Textarea
+                  <div className="space-y-2">
+                    <Select label={msg("Формат блока")} value={block.format || "text"}
+                      data={[{value:"text",label:msg("Обычный текст")},{value:"html",label:"HTML"}]}
+                      onChange={value => updateBlock(block.id, "format", value === "html" ? "html" : "text")} />
+                    <Textarea
                     placeholder={msg("Введите текст блока...")}
                     value={block.content}
                     onChange={(e) => updateBlock(block.id, 'content', e.currentTarget.value)}
                     size="sm"
                     rows={4}
                   />
+                  </div>
                 )}
 
                 {(block.type === 'image' || block.type === 'text-image') && (
                   <div className="space-y-2">
                     <FileInput
                       placeholder={msg("Выберите изображение")}
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      description={msg("Максимальный размер файла — {0} МиБ.", 10)}
+                      error={uploadError || undefined}
                       onChange={(file) => handleImageUpload(block.id, file)}
                       leftSection={<IconUpload size={16} />}
                       size="sm"

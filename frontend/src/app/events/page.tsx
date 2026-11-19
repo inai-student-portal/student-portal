@@ -1,5 +1,6 @@
 "use client";
 
+import { localContent } from "@/lib/cms-content";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, SimpleGrid, TextInput, Pagination, UnstyledButton, Button } from '@mantine/core';
@@ -10,7 +11,7 @@ import { newsAPI, eventsAPI, getImageUrl } from '@/lib/api';
 import { formatCalendarDate } from '@/lib/calendar-dates';
 
 export default function EventsPage() {
-  const { msg, formatLocale } = useLocale();
+  const { locale, msg, formatLocale } = useLocale();
   const [activeMainTab, setActiveMainTab] = useState<'Мероприятия' | 'Новости'>('Мероприятия');
   const [activeCategory, setActiveCategory] = useState('Все');
   const [period, setPeriod] = useState<'all' | 'upcoming' | 'past'>('all');
@@ -194,7 +195,7 @@ export default function EventsPage() {
         ) : (
           <>
             <SimpleGrid cols={{ base: 1, md: 2 }} spacing={40} mb={60}>
-              {visibleItems.map((item: any) => {
+              {visibleItems.map(item => localContent(item, locale)).map((item: any) => {
                 const linkHref = activeMainTab === 'Мероприятия' ? `/events/${item.id}` : `/news/${item.id}`;
                 const dateText = activeMainTab === 'Мероприятия'
                   ? formatCalendarDate(item.event_date, formatLocale)

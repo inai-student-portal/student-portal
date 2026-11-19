@@ -4,7 +4,7 @@ from typing import Optional, Literal
 from datetime import datetime
 
 
-AssignableRole = Literal["student", "news_editor", "events_editor", "resume_moderator", "admin", "superadmin"]
+AssignableRole = Literal["student", "news_editor", "news_contributor", "events_editor", "resume_moderator", "admin", "superadmin"]
 Role = Literal[AssignableRole, "teacher"]
 
 class UserCreateAdmin(BaseModel):
@@ -82,6 +82,7 @@ class ClubCreateAdmin(BaseModel):
     quote: Optional[str] = None
     image_url: Optional[str] = None
     benefits: Optional[list] = None
+    leader_teacher_id: Optional[int] = None
     leader_name: Optional[str] = None
     leader_role: Optional[str] = None
     leader_email: Optional[str] = None
@@ -98,6 +99,7 @@ class ClubUpdateAdmin(BaseModel):
     quote: Optional[str] = None
     image_url: Optional[str] = None
     benefits: Optional[list] = None
+    leader_teacher_id: Optional[int] = None
     leader_name: Optional[str] = None
     leader_role: Optional[str] = None
     leader_email: Optional[str] = None

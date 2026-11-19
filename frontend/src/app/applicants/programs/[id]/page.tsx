@@ -3,21 +3,12 @@
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Button, SimpleGrid, Accordion, List, Stack } from '@mantine/core';
-import { IconSchool, IconSchool as IconCap, IconSettings, IconCertificate, IconFileCertificate } from '@tabler/icons-react';
+import { IconSchool } from '@tabler/icons-react';
+import { ProgramFeatureIcon } from '@/components/admin/ProgramIconPicker';
 import Image from 'next/image';
 import { notFound, useParams } from 'next/navigation';
 import { programsAPI, getImageUrl } from '@/lib/api';
 import { inaiModuleCatalogs, inaiProgramPages, inaiSources } from '@/data/inaiSources';
-
-const getFeatureIcon = (iconName: string) => {
-  switch (iconName) {
-    case 'time': return <IconCap size={32} color="#20B2AA" stroke={1.5} />;
-    case 'settings': return <IconSettings size={32} color="#20B2AA" stroke={1.5} />;
-    case 'diploma': return <IconCertificate size={32} color="#20B2AA" stroke={1.5} />;
-    case 'certificate': return <IconFileCertificate size={32} color="#20B2AA" stroke={1.5} />;
-    default: return <IconCap size={32} color="#20B2AA" stroke={1.5} />;
-  }
-};
 
 export default function ProgramDetailsPage() {
   const { msg } = useLocale();
@@ -154,7 +145,7 @@ export default function ProgramDetailsPage() {
             {features.map((feature: any, index: number) => (
               <Box key={index} ta="center">
                 <Box mb={16} style={{ display: 'flex', justifyContent: 'center' }}>
-                  {getFeatureIcon(feature.icon)}
+                  <ProgramFeatureIcon value={feature.icon} />
                 </Box>
                 <Title order={4} size="15px" c="#212529" mb={8}>{feature.title}</Title>
                 <Text size="13px" c="dimmed" lh={1.5}>{feature.desc}</Text>

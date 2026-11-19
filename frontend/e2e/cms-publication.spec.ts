@@ -93,7 +93,7 @@ test("events editor keeps occurrence date separate from publication status", asy
   await page.goto(`/admin/events/${event.id}/edit`);
   await expect(page.getByLabel("Название мероприятия")).toHaveValue("Открытая лекция CMS — обновлено");
   await page.getByRole("textbox", { name: "Статус записи", exact: true }).click();
-  await page.getByRole("option", { name: "Завершено" }).click();
+  await page.getByRole("option", { name: "Снято с публикации" }).click();
   const archived = await saveAndReadResponse(page, "events", "PUT", "Сохранить изменения");
   expect(archived.status).toBe("archived");
   expect((await request.get(publicURL)).status()).toBe(404);

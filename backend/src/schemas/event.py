@@ -1,3 +1,4 @@
+from src.schemas.cms_qa import Translations
 from src.schemas._guards import reject_explicit_nulls
 from pydantic import BaseModel, Field, field_validator, model_validator
 from src.utils.html_sanitizer import sanitize_cms_html
@@ -10,6 +11,8 @@ class EventBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=500)
     slug: str = Field(..., min_length=1, max_length=200)
     excerpt: Optional[str] = None
+    translations: Optional[Translations] = None
+    organizer_teacher_id: Optional[int] = Field(default=None, gt=0)
     content: str = Field(..., min_length=1)
     @field_validator("content")
     @classmethod
@@ -66,6 +69,8 @@ class EventUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     slug: Optional[str] = Field(None, min_length=1, max_length=200)
     excerpt: Optional[str] = None
+    translations: Optional[Translations] = None
+    organizer_teacher_id: Optional[int] = Field(default=None, gt=0)
     content: Optional[str] = Field(None, min_length=1)
     @field_validator("content")
     @classmethod
@@ -108,6 +113,7 @@ class EventResponse(EventBase):
 class EventListItem(BaseModel):
     """Schema for event list item (simplified)"""
     id: int
+    translations: Optional[Translations] = None
     title: str
     excerpt: Optional[str]
     cover_image: Optional[str]

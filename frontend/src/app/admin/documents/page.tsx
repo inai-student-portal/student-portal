@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordSort } from "@/components/admin/RecordSort";
+import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
@@ -25,6 +27,7 @@ const categories = [
 
 export default function DocumentsListPage() {
   const { msg } = useLocale();
+  const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState('all');
@@ -35,10 +38,10 @@ export default function DocumentsListPage() {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  const key = JSON.stringify([category, debouncedSearch]);
+  const key = JSON.stringify([category, debouncedSearch, sort]);
   const {
     records: documents, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(key, (skip, limit) => documentsAPI.getAll({
+  } = useAdminPagedList<any>(key, (skip, limit) => documentsAPI.getAll({ sort,
     skip, limit, category: category === 'all' ? undefined : category,
     search: debouncedSearch || undefined,
   }));
@@ -137,6 +140,7 @@ export default function DocumentsListPage() {
         </div>
 
         {/* Search */}
+        <RecordSort value={sort} onChange={setSort} />
         <TextInput
           placeholder={msg("Поиск по названию...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}

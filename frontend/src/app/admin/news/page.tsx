@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordSort } from "@/components/admin/RecordSort";
+import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
@@ -15,6 +17,7 @@ const categories = ['Все категории', 'События', 'Конфер
 
 export default function NewsListPage() {
   const { msg, formatLocale } = useLocale();
+  const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState<string | null>('Все категории');
@@ -26,14 +29,14 @@ export default function NewsListPage() {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  const queryKey = JSON.stringify([activeStatus, category, debouncedSearch]);
+  const queryKey = JSON.stringify([activeStatus, category, debouncedSearch, sort]);
   const {
     records: news, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
   } = useAdminPagedList<any>(queryKey, (skip, limit) => newsAPI.getAll({
     skip, limit,
     status: activeStatus === 'all' ? undefined : activeStatus,
     category: category && category !== 'Все категории' ? category : undefined,
-    search: debouncedSearch || undefined,
+    search: debouncedSearch || undefined, sort,
   }));
 
   async function handleDelete(id: number) {
@@ -116,7 +119,8 @@ export default function NewsListPage() {
           {/* Поля поиска и фильтрации */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
-              <TextInput
+              <RecordSort value={sort} onChange={setSort} />
+                  <TextInput
                   placeholder={msg("Поиск по заголовку новости...")}
                   leftSection={<IconSearch size={16} className="text-gray-400" />}
                   value={search}

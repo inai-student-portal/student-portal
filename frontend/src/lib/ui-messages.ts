@@ -1,3 +1,4 @@
+import { qaUi } from "./qa-ui";
 import en from './messages/en.json';
 import ky from './messages/ky.json';
 import de from './messages/de.json';
@@ -14,7 +15,7 @@ export function uiMessage(locale: Locale, source: string, ...values: UiValue[]):
   if (status) return uiMessage(locale, status[1], ...values) + ' (HTTP ' + status[2] + ')';
   const original = apiMessageSource(source);
   const key = original.trim().replace(/\s+/g, ' ');
-  const translated = locale === 'ru' ? original : (Object.hasOwn(catalogs[locale], key) ? catalogs[locale][key] : original);
+  const translated = locale === 'ru' ? original : (Object.hasOwn(catalogs[locale], key) ? catalogs[locale][key] : Object.hasOwn(qaUi, key) ? qaUi[key][{en: 0, ky: 1, de: 2}[locale]] : original);
   if (values.length === 0) return translated;
   return translated.replace(/\{(\d+)\}/g, (token, index: string) => {
     const value = values[Number(index)];

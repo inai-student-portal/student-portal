@@ -24,6 +24,7 @@ def list_partners(
     search: str | None = Query(None, max_length=120),
     skip: int = Query(0, ge=0),
     limit: int | None = Query(None, ge=1, le=100),
+    sort: str = Query("default", pattern="^(default|newest|oldest)$"),
     db: Session = Depends(get_db),
     current_user = Depends(require_admin)
 ):
@@ -32,7 +33,10 @@ def list_partners(
     if search and search.strip():
         term = search.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
         query = query.filter(Partner.title.ilike(f'%{term}%', escape='\\'))
-    query = query.order_by(Partner.order, Partner.created_at.desc(), Partner.id.desc())
+    ordering = {"default": (Partner.order, Partner.created_at.desc(), Partner.id.desc()),
+                "newest": (Partner.created_at.desc(), Partner.id.desc()),
+                "oldest": (Partner.created_at.asc(), Partner.id.asc())}
+    query = query.order_by(*ordering[sort])
     if skip:
         query = query.offset(skip)
     if limit is not None:

@@ -1,5 +1,6 @@
 "use client";
 
+import { localContent } from "@/lib/cms-content";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Group, Box, Grid, Button } from '@mantine/core';
@@ -9,11 +10,11 @@ import { useParams, notFound } from 'next/navigation';
 import { newsAPI, getImageUrl } from '@/lib/api';
 
 export default function NewsDetailsPage() {
-  const { msg, formatLocale } = useLocale();
+  const { locale, msg, formatLocale } = useLocale();
   const params = useParams();
   const currentId = params?.id;
 
-  const [newsItem, setNewsItem] = useState<any>(null);
+  const [original, setNewsItem] = useState<any>(null);
   const [relatedNews, setRelatedNews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -35,8 +36,7 @@ export default function NewsDetailsPage() {
       setNewsItem(record);
       // Related cards are optional: their failure must never hide a valid article.
       try {
-        const all = await newsAPI.getPublicList({ limit: 3 });
-        setRelatedNews(all.filter((item: any) => item.id !== Number(currentId)).slice(0, 2));
+        setRelatedNews(await newsAPI.getRelated(Number(currentId)));
       } catch (relatedError) {
         console.warn("Related news is temporarily unavailable:", relatedError);
       }
@@ -52,6 +52,8 @@ export default function NewsDetailsPage() {
       setLoading(false);
     }
   }
+
+  const newsItem = original ? localContent(original, locale) : null;
 
   if (loading) {
     return (
@@ -151,7 +153,7 @@ export default function NewsDetailsPage() {
           </Title>
 
           <Box className="flex flex-col gap-5 text-gray-700 leading-relaxed text-[16px] md:text-[17px]">
-            <div dangerouslySetInnerHTML={{ __html: newsItem.content }} />
+            <div className="cms-rich" dangerouslySetInnerHTML={{ __html: newsItem.content }} />
           </Box>
         </Box>
 
@@ -163,7 +165,7 @@ export default function NewsDetailsPage() {
             </Title>
 
             <Grid gutter={40}>
-              {relatedNews.map((related: any) => (
+              {relatedNews.map(item => localContent(item, locale)).map((related: any) => (
                 <Grid.Col key={related.id} span={{ base: 12, md: 6 }}>
                   <Box
                     component={Link}
@@ -212,7 +214,7 @@ export default function NewsDetailsPage() {
                         {related.title}
                       </Title>
                       <Text c="dimmed" size="14px" lh={1.6} style={{ display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        {related.excerpt || related.content?.substring(0, 150) + '...'}
+                        {related.excerpt || (related.content ? related.content.slice(0, 150) : '')}
                       </Text>
                     </Box>
                   </Box>

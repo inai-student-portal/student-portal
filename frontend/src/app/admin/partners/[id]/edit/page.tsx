@@ -14,6 +14,7 @@ export default function EditPartnerPage() {
   const params = useParams();
   const partnerId = parseInt(params.id as string);
 
+  const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -53,14 +54,15 @@ export default function EditPartnerPage() {
 
   async function handleLogoUpload(file: File | null) {
     if (!file) return;
+    setUploadError("");
+    if (file.size > 10 * 1024 * 1024) { setUploadError(msg("Максимальный размер файла — {0} МиБ.", 10)); return; }
 
     try {
       setUploading(true);
       const result = await uploadAPI.uploadPartnerLogo(file);
       setLogo(result.url);
-    } catch (error: any) {
-      console.error('Failed to upload logo:', error);
-      alert(msg("Ошибка при загрузке логотипа:") + " " + (error.message ? msg(error.message) : msg("Неизвестная ошибка")));
+    } catch (error: unknown) {
+      setUploadError(error instanceof Error ? msg(error.message) : msg("Не удалось загрузить файл"));
     } finally {
       setUploading(false);
     }
@@ -208,7 +210,9 @@ export default function EditPartnerPage() {
               {msg("Загрузить новый логотип (опционально)")}
             </label>
             <FileInput
-              placeholder={msg("Выберите изображение (JPG, PNG, до 5MB)")}
+              placeholder={msg("Выберите изображение")}
+              description={msg("Максимальный размер файла — {0} МиБ.", 10)}
+              error={uploadError || undefined}
               accept="image/jpeg,image/png,image/gif,image/webp"
               onChange={handleLogoUpload}
               leftSection={<IconUpload size={16} />}

@@ -1,3 +1,4 @@
+from src.schemas.cms_qa import clean_page_blocks
 from src.schemas._guards import reject_explicit_nulls
 from pydantic import BaseModel, Field, field_validator, model_validator
 from src.utils.html_sanitizer import sanitize_cms_html
@@ -15,6 +16,11 @@ class PageBase(BaseModel):
         return sanitize_cms_html(value)
 
     content_blocks: Optional[List[Any]] = None  # Array of content blocks
+    @field_validator("content_blocks")
+    @classmethod
+    def clean_blocks(cls, value):
+        return clean_page_blocks(value)
+
     template_type: str = Field(default="default")
     show_in_menu: bool = False
     menu_location: str = Field(default="none")
@@ -47,6 +53,11 @@ class PageUpdate(BaseModel):
         return sanitize_cms_html(value)
 
     content_blocks: Optional[List[Any]] = None
+    @field_validator("content_blocks")
+    @classmethod
+    def clean_blocks(cls, value):
+        return clean_page_blocks(value)
+
     template_type: Optional[str] = None
     show_in_menu: Optional[bool] = None
     menu_location: Optional[str] = None

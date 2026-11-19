@@ -31,6 +31,7 @@ def list_teachers(
     category: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
     include_inactive: bool = Query(False, description="Admin-only: include archived employees"),
+    sort: str = Query("default", pattern="^(default|newest|oldest)$"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
@@ -50,7 +51,10 @@ def list_teachers(
         query = query.filter(Teacher.full_name.ilike(f'%{term}%', escape='\\'))
 
     # Stable order for reliable pagination.
-    query = query.order_by(Teacher.order.asc(), Teacher.full_name.asc(), Teacher.id.asc())
+    ordering = {"default": (Teacher.order.asc(), Teacher.full_name.asc(), Teacher.id.asc()),
+                "newest": (Teacher.created_at.desc(), Teacher.id.desc()),
+                "oldest": (Teacher.created_at.asc(), Teacher.id.asc())}
+    query = query.order_by(*ordering[sort])
 
     # Pagination
     teachers = query.offset(skip).limit(limit).all()

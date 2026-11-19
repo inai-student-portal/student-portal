@@ -13,6 +13,7 @@ class ClubResponse(BaseModel):
     quote: Optional[str] = None
     image_url: Optional[str] = None
     benefits: Optional[List[str]] = None
+    leader_teacher_id: Optional[int] = None
     leader_name: Optional[str] = None
     leader_role: Optional[str] = None
     leader_email: Optional[str] = None

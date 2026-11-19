@@ -1,3 +1,5 @@
+export type AdminSort = "default" | "newest" | "oldest";
+import { apiSlug } from "./slugs";
 import { apiMessageSource } from "./api-messages";
 
 // API Base URL
@@ -237,6 +239,7 @@ export interface ClubPayload {
   quote?: string | null;
   image_url?: string | null;
   benefits?: string[] | null;
+  leader_teacher_id?: number | null;
   leader_name?: string | null;
   leader_role?: string | null;
   leader_email?: string | null;
@@ -253,6 +256,24 @@ export interface ClubRecord extends ClubPayload {
 // ==================== CLUBS API ====================
 
 export const clubsAPI = {
+  async managedClubs(): Promise<{ id: number; name: string }[]> {
+    return fetchWithAuth('/api/clubs/moderation/scope');
+  },
+  async decisions(): Promise<{ club_id: number; club_name: string; status: "active" | "rejected" | "removed" }[]> {
+    return fetchWithAuth('/api/clubs/my/decisions');
+  },
+  async members(clubId: number): Promise<{ id: number; student_name: string }[]> {
+    return fetchWithAuth('/api/clubs/moderation/' + clubId + '/members');
+  },
+  async removeMember(clubId: number, membershipId: number) {
+    return fetchWithAuth('/api/clubs/moderation/' + clubId + '/members/' + membershipId, { method: 'DELETE' });
+  },
+  async moderators(clubId: number): Promise<{ id: number; name: string }[]> {
+    return fetchWithAuth('/api/clubs/moderation/' + clubId + '/moderators');
+  },
+  async setModerator(clubId: number, userId: number, enabled: boolean) {
+    return fetchWithAuth('/api/clubs/moderation/' + clubId + '/moderators/' + userId, { method: enabled ? 'PUT' : 'DELETE' });
+  },
   async getAllClubs() {
     return fetchWithAuth('/api/clubs');
   },
@@ -262,7 +283,7 @@ export const clubsAPI = {
   },
 
   async getClubBySlug(slug: string) {
-    return fetchWithAuth(`/api/clubs/slug/${encodeURIComponent(slug)}`);
+    return fetchWithAuth(`/api/clubs/slug/${apiSlug(slug)}`);
   },
 
   async getMyClubs() {
@@ -330,6 +351,15 @@ export const moderationAPI = {
 // ==================== ADMIN API ====================
 
 export const adminAPI = {
+  async previewHtml(fragments: string[]): Promise<string[]> {
+    return fetchWithAuth('/api/admin/preview-html', { method: 'POST', body: JSON.stringify({ fragments }) });
+  },
+  async getDirections(): Promise<string[]> {
+    return fetchWithAuth('/api/admin/academic-directions');
+  },
+  async deleteUserPermanently(id: number) {
+    return fetchWithAuth('/api/admin/users/' + id + '/permanent', { method: 'DELETE' });
+  },
   // Users
   async createUser(data: {
     email: string;
@@ -348,12 +378,13 @@ export const adminAPI = {
     });
   },
 
-  async listUsers(params?: { skip?: number; limit?: number; role?: string; search?: string }) {
+  async listUsers(params?: { skip?: number; limit?: number; role?: string; search?: string; sort?: AdminSort }) {
     const query = new URLSearchParams();
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.role) query.append('role', params.role);
     if (params?.search) query.append('search', params.search);
+    if (params?.sort) query.set('sort', params.sort);
 
     return fetchWithAuth(`/api/admin/users?${query.toString()}`);
   },
@@ -444,10 +475,14 @@ export const searchAPI = {
 // ==================== NEWS API ====================
 
 export const newsAPI = {
+  async getRelated(id: number) {
+    return fetchPublicJson('/api/admin/news/public/' + id + '/related');
+  },
   async getAll(params?: {
     status?: 'draft' | 'published' | 'archived';
     category?: string;
     search?: string;
+    sort?: AdminSort;
     skip?: number;
     limit?: number;
   }) {
@@ -455,6 +490,7 @@ export const newsAPI = {
     if (params?.status) query.append('status', params.status);
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
+    if (params?.sort) query.set('sort', params.sort);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -515,6 +551,7 @@ export const eventsAPI = {
     status?: 'draft' | 'published' | 'archived';
     category?: string;
     search?: string;
+    sort?: AdminSort;
     skip?: number;
     limit?: number;
   }) {
@@ -522,6 +559,7 @@ export const eventsAPI = {
     if (params?.status) query.append('status', params.status);
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
+    if (params?.sort) query.set('sort', params.sort);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -752,7 +790,7 @@ export const uploadAPI = {
 // ==================== PAGES API ====================
 
 export const pagesAPI = {
-  async getAll(params?: {
+  async getAll(params?: { sort?: AdminSort;
     is_published?: boolean;
     template_type?: string;
     search?: string;
@@ -763,6 +801,7 @@ export const pagesAPI = {
     if (params?.is_published !== undefined) query.append('is_published', params.is_published.toString());
     if (params?.template_type) query.append('template_type', params.template_type);
     if (params?.search) query.append('search', params.search);
+    if (params?.sort) query.set('sort', params.sort);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -858,7 +897,7 @@ export const settingsAPI = {
 // ==================== TEACHERS API ====================
 
 export const teachersAPI = {
-  async getAll(params?: {
+  async getAll(params?: { sort?: AdminSort;
     category?: string;
     search?: string;
     skip?: number;
@@ -869,6 +908,7 @@ export const teachersAPI = {
     if (params?.includeInactive) query.append('include_inactive', 'true');
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
+    if (params?.sort) query.set('sort', params.sort);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -913,7 +953,7 @@ export const teachersAPI = {
 // ==================== PROGRAMS API ====================
 
 export const programsAPI = {
-  async getAll(params?: {
+  async getAll(params?: { sort?: AdminSort;
     category?: string;
     search?: string;
     skip?: number;
@@ -922,6 +962,7 @@ export const programsAPI = {
     const query = new URLSearchParams();
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
+    if (params?.sort) query.set('sort', params.sort);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -934,7 +975,7 @@ export const programsAPI = {
   },
 
   async getBySlugPublic(slug: string) {
-    return fetchPublicJson(`/api/admin/programs/public/${slug}`);
+    return fetchPublicJson(`/api/admin/programs/public/${apiSlug(slug)}`);
   },
 
   async getById(id: number) {
@@ -965,7 +1006,7 @@ export const programsAPI = {
 // ==================== DOCUMENTS API ====================
 
 export const documentsAPI = {
-  async getAll(params?: {
+  async getAll(params?: { sort?: AdminSort;
     category?: string;
     search?: string;
     skip?: number;
@@ -974,6 +1015,7 @@ export const documentsAPI = {
     const query = new URLSearchParams();
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
+    if (params?.sort) query.set('sort', params.sort);
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
@@ -1019,9 +1061,10 @@ export const documentsAPI = {
 // ==================== PARTNERS API ====================
 
 export const partnersAPI = {
-  async getAll(params?: { search?: string; skip?: number; limit?: number }) {
+  async getAll(params?: { sort?: AdminSort; search?: string; skip?: number; limit?: number }) {
     const query = new URLSearchParams();
     if (params?.search) query.append('search', params.search);
+    if (params?.sort) query.set('sort', params.sort);
     if (params?.skip) query.append('skip', String(params.skip));
     if (params?.limit) query.append('limit', String(params.limit));
     return fetchWithAuth('/api/admin/partners?' + query.toString());

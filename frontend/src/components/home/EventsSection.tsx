@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { IconArrowRight } from '@tabler/icons-react';
 import Link from 'next/link';
 import { eventsAPI, getImageUrl } from '@/lib/api';
+import { localContent } from "@/lib/cms-content";
 import { useLocale } from '@/components/layout/LocaleProvider';
 
 const eventCategories = [
@@ -28,7 +29,7 @@ function currentBishkekDate() {
 }
 
 export function EventsSection() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [activeTab, setActiveTab] = useState<string>('Предстоящие');
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,7 +101,7 @@ export function EventsSection() {
         ) : (
           <>
             <div className="flex flex-col gap-6 sm:gap-8">
-              {events.map((event: any) => (
+              {events.map(item => localContent(item, locale)).map((event: any) => (
                 <Link
                   href={`/events/${event.id}`}
                   key={event.id}

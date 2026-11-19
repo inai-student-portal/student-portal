@@ -1,5 +1,6 @@
 'use client';
 
+import { DirectionSelect } from "@/components/admin/DirectionSelect";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -87,8 +88,7 @@ export default function CreateUserPage() {
               onChange={event => update('course', event.currentTarget.value)} />
             <TextInput label={msg("Группа")} value={form.group}
               onChange={event => update('group', event.currentTarget.value)} />
-            <TextInput label={msg("Направление")} value={form.direction}
-              onChange={event => update('direction', event.currentTarget.value)} />
+            <DirectionSelect value={form.direction} onChange={value => update("direction", value)} />
             <Group justify="flex-end">
               <Button component={Link} href="/admin/users" variant="default">{msg("Отмена")}</Button>
               <Button type="submit" loading={saving} color="#141A51">{msg("Создать пользователя")}</Button>

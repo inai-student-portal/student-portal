@@ -33,6 +33,7 @@ def list_pages(
     is_published: Optional[bool] = None,
     template_type: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
+    sort: str = Query("default", pattern="^(default|newest|oldest)$"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
@@ -54,7 +55,10 @@ def list_pages(
         query = query.filter(Page.title.ilike(f'%{term}%', escape='\\'))
 
     # Stable order for offset pagination.
-    query = query.order_by(Page.created_at.desc(), Page.id.desc())
+    ordering = {"default": (Page.created_at.desc(), Page.id.desc()),
+                "newest": (Page.created_at.desc(), Page.id.desc()),
+                "oldest": (Page.created_at.asc(), Page.id.asc())}
+    query = query.order_by(*ordering[sort])
 
     # Pagination
     pages = query.offset(skip).limit(limit).all()

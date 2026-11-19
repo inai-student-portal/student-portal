@@ -178,6 +178,7 @@ def list_documents(
     search: Optional[str] = Query(None, max_length=120),
     skip: int = Query(0, ge=0),
     limit: Optional[int] = Query(None, ge=1, le=100),
+    sort: str = Query("default", pattern="^(default|newest|oldest)$"),
     db: Session = Depends(get_db),
     current_user = Depends(require_admin)
 ):
@@ -188,7 +189,10 @@ def list_documents(
     if search and search.strip():
         term = search.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
         query = query.filter(Document.title.ilike(f'%{term}%', escape='\\'))
-    query = query.order_by(Document.order, Document.created_at.desc(), Document.id.desc())
+    ordering = {"default": (Document.order, Document.created_at.desc(), Document.id.desc()),
+                "newest": (Document.created_at.desc(), Document.id.desc()),
+                "oldest": (Document.created_at.asc(), Document.id.asc())}
+    query = query.order_by(*ordering[sort])
     if skip:
         query = query.offset(skip)
     if limit is not None:

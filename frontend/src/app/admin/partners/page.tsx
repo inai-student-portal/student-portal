@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordSort } from "@/components/admin/RecordSort";
+import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Badge } from '@mantine/core';
@@ -12,6 +14,7 @@ import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 export default function PartnersListPage() {
   const { msg } = useLocale();
+  const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -23,8 +26,8 @@ export default function PartnersListPage() {
 
   const {
     records: partners, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(debouncedSearch, (skip, limit) =>
-    partnersAPI.getAll({ skip, limit, search: debouncedSearch || undefined }));
+  } = useAdminPagedList<any>(JSON.stringify([debouncedSearch, sort]), (skip, limit) =>
+    partnersAPI.getAll({ sort, skip, limit, search: debouncedSearch || undefined }));
 
   async function handleArchive(id: number) {
     if (deleting !== null || !confirm(msg("Архивировать партнёра? Он исчезнет с публичного сайта."))) return;
@@ -75,6 +78,7 @@ export default function PartnersListPage() {
 
       {/* Search */}
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
+        <RecordSort value={sort} onChange={setSort} />
         <TextInput
           placeholder={msg("Поиск по названию...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}

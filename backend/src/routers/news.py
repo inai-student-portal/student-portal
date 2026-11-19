@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from src.utils.cms_slugs import canonical_slug
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, func
-from typing import List, Optional
+from typing import List, Literal, Optional
 from datetime import datetime
 from src.config.database import get_db
 from src.models.user import User
@@ -17,6 +17,11 @@ router = APIRouter(prefix="/api/admin/news", tags=["News"])
 
 # Editors may manage only their assigned content category.
 require_admin = require_permission("news:manage")
+
+
+def editable_news(db: Session, user: User):
+    query = db.query(News).filter(News.is_active.is_(True))
+    return query.filter(News.author_id == user.id) if user.role == "news_contributor" else query
 
 
 def visible_news(now: datetime | None = None):
@@ -39,13 +44,14 @@ def list_news(
     status: Optional[str] = Query(None, pattern="^(draft|published|archived)$"),
     category: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
+    sort: Literal["default", "newest", "oldest"] = "default",
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
     """
     List all news with filtering (admin only)
     """
-    query = db.query(News).filter(News.is_active == True)
+    query = editable_news(db, current_user)
 
     # Filter by status
     if status:
@@ -61,7 +67,10 @@ def list_news(
         query = query.filter(News.title.ilike(f'%{term}%', escape='\\'))
 
     # Order by pinned first, then by created date
-    query = query.order_by(News.is_pinned.desc(), News.created_at.desc(), News.id.desc())
+    ordering = {"default": (News.is_pinned.desc(), News.created_at.desc(), News.id.desc()),
+                "newest": (News.created_at.desc(), News.id.desc()),
+                "oldest": (News.created_at.asc(), News.id.asc())}
+    query = query.order_by(*ordering[sort])
 
     # Pagination
     news_list = query.offset(skip).limit(limit).all()
@@ -78,7 +87,7 @@ def get_news(
     """
     Get single news item by ID (admin only)
     """
-    news = db.query(News).filter(News.id == news_id, News.is_active == True).first()
+    news = editable_news(db, current_user).filter(News.id == news_id).first()
     if not news:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -107,6 +116,8 @@ def create_news(
         slug=slug,
         excerpt=news_data.excerpt,
         content=news_data.content,
+        translations=news_data.model_dump()["translations"],
+        related_ids=news_data.related_ids,
         category=news_data.category,
         tags=news_data.tags,
         status=news_data.status,
@@ -146,7 +157,7 @@ def update_news(
     """
     Update news item (admin only)
     """
-    news = db.query(News).filter(News.id == news_id, News.is_active == True).first()
+    news = editable_news(db, current_user).filter(News.id == news_id).first()
     if not news:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -194,7 +205,7 @@ def delete_news(
     """
     Delete (soft delete) news item (admin only)
     """
-    news = db.query(News).filter(News.id == news_id, News.is_active == True).first()
+    news = editable_news(db, current_user).filter(News.id == news_id).first()
     if not news:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -324,3 +335,18 @@ def get_public_news_by_id(
     db.commit()
     db.refresh(news)
     return news
+
+
+@router.get("/public/{news_id}/related", response_model=List[NewsListItem])
+def get_related_news(news_id: int, db: Session = Depends(get_db)):
+    query = db.query(News).filter(visible_news())
+    article = query.filter(News.id == news_id).first()
+    if article is None:
+        raise HTTPException(status_code=404, detail="News not found")
+    if article.related_ids is not None:
+        ids = list(dict.fromkeys(i for i in article.related_ids if i != news_id))[:3]
+        records = {item.id: item for item in query.filter(News.id.in_(ids)).all()}
+        return [records[i] for i in ids if i in records]
+    return query.filter(News.id != news_id).order_by(
+        News.is_pinned.desc(), News.publish_date.desc().nullslast(), News.id.desc()
+    ).limit(2).all()

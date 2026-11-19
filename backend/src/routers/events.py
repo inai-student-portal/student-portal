@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.exc import IntegrityError
 from src.utils.cms_slugs import canonical_slug
+from src.utils.cms_directory import active_staff, validate_staff
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, func
 from typing import List, Literal, Optional
@@ -38,6 +39,7 @@ def list_events(
     status: Optional[str] = Query(None, pattern="^(draft|published|archived)$"),
     category: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
+    sort: Literal["default", "newest", "oldest"] = "default",
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
@@ -60,7 +62,10 @@ def list_events(
         query = query.filter(Event.title.ilike(f'%{term}%', escape='\\'))
 
     # Order by featured first, then by event date
-    query = query.order_by(Event.is_featured.desc(), Event.event_date.desc(), Event.id.desc())
+    ordering = {"default": (Event.is_featured.desc(), Event.event_date.desc(), Event.id.desc()),
+                "newest": (Event.created_at.desc(), Event.id.desc()),
+                "oldest": (Event.created_at.asc(), Event.id.asc())}
+    query = query.order_by(*ordering[sort])
 
     # Pagination
     events_list = query.offset(skip).limit(limit).all()
@@ -100,12 +105,16 @@ def create_event(
     if db.query(Event).filter(Event.slug == slug).first():
         raise HTTPException(status_code=409, detail="Event with this slug already exists")
 
+    validate_staff(db, event_data.organizer_teacher_id)
+
     # Create new event
     new_event = Event(
         title=event_data.title,
         slug=slug,
         excerpt=event_data.excerpt,
         content=event_data.content,
+        translations=event_data.model_dump()["translations"],
+        organizer_teacher_id=event_data.organizer_teacher_id,
         category=event_data.category,
         tags=event_data.tags,
         status=event_data.status,
@@ -157,6 +166,8 @@ def update_event(
 
     # Update only provided fields
     update_data = event_data.model_dump(exclude_unset=True)
+    if "organizer_teacher_id" in update_data and update_data["organizer_teacher_id"] != event.organizer_teacher_id:
+        validate_staff(db, update_data["organizer_teacher_id"])
     if (update_data.get("status", event.status) == "published"
             and update_data.get("event_date", event.event_date) is None):
         raise HTTPException(status_code=422, detail="Published events require an event date")
@@ -343,4 +354,8 @@ def get_public_event_by_id(
     )
     db.commit()
     db.refresh(event)
-    return event
+    response = EventResponse.model_validate(event)
+    staff = active_staff(db, event.organizer_teacher_id)
+    if staff is None:
+        return response.model_copy(update={"organizer_teacher_id": None})
+    return response.model_copy(update={"organizer": staff.full_name})

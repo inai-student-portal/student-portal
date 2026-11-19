@@ -6,6 +6,9 @@ from src.config.database import Base
 class News(Base):
     __tablename__ = "news"
 
+    translations = Column(JSON, nullable=True)
+    related_ids = Column(JSON, nullable=True)
+
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False, index=True)
     slug = Column(String, unique=True, nullable=False, index=True)

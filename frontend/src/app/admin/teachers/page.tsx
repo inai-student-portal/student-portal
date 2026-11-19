@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordSort } from "@/components/admin/RecordSort";
+import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
@@ -20,6 +22,7 @@ const categories = [
 
 export default function TeachersListPage() {
   const { msg } = useLocale();
+  const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState('all');
@@ -30,10 +33,10 @@ export default function TeachersListPage() {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  const key = JSON.stringify([category, debouncedSearch]);
+  const key = JSON.stringify([category, debouncedSearch, sort]);
   const {
     records: teachers, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(key, (skip, limit) => teachersAPI.getAll({
+  } = useAdminPagedList<any>(key, (skip, limit) => teachersAPI.getAll({ sort,
     skip, limit, category: category === 'all' ? undefined : category,
     search: debouncedSearch || undefined,
     includeInactive: true,
@@ -123,6 +126,7 @@ export default function TeachersListPage() {
         </div>
 
         {/* Search */}
+        <RecordSort value={sort} onChange={setSort} />
         <TextInput
           placeholder={msg("Поиск по имени...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}

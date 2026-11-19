@@ -6,6 +6,9 @@ from src.config.database import Base
 class Event(Base):
     __tablename__ = "events"
 
+    translations = Column(JSON, nullable=True)
+    organizer_teacher_id = Column(Integer, nullable=True)
+
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False, index=True)
     slug = Column(String, unique=True, nullable=False, index=True)

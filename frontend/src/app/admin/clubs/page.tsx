@@ -1,13 +1,16 @@
 "use client";
 
+import { StaffPicker } from "@/components/admin/StaffPicker";
+import { ClubRoster } from "@/components/admin/ClubRoster";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Alert, Badge, Button, Group, Paper, Stack, Switch, Table, Text, Textarea, TextInput, Title } from "@mantine/core";
-import { adminAPI, type ClubPayload, type ClubRecord } from "@/lib/api";
+import { Alert, Badge, Button, FileInput, Group, Paper, Select, Stack, Switch, Table, Text, Textarea, TextInput, Title } from "@mantine/core";
+import { adminAPI, getImageUrl, uploadAPI, type ClubPayload, type ClubRecord } from "@/lib/api";
 
 type EditorState = {
   name: string; slug: string; description: string; category: string;
   activities: string; benefits: string; quote: string;
+  leader_teacher_id: number | null;
   image_url: string; leader_name: string; leader_role: string;
   leader_email: string; leader_image: string; is_active: boolean;
 };
@@ -16,7 +19,7 @@ const emptyForm: EditorState = {
   name: "", slug: "", description: "", category: "",
   activities: "", benefits: "", quote: "", image_url: "",
   leader_name: "", leader_role: "", leader_email: "", leader_image: "",
-  is_active: false,
+  is_active: false, leader_teacher_id: null,
 };
 
 function formFromClub(club: ClubRecord): EditorState {
@@ -28,7 +31,7 @@ function formFromClub(club: ClubRecord): EditorState {
     quote: club.quote || "", image_url: club.image_url || "",
     leader_name: club.leader_name || "", leader_role: club.leader_role || "",
     leader_email: club.leader_email || "", leader_image: club.leader_image || "",
-    is_active: club.is_active,
+    is_active: club.is_active, leader_teacher_id: club.leader_teacher_id ?? null,
   };
 }
 
@@ -47,7 +50,7 @@ function toPayload(form: EditorState): ClubPayload {
     leader_role: optional(form.leader_role),
     leader_email: optional(form.leader_email),
     leader_image: optional(form.leader_image),
-    is_active: form.is_active,
+    is_active: form.is_active, leader_teacher_id: form.leader_teacher_id,
   };
 }
 
@@ -60,6 +63,24 @@ export default function AdminClubsPage() {
   const [form, setForm] = useState<EditorState>(emptyForm);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const categories = { academic: "Учебные и научные", sports: "Спортивные", social: "Волонтёрские и социальные",
+    creative: "Творческие", technology: "Технологические", other: "Другие" };
+  const categoryOptions = Object.entries(categories).map(([value, label]) => ({ value, label: msg(label) }));
+  if (form.category && !categoryOptions.some(option => option.value === form.category))
+    categoryOptions.push({ value: form.category, label: form.category });
+  async function upload(file: File | null) {
+    if (!file) return;
+    setImageError("");
+    if (file.size > 5 * 1024 * 1024) { setImageError(msg("Максимальный размер файла — {0} МиБ.", 5)); return; }
+    setUploading(true);
+    try {
+      const result = await uploadAPI.uploadClubImage(file);
+      update("image_url", result.url);
+    } catch (e) { setImageError(e instanceof Error ? msg(e.message) : msg("Не удалось загрузить файл")); }
+    finally { setUploading(false); }
+  }
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -76,25 +97,25 @@ export default function AdminClubsPage() {
 
   useEffect(() => { void reload(); }, [reload]);
 
-  const update = (key: keyof EditorState, value: string | boolean) => {
+  const update = (key: keyof EditorState, value: string | boolean | number | null) => {
     setForm(previous => ({ ...previous, [key]: value }));
   };
 
   const startNew = () => {
     setForm({ ...emptyForm });
     setEditingId("new");
-    setError(""); setNotice("");
+    setError(""); setNotice(""); setImageError("");
   };
 
   const startEdit = (club: ClubRecord) => {
     setForm(formFromClub(club));
     setEditingId(club.id);
-    setError(""); setNotice("");
+    setError(""); setNotice(""); setImageError("");
   };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || editingId === null) return;
+    if (saving || uploading || editingId === null) return;
     setError(""); setNotice("");
     const data = toPayload(form);
     if (!data.name) {
@@ -150,8 +171,8 @@ export default function AdminClubsPage() {
                 onChange={event => update("name", event.currentTarget.value)} />
               <TextInput label="URL (slug)" description={msg("Оставьте пустым для автоматического создания из названия. Изменение URL существующего клуба сломает старые ссылки.")}
                 value={form.slug} onChange={event => update("slug", event.currentTarget.value)} />
-              <TextInput label={msg("Категория")} value={form.category}
-                onChange={event => update("category", event.currentTarget.value)} />
+              <Select label={msg("Категория")} data={categoryOptions} value={form.category || null}
+                onChange={value => update("category", value || "")} clearable />
               <Textarea label={msg("Описание")} value={form.description} autosize minRows={2}
                 onChange={event => update("description", event.currentTarget.value)} />
               <Textarea label={msg("Направления деятельности")} description={msg("По одному пункту на строку")}
@@ -162,8 +183,12 @@ export default function AdminClubsPage() {
                 onChange={event => update("benefits", event.currentTarget.value)} />
               <Textarea label={msg("Цитата или мотивация")} value={form.quote}
                 onChange={event => update("quote", event.currentTarget.value)} />
-              <TextInput label={msg("Путь к изображению клуба")} value={form.image_url}
-                onChange={event => update("image_url", event.currentTarget.value)} />
+              <FileInput label={msg("Изображение клуба")} description={msg("Максимальный размер файла — {0} МиБ.", 5)}
+                accept="image/jpeg,image/png,image/gif,image/webp" disabled={uploading} error={imageError || undefined}
+                onChange={file => void upload(file)} />
+              {form.image_url && <Group><img src={getImageUrl(form.image_url)} alt={msg("Изображение клуба")}
+                className="h-20 w-32 object-contain" /><Button type="button" variant="light" onClick={() => update("image_url", "")}>{msg("Убрать изображение")}</Button></Group>}
+              <StaffPicker value={form.leader_teacher_id} onChange={id => update("leader_teacher_id", id)} />
               <TextInput label={msg("Имя руководителя")} value={form.leader_name}
                 onChange={event => update("leader_name", event.currentTarget.value)} />
               <TextInput label={msg("Должность руководителя")} value={form.leader_role}
@@ -177,12 +202,13 @@ export default function AdminClubsPage() {
               <Text c="dimmed" size="xs">{msg("Новые клубы по умолчанию скрыты до проверки информации. В архиве сохраняются записи и заявки.")}</Text>
               <Group justify="flex-end">
                 <Button variant="default" disabled={saving} onClick={() => { setEditingId(null); setError(""); }}>{msg("Отмена")}</Button>
-                <Button type="submit" loading={saving} color="#141A51">{msg("Сохранить клуб")}</Button>
+                <Button type="submit" disabled={uploading} loading={saving} color="#141A51">{msg("Сохранить клуб")}</Button>
               </Group>
             </Stack>
           </form>
         </Paper>
       )}
+      {typeof editingId === "number" && <ClubRoster key={editingId} clubId={editingId} allowAssignments />}
       <Paper withBorder radius="md" p="md">
         <Group justify="space-between" mb="md">
           <Title order={2} size="h3">{msg("Все клубы")}</Title>

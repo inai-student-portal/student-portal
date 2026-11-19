@@ -8,10 +8,12 @@ from src.config.database import get_db
 from src.models.user import User
 from src.models.club import Club
 from src.models.club_membership import ClubMembership
+from src.models.club_moderator import ClubModerator
 from src.schemas.club import ClubResponse, ClubMembershipResponse, JoinClubRequest
-from src.utils.dependencies import require_student
-from src.utils.permissions import require_permission
+from src.utils.dependencies import get_current_user, require_student
+from src.utils.permissions import has_permission, require_permission
 from src.utils.audit import record_audit
+from src.utils.cms_directory import active_staff
 
 router = APIRouter(prefix="/api/clubs", tags=["Clubs"])
 
@@ -57,6 +59,17 @@ def get_my_clubs(
     return result
 
 
+def public_club_details(db: Session, club: Club) -> ClubResponse:
+    staff = active_staff(db, club.leader_teacher_id)
+    response = ClubResponse.model_validate(club)
+    if staff is None:
+        return response.model_copy(update={"leader_teacher_id": None})
+    return response.model_copy(update={
+        "leader_name": staff.full_name, "leader_role": staff.role,
+        "leader_email": staff.email, "leader_image": staff.photo,
+    })
+
+
 @router.get("/slug/{slug}", response_model=ClubResponse)
 def get_club_by_slug(slug: str, db: Session = Depends(get_db)):
     """
@@ -69,7 +82,7 @@ def get_club_by_slug(slug: str, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Club not found"
         )
-    return club
+    return public_club_details(db, club)
 
 
 @router.get("/{club_id}", response_model=ClubResponse)
@@ -83,7 +96,7 @@ def get_club_by_id(club_id: int, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Club not found"
         )
-    return club
+    return public_club_details(db, club)
 
 
 @router.post("/join", response_model=ClubMembershipResponse)
@@ -172,15 +185,115 @@ def cancel_club_application(
     db.commit()
 
 
+def moderation_scope(db: Session, user: User):
+    if has_permission(user.role, "clubs:review"):
+        return None
+    ids = {club_id for (club_id,) in db.query(ClubModerator.club_id)
+           .join(Club, Club.id == ClubModerator.club_id)
+           .filter(ClubModerator.user_id == user.id, Club.is_active.is_(True)).all()} if user.role == "student" else set()
+    if not ids:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+    return ids
+
+
+@router.get("/moderation/scope")
+def managed_clubs(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    query = db.query(Club.id, Club.name).filter(Club.is_active.is_(True))
+    scope = moderation_scope(db, current_user)
+    if scope is not None:
+        query = query.filter(Club.id.in_(scope))
+    return [{"id": club.id, "name": club.name} for club in query.order_by(Club.name).all()]
+
+
+@router.get("/my/decisions")
+def my_decisions(db: Session = Depends(get_db), current_user: User = Depends(require_student)):
+    rows = db.query(ClubMembership, Club.name).join(Club, Club.id == ClubMembership.club_id).filter(
+        ClubMembership.user_id == current_user.id,
+        ClubMembership.status.in_(("active", "pending", "rejected", "removed", "left")),
+    ).order_by(ClubMembership.id.desc()).all()
+    decisions = {}
+    for row, name in rows:
+        decisions.setdefault(row.club_id, {
+            "club_id": row.club_id, "club_name": name, "status": row.status,
+        })
+    return [row for row in decisions.values() if row["status"] not in {"pending", "left"}]
+
+
+@router.get("/moderation/{club_id}/members")
+def list_members(club_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    scope = moderation_scope(db, current_user)
+    if scope is not None and club_id not in scope:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+    rows = db.query(ClubMembership, User.full_name).join(User, User.id == ClubMembership.user_id).filter(
+        ClubMembership.club_id == club_id, ClubMembership.status == "active",
+    ).order_by(User.full_name, ClubMembership.id).all()
+    return [{"id": row.id, "student_name": name} for row, name in rows]
+
+
+@router.delete("/moderation/{club_id}/members/{membership_id}", status_code=204)
+def remove_member(club_id: int, membership_id: int, db: Session = Depends(get_db),
+                  current_user: User = Depends(get_current_user)):
+    scope = moderation_scope(db, current_user)
+    if scope is not None and club_id not in scope:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+    changed = db.query(ClubMembership).filter(
+        ClubMembership.id == membership_id, ClubMembership.club_id == club_id,
+        ClubMembership.status == "active",
+    ).update({"status": "removed", "left_at": datetime.utcnow()}, synchronize_session=False)
+    if not changed:
+        raise HTTPException(status_code=404, detail="Membership not found")
+    record_audit(db, current_user, "club_member_removed", "club_membership", membership_id)
+    db.commit()
+
+
+@router.get("/moderation/{club_id}/moderators")
+def list_moderators(club_id: int, db: Session = Depends(get_db),
+                    current_user: User = Depends(require_permission("clubs:manage"))):
+    rows = db.query(User.id, User.full_name).join(ClubModerator, ClubModerator.user_id == User.id).filter(
+        ClubModerator.club_id == club_id).order_by(User.full_name).all()
+    return [{"id": row.id, "name": row.full_name} for row in rows]
+
+
+@router.put("/moderation/{club_id}/moderators/{user_id}", status_code=204)
+def add_moderator(club_id: int, user_id: int, db: Session = Depends(get_db),
+                  current_user: User = Depends(require_permission("clubs:manage"))):
+    if not db.get(Club, club_id):
+        raise HTTPException(status_code=404, detail="Club not found")
+    student = db.get(User, user_id)
+    if not student or student.role != "student" or not student.is_active:
+        raise HTTPException(status_code=422, detail="Select an active student")
+    if db.get(ClubModerator, (club_id, user_id)) is None:
+        db.add(ClubModerator(club_id=club_id, user_id=user_id))
+        record_audit(db, current_user, "club_moderator_added", "club", club_id)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            if db.get(ClubModerator, (club_id, user_id)) is None:
+                raise HTTPException(status_code=409, detail="Club or student changed") from None
+
+
+@router.delete("/moderation/{club_id}/moderators/{user_id}", status_code=204)
+def remove_moderator(club_id: int, user_id: int, db: Session = Depends(get_db),
+                     current_user: User = Depends(require_permission("clubs:manage"))):
+    row = db.get(ClubModerator, (club_id, user_id))
+    if row:
+        db.delete(row)
+        record_audit(db, current_user, "club_moderator_removed", "club", club_id)
+        db.commit()
+
+
 @router.get("/admin/applications", response_model=List[ClubMembershipResponse])
 def list_pending_applications(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission('clubs:review')),
+    current_user: User = Depends(get_current_user),
 ):
     """Only administrators may inspect students' pending club applications."""
-    rows = db.query(ClubMembership).filter(
-        ClubMembership.status == "pending",
-    ).order_by(ClubMembership.id).all()
+    scope = moderation_scope(db, current_user)
+    query = db.query(ClubMembership).filter(ClubMembership.status == "pending")
+    if scope is not None:
+        query = query.filter(ClubMembership.club_id.in_(scope))
+    rows = query.order_by(ClubMembership.id).all()
     clubs = {club.id: club.name for club in db.query(Club).all()}
     users = {user.id: user.full_name for user in db.query(User).all()}
     return [{
@@ -200,15 +313,18 @@ def review_club_application(
     application_id: int,
     decision: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission('clubs:review')),
+    current_user: User = Depends(get_current_user),
 ):
     """Approve or reject a pending application; transition is server-validated."""
     if decision not in ("approve", "reject"):
         raise HTTPException(status_code=422, detail="Decision must be approve or reject")
-    application = db.query(ClubMembership).filter(
-        ClubMembership.id == application_id,
-        ClubMembership.status == "pending",
-    ).first()
+    scope = moderation_scope(db, current_user)
+    query = db.query(ClubMembership).filter(
+        ClubMembership.id == application_id, ClubMembership.status == "pending",
+    )
+    if scope is not None:
+        query = query.filter(ClubMembership.club_id.in_(scope))
+    application = query.first()
     if application is None:
         raise HTTPException(status_code=404, detail="Pending application not found")
     # Serialize club archiving with decisions and reject orphaned applications.

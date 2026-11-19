@@ -1,5 +1,6 @@
 'use client';
 
+import { DirectionSelect } from "@/components/admin/DirectionSelect";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -19,6 +20,8 @@ export default function EditUserPage() {
   const id = Number(params?.id);
   const router = useRouter();
   const [form, setForm] = useState<UserForm | null>(null);
+  const [inactive, setInactive] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [originalRole, setOriginalRole] = useState<string>();
   const [actorRole, setActorRole] = useState('admin');
   const [saving, setSaving] = useState(false);
@@ -44,6 +47,7 @@ export default function EditUserPage() {
         if (!active) return;
         setActorRole(actor.role);
         setOriginalRole(user.role);
+        setInactive(!user.is_active);
         setForm({
           email: user.email ?? '', full_name: user.full_name ?? '',
           short_name: user.short_name ?? '', role: user.role ?? 'student',
@@ -124,6 +128,16 @@ export default function EditUserPage() {
   if (loading) return <div role="status" className="p-8"><Loader size="sm" />{" " + msg("Загрузка пользователя…")}</div>;
   if (!form) return <Alert color="red" role="alert">{msg(error) || msg("Пользователь не найден.")}</Alert>;
 
+  async function permanentlyDelete() {
+    if (!inactive || actorRole !== "superadmin" || deleting || !form) return;
+    const confirmation = window.prompt(msg("Чтобы удалить аккаунт, введите его email."));
+    if (confirmation !== form.email) return;
+    setDeleting(true);
+    try { await adminAPI.deleteUserPermanently(id); router.push("/admin/users"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : msg("Не удалось удалить аккаунт.")); }
+    finally { setDeleting(false); }
+  }
+
   return (
     <div className="max-w-[800px] mx-auto space-y-6">
       <Title order={1} size="h2">{msg("Редактировать пользователя")}</Title>
@@ -134,7 +148,9 @@ export default function EditUserPage() {
       <Paper withBorder p="xl" radius="md">
         <form onSubmit={submit}>
           <Stack gap="md">
-            {error && <Alert color="red" role="alert">{msg(error)}</Alert>}
+            {inactive && actorRole === "superadmin" && <Button type="button" color="red" variant="outline" loading={deleting}
+        onClick={() => void permanentlyDelete()}>{msg("Удалить аккаунт навсегда")}</Button>}
+      {error && <Alert color="red" role="alert">{msg(error)}</Alert>}
             <TextInput label="Email" required type="email" disabled={!mayEdit}
               value={form.email} onChange={event => update('email', event.currentTarget.value)} />
             <TextInput label={msg("ФИО")} required disabled={!mayEdit}
@@ -147,8 +163,7 @@ export default function EditUserPage() {
               value={form.course} onChange={event => update('course', event.currentTarget.value)} />
             <TextInput label={msg("Группа")} disabled={!mayEdit}
               value={form.group} onChange={event => update('group', event.currentTarget.value)} />
-            <TextInput label={msg("Направление")} disabled={!mayEdit}
-              value={form.direction} onChange={event => update('direction', event.currentTarget.value)} />
+            <DirectionSelect value={form.direction} onChange={value => update("direction", value)} disabled={!mayEdit} />
             <Group justify="flex-end">
               <Button component={Link} href="/admin/users" variant="default">{msg("Назад")}</Button>
               <Button type="submit" disabled={!mayEdit} loading={saving} color="#141A51">

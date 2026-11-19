@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { Container, Text, Button, Group } from '@mantine/core';
+import { Container, Text, Button, Group, SegmentedControl } from '@mantine/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { IconSchool, IconArrowUpRight } from '@tabler/icons-react';
@@ -13,12 +13,14 @@ type PublishedProgram = {
   title: string;
   slug: string;
   image?: string | null;
+  category?: string;
   is_active: boolean;
   is_published: boolean;
 };
 
 export function ProgramsBanner() {
-  const { t } = useLocale();
+  const { t, msg } = useLocale();
+  const [category, setCategory] = useState("all");
   const [programs, setPrograms] = useState<PublishedProgram[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -33,8 +35,7 @@ export function ProgramsBanner() {
         // a misconfigured API accidentally includes them.
         setPrograms((Array.isArray(result) ? result : [])
           .filter((p: PublishedProgram) => p.is_active === true
-            && p.is_published === true && !!p.slug && !!p.title)
-          .slice(0, 4));
+            && p.is_published === true && !!p.slug && !!p.title));
       } catch (cause) {
         console.error('Failed to load published programs:', cause);
         if (active) {
@@ -49,6 +50,8 @@ export function ProgramsBanner() {
     return () => { active = false; };
   }, []);
 
+  const visible = programs.filter(p => category === "all" || p.category === category).slice(0, 4);
+
   return (
     <section className="py-12 sm:py-16 lg:py-24 bg-white" aria-labelledby="home-programs-title">
       <Container size="lg">
@@ -60,6 +63,10 @@ export function ProgramsBanner() {
                 {t('academicPrograms')}
               </Text>
             </Group>
+            <SegmentedControl aria-label={msg("Уровень обучения")} value={category} onChange={setCategory} data={[
+              { value: "all", label: msg("Все") }, { value: "bachelor", label: msg("Бакалавриат") },
+              { value: "master", label: msg("Магистратура") },
+            ]} className="mb-4 self-start" />
             <div className="mb-10">
               <h2 id="home-programs-title"
                 style={{ fontFamily: "'Times New Roman', Times, serif" }}
@@ -92,7 +99,7 @@ export function ProgramsBanner() {
               <div role="alert" className="flex h-full min-h-[240px] items-center justify-center px-8 text-center text-gray-600">
                 {t('errorPrograms')}
               </div>
-            ) : programs.length === 0 ? (
+            ) : visible.length === 0 ? (
               process.env.NODE_ENV !== 'production' ? (
                 <div className="flex flex-col gap-3" aria-label={t('previewPrograms')}>
                   <p className="text-xs font-semibold text-amber-700">{t('previewPrograms')}</p>
@@ -112,7 +119,7 @@ export function ProgramsBanner() {
               )
             ) : (
               <div className="grid grid-cols-1 sm:flex sm:h-[380px] lg:h-[500px] gap-3">
-                {programs.map((program) => (
+                {visible.map((program) => (
                   <Link key={program.id}
                     href={`/applicants/programs/${encodeURIComponent(program.slug)}`}
                     aria-label={program.title}

@@ -2,7 +2,8 @@
 
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect, useCallback } from "react";
-import { Tabs, Container, Grid } from "@mantine/core";
+import Link from "next/link";
+import { Alert, Button, Stack, Tabs, Container, Grid } from "@mantine/core";
 import { ProfileCard } from "../../../components/profile/ProfileCard";
 import { ProfileInfo } from "../../../components/profile/ProfileInfo";
 import { ChangePassword } from "../../../components/profile/ChangePassword";
@@ -16,6 +17,8 @@ type ActiveView = "profile" | "club" | "resume" | "resume-preview";
 
 export default function ProfilePage() {
     const { msg } = useLocale();
+    const [clubDecisions, setClubDecisions] = useState<Awaited<ReturnType<typeof clubsAPI.decisions>>>([]);
+    const [canManageClub, setCanManageClub] = useState(false);
     const [activeView, setActiveView] = useState<ActiveView>("profile");
     const [profileData, setProfileData] = useState<any>(null);
     const [myClubs, setMyClubs] = useState<any[]>([]);
@@ -34,10 +37,15 @@ export default function ProfilePage() {
             // make the entire profile unusable when one service is offline.
             const profile = await profileAPI.getProfile();
             setProfileData(profile);
-            const [clubs, resume] = await Promise.allSettled([
+            const [clubs, resume, decisions, moderation] = await Promise.allSettled([
                 clubsAPI.getMyClubs(),
                 resumeAPI.getMine(),
+                clubsAPI.decisions(),
+                clubsAPI.managedClubs(),
             ]);
+
+            setClubDecisions(decisions.status === "fulfilled" ? decisions.value : []);
+            setCanManageClub(moderation.status === "fulfilled" && moderation.value.length > 0);
 
             if (clubs.status === "fulfilled") {
                 setMyClubs(clubs.value);
@@ -255,6 +263,12 @@ export default function ProfilePage() {
                                 <button type="button" className="text-sm underline text-[#141A51]"
                                     onClick={() => void loadProfileData()}>{msg("Повторить загрузку данных")}</button>
                             )}
+                            <Stack gap="xs" mb="sm">
+                              {canManageClub && <Button component={Link} href="/students/club-moderation">{msg("Управление моими клубами")}</Button>}
+                              {clubDecisions.map(item => <Alert key={item.club_id} color={item.status === "active" ? "teal" : "yellow"}>
+                                <strong>{item.club_name}</strong>{" — "}{msg(item.status === "active" ? "Заявка одобрена" : item.status === "rejected" ? "Заявка отклонена" : "Участие прекращено")}
+                              </Alert>)}
+                            </Stack>
                             <ProfileActions
                                 clubUnavailable={!!clubError}
                                 resumeUnavailable={!!resumeError}

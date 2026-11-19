@@ -23,7 +23,7 @@ from src.utils.mfa import (
 
 router = APIRouter(prefix="/api/auth/mfa", tags=["Staff multi-factor authentication"])
 
-STAFF_ROLES = frozenset({"admin", "superadmin", "news_editor", "events_editor", "resume_moderator"})
+STAFF_ROLES = frozenset({"admin", "superadmin", "news_editor", "news_contributor", "events_editor", "resume_moderator"})
 PENDING_TTL = timedelta(minutes=10)
 
 

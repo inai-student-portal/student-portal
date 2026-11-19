@@ -95,12 +95,12 @@ export const ProfileInfo = ({ fullName, shortName, course, group, direction, org
                         onChange={event => setName(event.currentTarget.value)} styles={inputStyles} />
                     <TextInput label={msg("Краткое имя")} value={nickname} disabled={!editing}
                         onChange={event => setNickname(event.currentTarget.value)} styles={inputStyles} />
-                    <TextInput label={msg("Курс")} value={course} readOnly styles={inputStyles} />
-                    <TextInput label={msg("Группа")} value={group} readOnly styles={inputStyles} />
-                    <TextInput label={msg("Направление")} value={direction} readOnly styles={inputStyles} />
+                    <TextInput label={msg("Курс")} value={course} readOnly styles={{ input: { ...inputStyles.input, backgroundColor: "#edf0f4", color: "#526078" } }} />
+                    <TextInput label={msg("Группа")} value={group} readOnly styles={{ input: { ...inputStyles.input, backgroundColor: "#edf0f4", color: "#526078" } }} />
+                    <TextInput label={msg("Направление")} value={direction} readOnly styles={{ input: { ...inputStyles.input, backgroundColor: "#edf0f4", color: "#526078" } }} />
                     <TextInput label={msg("Студенческие организации")}
                         value={organizations ? organizations.replace(/,\n/g, ", ") : ""}
-                        placeholder={msg("Вы не состоите в клубе")} readOnly styles={inputStyles} />
+                        placeholder={msg("Вы не состоите в клубе")} readOnly styles={{ input: { ...inputStyles.input, backgroundColor: "#edf0f4", color: "#526078" } }} />
                 </SimpleGrid>
                 {editing && (
                     <Group justify="flex-end">

@@ -10,6 +10,7 @@ export function staffDestination(role: string): string | null {
   switch (role) {
     case "admin":
     case "superadmin": return "/admin/dashboard";
+    case "news_contributor":
     case "news_editor": return "/admin/news";
     case "events_editor": return "/admin/events";
     case "resume_moderator": return "/admin/resumes";

@@ -28,6 +28,7 @@ const sections: Record<string, string> = {
 const roleLabels: Record<string, string> = {
   admin: 'Администратор',
   superadmin: 'Суперадминистратор',
+  news_contributor: 'Автор новостей (только свои)',
   news_editor: 'Редактор новостей',
   events_editor: 'Редактор мероприятий',
   resume_moderator: 'Модератор резюме',

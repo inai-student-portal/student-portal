@@ -10,6 +10,7 @@ from src.utils.dependencies import get_current_user
 ROLE_PERMISSIONS = {
     "student": frozenset(),
     "teacher": frozenset(),
+    "news_contributor": frozenset({"news:manage", "news:read", "media:images"}),
     "news_editor": frozenset({"news:manage", "news:read", "media:images"}),
     "events_editor": frozenset({"events:manage", "events:read", "media:images"}),
     "resume_moderator": frozenset({"resumes:review"}),
@@ -30,7 +31,7 @@ ROLE_PERMISSIONS = {
         "dashboard:read", "audit:read", "media:images", "media:documents",
     }),
 }
-PRIVILEGED_ROLES = frozenset({"admin", "superadmin", "news_editor", "events_editor", "resume_moderator"})
+PRIVILEGED_ROLES = frozenset({"admin", "superadmin", "news_editor", "news_contributor", "events_editor", "resume_moderator"})
 
 
 def has_permission(role: str, permission: str) -> bool:

@@ -6,9 +6,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { IconArrowRight } from '@tabler/icons-react';
 import { newsAPI, getImageUrl } from '@/lib/api';
+import { localContent, type Translations } from "@/lib/cms-content";
 import { useLocale } from '@/components/layout/LocaleProvider';
 
 type NewsItem = {
+  translations?: Translations;
   id: number; title: string; excerpt?: string | null; content?: string | null;
   cover_image?: string | null; publish_date?: string | null;
 };
@@ -55,7 +57,7 @@ export function NewsAndEvents() {
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {news.map(item => (
+            {news.map(item => localContent(item, locale)).map(item => (
               <Link key={item.id} href={`/news/${item.id}`}
                 className="min-w-0 no-underline bg-white rounded-xl overflow-hidden shadow-xl flex flex-col transition-transform duration-200 hover:-translate-y-1 focus-visible:ring-4 focus-visible:ring-teal-300">
                 <div className="relative h-44 w-full bg-slate-100">

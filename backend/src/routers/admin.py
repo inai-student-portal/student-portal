@@ -3,9 +3,14 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
-from typing import List
+from typing import List, Literal
+from pydantic import BaseModel, Field
 from src.config.database import get_db
 from src.models.user import User
+from src.models.program import Program
+from src.models.resume import Resume
+from src.models.club_moderator import ClubModerator
+from src.models.audit_log import AuditLog
 from src.models.club import Club
 from src.models.club_membership import ClubMembership
 from src.schemas.admin import (
@@ -19,10 +24,12 @@ from src.schemas.admin import (
 from src.schemas.club import ClubResponse
 from src.utils.auth import get_password_hash, verify_password
 from src.utils.dependencies import get_current_user
-from src.utils.permissions import PRIVILEGED_ROLES
+from src.utils.permissions import PRIVILEGED_ROLES, has_permission
+from src.utils.html_sanitizer import sanitize_cms_html
 from src.utils.login_throttle import keys_for, enforce_login_limit, remember_failure
 from src.utils.audit import record_audit
 from src.utils.cms_slugs import canonical_slug
+from src.utils.cms_directory import validate_staff
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 
@@ -37,6 +44,24 @@ def require_admin(current_user: User = Depends(get_current_user)):
             detail="Admin access required"
         )
     return current_user
+
+
+@router.get("/academic-directions", response_model=List[str])
+def academic_directions(db: Session = Depends(get_db), current_user: User = Depends(require_admin)):
+    rows = db.query(Program.title).filter(Program.is_active.is_(True)).order_by(Program.title).all()
+    return list(dict.fromkeys(title for (title,) in rows))
+
+
+def validate_direction(db: Session, value: str | None) -> str | None:
+    if not value or not value.strip():
+        return None
+    title = value.strip()
+    # Python casefold also works for Cyrillic when using the SQLite dev database.
+    match = next((name for (name,) in db.query(Program.title)
+                  .filter(Program.is_active.is_(True)).all() if name.casefold() == title.casefold()), None)
+    if match is None:
+        raise HTTPException(status_code=422, detail="Выберите направление из списка учебных программ.")
+    return match
 
 
 @router.post("/users", response_model=UserListResponse)
@@ -72,7 +97,7 @@ def create_user(
         role=user_data.role,
         course=user_data.course,
         group=user_data.group,
-        direction=user_data.direction,
+        direction=validate_direction(db, user_data.direction),
         is_active=user_data.is_active
     )
 
@@ -95,6 +120,7 @@ def list_users(
     limit: int = 100,
     role: str = None,
     search: str = None,
+    sort: Literal["default", "newest", "oldest"] = "default",
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
@@ -116,7 +142,9 @@ def list_users(
         ))
 
     # Stable ordering is required for reliable offset pagination.
-    users = query.order_by(User.id).offset(skip).limit(limit).all()
+    ordering = {"default": (User.id,), "newest": (User.created_at.desc(), User.id.desc()),
+                "oldest": (User.created_at.asc(), User.id.asc())}
+    users = query.order_by(*ordering[sort]).offset(skip).limit(limit).all()
     return users
 
 
@@ -173,6 +201,9 @@ def update_user(
     # Update only provided fields
     update_data = user_data.model_dump(exclude_unset=True)
 
+    if "direction" in update_data and update_data["direction"] != user.direction:
+        update_data["direction"] = validate_direction(db, update_data["direction"])
+
     # Check if email is being changed and if it's already taken
     if "email" in update_data and update_data["email"] != user.email:
         existing_user = db.query(User).filter(User.email == update_data["email"]).first()
@@ -182,12 +213,14 @@ def update_user(
                 detail="User with this email already exists"
             )
 
+    access_changed = any(key in update_data and update_data[key] != getattr(user, key)
+                         for key in ("role", "is_active"))
     for field, value in update_data.items():
         setattr(user, field, value)
 
     if update_data:
         # Invalidate sessions on role changes or deactivation.
-        if "role" in update_data or "is_active" in update_data:
+        if access_changed:
             user.auth_version += 1
         record_audit(db, current_user, "user_updated", "user", user.id)
     try:
@@ -295,6 +328,7 @@ def create_club(
     if not data["name"]:
         raise HTTPException(status_code=422, detail="Club name is required")
     data["slug"] = canonical_slug(data["name"], data["slug"])
+    validate_staff(db, data["leader_teacher_id"])
     if db.query(Club).filter(Club.name == data["name"]).first():
         raise HTTPException(status_code=400, detail="Club with this name already exists")
     if db.query(Club).filter(Club.slug == data["slug"]).first():
@@ -350,6 +384,8 @@ def update_club(
         )
 
     update_data = club_data.model_dump(exclude_unset=True)
+    if "leader_teacher_id" in update_data and update_data["leader_teacher_id"] != club.leader_teacher_id:
+        validate_staff(db, update_data["leader_teacher_id"])
     if "name" in update_data:
         if not update_data["name"] or not update_data["name"].strip():
             raise HTTPException(status_code=422, detail="Club name is required")
@@ -408,3 +444,39 @@ def deactivate_club(
     db.commit()
 
     return {"message": "Club deactivated successfully"}
+
+
+@router.delete("/users/{user_id}/permanent", status_code=204)
+def delete_inactive_user(user_id: int, db: Session = Depends(get_db),
+                         current_user: User = Depends(require_admin)):
+    if current_user.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Only superadmin can permanently delete accounts")
+    user = db.query(User).filter(User.id == user_id).with_for_update().first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if user.is_active or user.id == current_user.id:
+        raise HTTPException(status_code=409, detail="Deactivate the account before permanently deleting it")
+    # Preserve institutional content and audit records. Remove the account's
+    # own records and detach its reviewer/actor references from other records.
+    db.query(Resume).filter(Resume.user_id == user_id).delete(synchronize_session=False)
+    db.query(Resume).filter(Resume.reviewer_id == user_id).update({"reviewer_id": None}, synchronize_session=False)
+    db.query(AuditLog).filter(AuditLog.actor_id == user_id).update({"actor_id": None}, synchronize_session=False)
+    db.query(ClubMembership).filter(ClubMembership.user_id == user_id).delete(synchronize_session=False)
+    db.query(ClubModerator).filter(ClubModerator.user_id == user_id).delete(synchronize_session=False)
+    record_audit(db, current_user, "user_permanently_deleted", "user", user_id)
+    db.delete(user)
+    db.commit()
+    return Response(status_code=204)
+
+class PreviewContent(BaseModel):
+    fragments: list[str] = Field(max_length=100)
+
+
+@router.post("/preview-html")
+def preview_html(data: PreviewContent, current_user: User = Depends(get_current_user)):
+    if not any(has_permission(current_user.role, permission) for permission in
+               ("news:manage", "events:manage", "pages:manage", "programs:manage")):
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+    if sum(map(len, data.fragments)) > 1_000_000:
+        raise HTTPException(status_code=413, detail="Preview content is too large")
+    return [sanitize_cms_html(fragment) for fragment in data.fragments]

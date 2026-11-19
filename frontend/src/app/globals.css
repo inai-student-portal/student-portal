@@ -79,3 +79,15 @@ body:has(#login-page) header > div {
 }
 
 .wrap-button .mantine-Button-section { flex-shrink: 0; }
+
+/* Restore readable formatting for sanitized CMS HTML after Tailwind's reset. */
+.cms-rich { overflow-wrap: anywhere; white-space: pre-wrap; }
+.cms-rich :is(p, ul, ol, blockquote, pre) { margin-block: .65em; }
+.cms-rich :is(h2, h3, h4) { font-weight: 700; margin-block: 1em .4em; }
+.cms-rich h2 { font-size: 1.5em; }
+.cms-rich h3 { font-size: 1.25em; }
+.cms-rich ul { list-style: disc; padding-inline-start: 1.5em; }
+.cms-rich ol { list-style: decimal; padding-inline-start: 1.5em; }
+.cms-rich blockquote { border-inline-start: 3px solid #abb6c9; padding-inline-start: 1em; }
+.cms-rich a { color: #254a91; text-decoration: underline; }
+.cms-rich pre { overflow: auto; background: #eef2f6; padding: .75em; border-radius: .35em; }

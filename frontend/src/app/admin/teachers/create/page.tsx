@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { TextInput, Textarea, Select, Button, FileInput } from '@mantine/core';
 import { IconArrowLeft, IconDeviceFloppy, IconUpload, IconPlus, IconTrash } from '@tabler/icons-react';
 import Link from 'next/link';
-import { teachersAPI, uploadAPI } from '@/lib/api';
+import { teachersAPI, uploadAPI, getImageUrl } from '@/lib/api';
 
 const categories = [
   { value: 'leadership', label: 'Руководство' },
@@ -19,6 +19,7 @@ export default function CreateTeacherPage() {
   const { msg } = useLocale();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [uploading, setUploading] = useState(false);
 
   // Form state
@@ -48,14 +49,15 @@ export default function CreateTeacherPage() {
 
   async function handlePhotoUpload(file: File | null) {
     if (!file) return;
+    setUploadError("");
+    if (file.size > 10 * 1024 * 1024) { setUploadError(msg("Максимальный размер файла — {0} МиБ.", 10)); return; }
 
     try {
       setUploading(true);
       const result = await uploadAPI.uploadTeacherPhoto(file);
       setPhoto(result.file_url);
     } catch (error) {
-      console.error('Failed to upload photo:', error);
-      alert(msg("Ошибка при загрузке фото"));
+      setUploadError(error instanceof Error ? msg(error.message) : msg("Не удалось загрузить файл"));
     } finally {
       setUploading(false);
     }
@@ -198,7 +200,9 @@ export default function CreateTeacherPage() {
             <label className="block text-sm font-medium mb-2">{msg("Фото")}</label>
             <FileInput
               placeholder={msg("Выберите фото")}
-              accept="image/*"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              description={msg("Максимальный размер файла — {0} МиБ.", 10)}
+              error={uploadError || undefined}
               onChange={handlePhotoUpload}
               leftSection={<IconUpload size={16} />}
               disabled={uploading}
@@ -206,7 +210,7 @@ export default function CreateTeacherPage() {
             />
             {photo && (
               <div className="mt-3">
-                <img src={photo} alt={msg("Предпросмотр")} className="w-24 h-24 rounded-lg object-cover border-2 border-gray-200" />
+                <img src={getImageUrl(photo)} alt={msg("Предпросмотр")} className="w-24 h-24 rounded-lg object-cover border-2 border-gray-200" />
               </div>
             )}
           </div>

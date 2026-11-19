@@ -52,3 +52,43 @@ test("guards a page draft, recovers a failed editor, and restores a page as draf
   await page.getByRole("button", {name:"Показать рабочие записи"}).click();
   await expect(row).toContainText("Черновик");
 });
+
+test("news, event and program drafts show their public content layout before saving", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto("/admin/login");
+  await page.getByPlaceholder("E-mail").fill("admin.e2e@example.org");
+  await page.getByPlaceholder("Пароль").fill("admin-e2e-2026-password");
+  await page.getByRole("button", { name: "Войти" }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
+
+  for (const article of [
+    { area: "news", title: "Заголовок новости", content: "Текст новости", section: "Подробности" },
+    { area: "events", title: "Название мероприятия", content: "Описание программы", section: "О событии" },
+  ]) {
+    await page.goto(`/admin/${article.area}/create`);
+    await page.getByLabel(article.title).fill("Редакторская проверка");
+    await page.getByLabel(article.content).fill("<h2>Заголовок внутри текста</h2>");
+    if (article.area === "events") await page.getByLabel("Место проведения").fill("Главный корпус");
+    await page.getByRole("button", { name: "Предпросмотр", exact: true }).click();
+    const preview = page.getByRole("dialog");
+    await expect(preview.getByRole("heading", { name: "Редакторская проверка", exact: true })).toBeVisible();
+    await expect(preview.getByRole("heading", { name: article.section, exact: true })).toBeVisible();
+    await expect(preview.getByRole("heading", { name: "Заголовок внутри текста", exact: true })).toBeVisible();
+    if (article.area === "events") await expect(preview.getByRole("link", {name: "Открыть на карте"})).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/admin/${article.area}/create$`));
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+    page.once("dialog", dialog => dialog.accept());
+    await page.goto("/admin/dashboard");
+  }
+
+  await page.goto("/admin/programs/create");
+  await page.getByLabel("Название программы").fill("Тестовая учебная программа");
+  await page.getByLabel("Вступительный текст").fill("Вступление до сохранения");
+  await page.getByRole("button", { name: "Предпросмотр", exact: true }).click();
+  const preview = page.getByRole("dialog");
+  await expect(preview.getByRole("heading", { name: "Тестовая учебная программа", exact: true })).toBeVisible();
+  await expect(preview.getByText("Вступление до сохранения")).toBeVisible();
+  await expect(preview.getByRole("link", { name: "Правила поступления" })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/programs\/create$/);
+});

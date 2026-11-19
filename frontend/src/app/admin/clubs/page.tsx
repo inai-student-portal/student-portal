@@ -2,8 +2,12 @@
 
 import { StaffPicker } from "@/components/admin/StaffPicker";
 import { ClubRoster } from "@/components/admin/ClubRoster";
+import { editorChanged } from "@/components/admin/EditorGuard";
+import { RecordSort } from "@/components/admin/RecordSort";
+import { useAdminPagedList } from "@/hooks/useAdminPagedList";
+import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, FileInput, Group, Paper, Select, Stack, Switch, Table, Text, Textarea, TextInput, Title } from "@mantine/core";
 import { adminAPI, getImageUrl, uploadAPI, type ClubPayload, type ClubRecord } from "@/lib/api";
 
@@ -56,8 +60,18 @@ function toPayload(form: EditorState): ClubPayload {
 
 export default function AdminClubsPage() {
   const { msg } = useLocale();
-  const [clubs, setClubs] = useState<ClubRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<AdminSort>("default");
+  const [dirty, setDirty] = useState(false);
+  const canLeave = () => !dirty || window.confirm(msg("Несохранённые изменения будут потеряны. Продолжить?"));
+  const { records: clubs, loading, error: listError, reload, hasMore, loadMore, loadingMore, moreError } =
+    useAdminPagedList<ClubRecord>(JSON.stringify([query, sort]), (skip, limit) =>
+      adminAPI.listClubs({ include_inactive: true, skip, limit, search: query, sort }));
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<number | "new" | null>(null);
   const [form, setForm] = useState<EditorState>(emptyForm);
@@ -82,32 +96,23 @@ export default function AdminClubsPage() {
     finally { setUploading(false); }
   }
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await adminAPI.listClubs({ include_inactive: true, limit: 200 });
-      setClubs(result);
-      setError("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Не удалось загрузить список клубов");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void reload(); }, [reload]);
-
   const update = (key: keyof EditorState, value: string | boolean | number | null) => {
+    editorChanged();
+    setDirty(true);
     setForm(previous => ({ ...previous, [key]: value }));
   };
 
   const startNew = () => {
+    if (!canLeave() || uploading || saving) return;
+    editorChanged(false); setDirty(false);
     setForm({ ...emptyForm });
     setEditingId("new");
     setError(""); setNotice(""); setImageError("");
   };
 
   const startEdit = (club: ClubRecord) => {
+    if (!canLeave() || uploading || saving) return;
+    editorChanged(false); setDirty(false);
     setForm(formFromClub(club));
     setEditingId(club.id);
     setError(""); setNotice(""); setImageError("");
@@ -129,6 +134,7 @@ export default function AdminClubsPage() {
       } else {
         await adminAPI.updateClub(editingId, data);
       }
+      editorChanged(false); setDirty(false);
       setEditingId(null);
       await reload();
       setNotice("Клуб сохранён в базе данных");
@@ -140,7 +146,7 @@ export default function AdminClubsPage() {
   }
 
   async function archive(club: ClubRecord) {
-    if (!window.confirm(msg("Скрыть клуб с сайта и сохранить его данные в архиве?"))) return;
+    if (!canLeave() || !window.confirm(msg("Скрыть клуб с сайта и сохранить его данные в архиве?"))) return;
     setError(""); setNotice("");
     try {
       await adminAPI.deactivateClub(club.id);
@@ -164,7 +170,7 @@ export default function AdminClubsPage() {
       {notice && <Text role="status" c="teal">{msg(notice)}</Text>}
       {editingId !== null && (
         <Paper withBorder p="lg" radius="md">
-          <form onSubmit={submit}>
+          <form data-admin-editor onSubmit={submit}>
             <Stack gap="md">
               <Title order={2} size="h3">{editingId === "new" ? msg("Новый клуб") : msg("Редактирование клуба")}</Title>
               <TextInput label={msg("Название клуба")} required value={form.name}
@@ -201,7 +207,7 @@ export default function AdminClubsPage() {
                 onChange={event => update("is_active", event.currentTarget.checked)} />
               <Text c="dimmed" size="xs">{msg("Новые клубы по умолчанию скрыты до проверки информации. В архиве сохраняются записи и заявки.")}</Text>
               <Group justify="flex-end">
-                <Button variant="default" disabled={saving} onClick={() => { setEditingId(null); setError(""); }}>{msg("Отмена")}</Button>
+                <Button variant="default" disabled={saving || uploading} onClick={() => { if (!canLeave()) return; editorChanged(false); setDirty(false); setEditingId(null); setError(""); }}>{msg("Отмена")}</Button>
                 <Button type="submit" disabled={uploading} loading={saving} color="#141A51">{msg("Сохранить клуб")}</Button>
               </Group>
             </Stack>
@@ -214,6 +220,11 @@ export default function AdminClubsPage() {
           <Title order={2} size="h3">{msg("Все клубы")}</Title>
           <Button variant="light" onClick={() => { void reload(); }} disabled={loading}>{msg("Обновить список")}</Button>
         </Group>
+        <Group mb="sm">
+          <TextInput label={msg("Поиск по клубам")} value={search} onChange={event => setSearch(event.currentTarget.value)} />
+          <RecordSort value={sort} onChange={setSort} />
+        </Group>
+        {(listError || moreError) && <Alert color="red" role="alert">{msg(listError || moreError)}</Alert>}
         {loading ? <Text role="status">{msg("Загрузка клубов…")}</Text> : clubs.length === 0 ? (
           <Text c="dimmed">{msg("Клубы пока не созданы.")}</Text>
         ) : (
@@ -242,6 +253,7 @@ export default function AdminClubsPage() {
             </Table>
           </div>
         )}
+        {hasMore && <Button mt="sm" variant="light" loading={loadingMore} onClick={() => void loadMore()}>{msg("Загрузить ещё")}</Button>}
       </Paper>
     </Stack>
   );

@@ -1,22 +1,15 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { CmsPreview } from "@/components/admin/CmsPreview";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { TextInput, Textarea, Select, Button, Switch, FileInput } from '@mantine/core';
-import { IconArrowLeft, IconDeviceFloppy, IconPlus, IconTrash, IconUpload, IconGripVertical } from '@tabler/icons-react';
+import { IconArrowLeft, IconDeviceFloppy, IconPlus, IconTrash, IconUpload } from '@tabler/icons-react';
 import Link from 'next/link';
 import { pagesAPI, uploadAPI, getImageUrl } from '@/lib/api';
 import { slugFromTitle } from '@/lib/slugs';
-
-const templateTypes = [
-  { value: 'default', label: 'По умолчанию' },
-  { value: 'home', label: 'Главная страница' },
-  { value: 'about', label: 'О нас' },
-  { value: 'contact', label: 'Контакты' },
-  { value: 'custom', label: 'Пользовательский' },
-];
 
 const menuLocations = [
   { value: 'none', label: 'Не показывать в меню' },
@@ -38,13 +31,17 @@ interface ContentBlock {
   content: string;
   format?: "text" | "html";
   image_url: string;
+  image_alt?: string;
   layout: 'left' | 'right';
 }
 
 export default function CreatePagePage() {
   const { msg } = useLocale();
   const router = useRouter();
-  const [uploadError, setUploadError] = useState("");
+  const [uploadError, setUploadError] = useState<Record<string, string>>({});
+  const [uploadCount, setUploadCount] = useState(0);
+  const uploading = uploadCount > 0;
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Form state
@@ -52,7 +49,6 @@ export default function CreatePagePage() {
   const [slug, setSlug] = useState('');
   // Keep generating the URL from the full title until an editor customizes it.
   const [slugEdited, setSlugEdited] = useState(false);
-  const [templateType, setTemplateType] = useState<string>('default');
   const [showInMenu, setShowInMenu] = useState(false);
   const [menuLocation, setMenuLocation] = useState<string>('none');
   const [menuOrder, setMenuOrder] = useState('0');
@@ -81,49 +77,72 @@ export default function CreatePagePage() {
 
   function addBlock() {
     const newBlock: ContentBlock = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       type: 'text',
       content: '',
       image_url: '',
       layout: 'left'
     };
-    setBlocks([...blocks, newBlock]);
+    setBlocks(current => [...current, newBlock]);
+    editorChanged();
   }
 
   function removeBlock(id: string) {
-    setBlocks(blocks.filter(b => b.id !== id));
+    setBlocks(current => current.filter(b => b.id !== id));
+    editorChanged();
   }
 
-  function updateBlock(id: string, field: keyof ContentBlock, value: any) {
-    setBlocks(blocks.map(b => b.id === id ? { ...b, [field]: value } : b));
+  function moveBlock(index: number, step: number) {
+    setBlocks(current => {
+      const target = index + step;
+      if (target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+    editorChanged();
+  }
+
+  function updateBlock<K extends keyof ContentBlock>(id: string, field: K, value: ContentBlock[K]) {
+    setBlocks(current => current.map(b => b.id === id ? { ...b, [field]: value } : b));
   }
 
   async function handleImageUpload(blockId: string, file: File | null) {
     if (!file) return;
-    setUploadError("");
-    if (file.size > 10 * 1024 * 1024) { setUploadError(msg("Максимальный размер файла — {0} МиБ.", 10)); return; }
+    setUploadError(current => ({ ...current, [blockId]: "" }));
+    if (file.size > 10 * 1024 * 1024) { setUploadError(current => ({ ...current, [blockId]: msg("Максимальный размер файла — {0} МиБ.", 10) })); return; }
 
+    setUploadCount(count => count + 1);
     try {
       const result = await uploadAPI.uploadPageImage(file);
       updateBlock(blockId, 'image_url', result.url);
-    } catch (error: any) {
-      console.error('Failed to upload image:', error);
-      alert(msg("Ошибка при загрузке изображения:") + " " + (error.message || msg("Неизвестная ошибка")));
+      editorChanged();
+    } catch (error: unknown) {
+      setUploadError(current => ({ ...current, [blockId]: error instanceof Error ? msg(error.message) : msg("Не удалось загрузить файл") }));
+    } finally {
+      setUploadCount(count => count - 1);
     }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
+    setFormError("");
 
     if (!title || !slug) {
-      alert(msg("Заполните обязательные поля: Название и Slug"));
+      setFormError(msg("Заполните обязательные поля: Название и Slug"));
       return;
     }
 
     // Validate blocks
-    const hasContent = blocks.some(b => b.content.trim() || b.image_url);
+    const hasContent = blocks.some(b => (b.type !== "image" && b.content.trim()) ||
+      (b.type !== "text" && b.image_url));
+    if (showInMenu && menuLocation === "none") {
+      setFormError(msg("Выберите раздел меню."));
+      return;
+    }
     if (!hasContent) {
-      alert(msg("Добавьте хотя бы один блок с содержимым"));
+      setFormError(msg("Добавьте хотя бы один блок с содержимым"));
       return;
     }
 
@@ -133,8 +152,7 @@ export default function CreatePagePage() {
       const data = {
         title,
         slug,
-        content_blocks: blocks.map(({ id, ...rest }) => rest), // Remove temporary id
-        template_type: templateType,
+        content_blocks: blocks.map(({type, content, format, image_url, image_alt, layout}) => ({type, content, format, image_url, image_alt, layout})), // Remove temporary id
         show_in_menu: showInMenu,
         menu_location: menuLocation,
         menu_order: parseInt(menuOrder) || 0,
@@ -145,10 +163,11 @@ export default function CreatePagePage() {
       };
 
       await pagesAPI.create(data);
+      editorChanged(false);
       router.push('/admin/pages');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to create page:', error);
-      alert(msg("Ошибка при создании:") + " " + (error.message || msg("Неизвестная ошибка")));
+      setFormError(msg("Ошибка при создании:") + " " + (error instanceof Error ? error.message : msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -173,8 +192,9 @@ export default function CreatePagePage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <CmsPreview title={title} blocks={blocks} />
+      <form data-admin-editor onSubmit={handleSubmit} className="space-y-6">
+        {formError && <p role="alert" className="text-red-700">{formError}</p>}
+        <CmsPreview page title={title} blocks={blocks} />
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -199,14 +219,7 @@ export default function CreatePagePage() {
             description={msg("Используется в URL: /pages/slug")}
           />
 
-          <Select
-            label={msg("Тип шаблона")}
-            placeholder={msg("Выберите шаблон")}
-            data={templateTypes.map(item => ({ ...item, label: msg(item.label) }))}
-            value={templateType}
-            onChange={(val) => setTemplateType(val || 'default')}
-            size="sm"
-          />
+
 
           <Switch
             label={msg("Опубликовать страницу")}
@@ -270,20 +283,25 @@ export default function CreatePagePage() {
               <div key={block.id} className="border border-gray-200 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconGripVertical size={16} className="text-gray-400" />
+
                     <span className="text-xs font-semibold text-gray-600">{msg("Блок") + " "}{index + 1}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Select
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Button type="button" size="compact-xs" variant="subtle" disabled={index === 0}
+                      onClick={() => moveBlock(index, -1)} aria-label={msg("Переместить блок выше")}>↑</Button>
+                    <Button type="button" size="compact-xs" variant="subtle" disabled={index === blocks.length - 1}
+                      onClick={() => moveBlock(index, 1)} aria-label={msg("Переместить блок ниже")}>↓</Button>
+                    <Select aria-label={msg("Тип блока")}
                       data={blockTypes.map(item => ({ ...item, label: msg(item.label) }))}
                       value={block.type}
-                      onChange={(val) => updateBlock(block.id, 'type', val || 'text')}
+                      onChange={(val) => updateBlock(block.id, 'type', val === 'image' || val === 'text-image' ? val : 'text')}
                       size="xs"
                       className="w-48"
                     />
                     {blocks.length > 1 && (
                       <button
                         type="button"
+                        aria-label={msg("Удалить блок")}
                         onClick={() => removeBlock(block.id)}
                         className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                       >
@@ -311,14 +329,18 @@ export default function CreatePagePage() {
                 {(block.type === 'image' || block.type === 'text-image') && (
                   <div className="space-y-2">
                     <FileInput
+                      label={msg("Изображение")}
                       placeholder={msg("Выберите изображение")}
                       accept="image/jpeg,image/png,image/gif,image/webp"
                       description={msg("Максимальный размер файла — {0} МиБ.", 10)}
-                      error={uploadError || undefined}
+                      error={uploadError[block.id] || undefined}
+                      disabled={uploading}
                       onChange={(file) => handleImageUpload(block.id, file)}
                       leftSection={<IconUpload size={16} />}
                       size="sm"
                     />
+                    {block.image_url && <TextInput label={msg("Описание изображения для экранного диктора")}
+                      value={block.image_alt || ""} onChange={event => updateBlock(block.id, "image_alt", event.currentTarget.value)} />}
                     {block.image_url && (
                       <div className="mt-2">
                         <img
@@ -339,7 +361,7 @@ export default function CreatePagePage() {
                       { value: 'right', label: msg("Справа") },
                     ]}
                     value={block.layout}
-                    onChange={(val) => updateBlock(block.id, 'layout', val || 'left')}
+                    onChange={(val) => updateBlock(block.id, 'layout', val === 'right' ? 'right' : 'left')}
                     size="sm"
                   />
                 )}
@@ -389,6 +411,7 @@ export default function CreatePagePage() {
           <Button
             type="submit"
             loading={loading}
+            disabled={uploading}
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >

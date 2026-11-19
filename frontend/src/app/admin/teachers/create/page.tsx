@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -18,6 +19,7 @@ const categories = [
 export default function CreateTeacherPage() {
   const { msg } = useLocale();
   const router = useRouter();
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -65,9 +67,11 @@ export default function CreateTeacherPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
+    setFormError("");
 
     if (!fullName || !category) {
-      alert(msg("Заполните обязательные поля: ФИО и Категория"));
+      setFormError(msg("Заполните обязательные поля: ФИО и Категория"));
       return;
     }
 
@@ -96,10 +100,11 @@ export default function CreateTeacherPage() {
       };
 
       await teachersAPI.create(data);
+      editorChanged(false);
       router.push('/admin/teachers');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to create teacher:', error);
-      alert(msg("Ошибка при создании:") + " " + (error.message || msg("Неизвестная ошибка")));
+      setFormError(msg("Ошибка при создании:") + " " + (error instanceof Error ? error.message : msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -124,7 +129,8 @@ export default function CreateTeacherPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form data-admin-editor onSubmit={handleSubmit} className="space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -426,6 +432,7 @@ export default function CreateTeacherPage() {
           <Button
             type="submit"
             loading={loading}
+            disabled={uploading}
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >

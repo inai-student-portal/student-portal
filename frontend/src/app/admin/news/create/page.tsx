@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { TranslationsEditor } from "@/components/admin/TranslationsEditor";
 import { localContent, type Translations } from "@/lib/cms-content";
 import { RelatedNewsPicker } from "@/components/admin/RelatedNewsPicker";
@@ -19,7 +20,7 @@ import {
 import Link from 'next/link';
 import { newsAPI, uploadAPI } from '@/lib/api';
 import { slugFromTitle } from '@/lib/slugs';
-import { localInputToUtc } from '@/lib/datetime-local';
+import { newsPublicationLabel, previewPublicationDate, localInputToUtc } from '@/lib/datetime-local';
 
 const categories = ['События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
@@ -27,6 +28,7 @@ const tags = ['IT', 'Образование', 'Германия', 'Студен�
 export default function CreateNewsPage() {
   const { locale, msg } = useLocale();
   const router = useRouter();
+  const [formError, setFormError] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -74,8 +76,10 @@ export default function CreateNewsPage() {
   };
 
   const handleSubmit = async () => {
-    if (!title || !content) {
-      alert(msg("Заполните обязательные поля: заголовок и текст новости"));
+    if (loading || uploading) return;
+    setFormError("");
+    if (!title.trim() || !content.trim()) {
+      setFormError(msg("Заполните обязательные поля: заголовок и текст новости"));
       return;
     }
 
@@ -99,18 +103,20 @@ export default function CreateNewsPage() {
       };
 
       await newsAPI.create(newsData);
-      alert(msg("Новость успешно создана!"));
+      editorChanged(false);
+
       router.push('/admin/news');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to create news:', error);
-      alert(error.message || msg("Ошибка при создании новости"));
+      setFormError(error instanceof Error ? error.message : msg("Ошибка при создании новости"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-      <div className="max-w-[1400px] mx-auto space-y-6">
+      <div data-admin-editor className="max-w-[1400px] mx-auto space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
 
         {/* ── Шапка страницы ── */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -122,7 +128,7 @@ export default function CreateNewsPage() {
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Добавление новости")}</h1>
               <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">
-                {msg("Черновик")}
+                {msg(newsPublicationLabel(status, publishDate))}
               </Badge>
             </div>
             <p className="text-xs text-gray-400">{msg("Создание новой публикации для КГИИПИ")}</p>
@@ -130,11 +136,14 @@ export default function CreateNewsPage() {
 
           {/* Кнопки действий */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <CmsPreview title={localContent({ title, excerpt, content, translations }, locale).title}
-              blocks={[{ image_url: coverImage, content: localContent({ title, excerpt, content, translations }, locale).content, format: "html" }]} />
+            <CmsPreview kind="news" article={{
+              ...localContent({ title, excerpt, content, translations }, locale), cover_image: coverImage,
+              publish_date: previewPublicationDate(publishDate),
+            }} />
             <Button
               onClick={handleSubmit}
               loading={loading}
+            disabled={uploading}
               leftSection={<IconDeviceFloppy size={16} />}
               className="bg-[#00c5b5] hover:bg-[#00b0a2]"
               radius="xl"
@@ -220,8 +229,8 @@ export default function CreateNewsPage() {
                         radius="md"
                         classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1.5' }}
                     />
-                    <TranslationsEditor value={translations} onChange={setTranslations} />
-                      <RelatedNewsPicker value={relatedIds} onChange={setRelatedIds} />
+                    <TranslationsEditor value={translations} onChange={next => { setTranslations(next); editorChanged(); }} />
+                      <RelatedNewsPicker value={relatedIds} onChange={next => { setRelatedIds(next); editorChanged(); }} />
                   </div>
               )}
 

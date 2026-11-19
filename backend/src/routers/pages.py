@@ -1,3 +1,4 @@
+from src.schemas.cms_qa import has_visible_text, blocks_have_content
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.exc import IntegrityError
 from src.utils.cms_slugs import canonical_slug
@@ -26,6 +27,15 @@ def require_admin(current_user: User = Depends(get_current_user)):
     return current_user
 
 
+def validate_page_publication(title, content, blocks=None, menu=False, location="none"):
+    if not title or not title.strip():
+        raise HTTPException(status_code=422, detail="Введите название.")
+    if not (blocks_have_content(blocks) if blocks else has_visible_text(content)):
+        raise HTTPException(status_code=422, detail="Добавьте видимый текст или изображение.")
+    if menu and location not in {"about", "applicants", "students", "alumni"}:
+        raise HTTPException(status_code=422, detail="Выберите раздел меню.")
+
+
 @router.get("", response_model=List[PageListItem])
 def list_pages(
     skip: int = Query(0, ge=0),
@@ -34,13 +44,14 @@ def list_pages(
     template_type: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
     sort: str = Query("default", pattern="^(default|newest|oldest)$"),
+    archived_items: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
     """
     List all pages with filtering (admin only)
     """
-    query = db.query(Page).filter(Page.is_active == True)
+    query = db.query(Page).filter(Page.is_active.is_(not archived_items))
 
     # Filter by published status
     if is_published is not None:
@@ -93,6 +104,12 @@ def create_page(
     """
     Create new page (admin only)
     """
+    if page_data.show_in_menu and page_data.menu_location not in {"about", "applicants", "students", "alumni"}:
+        raise HTTPException(status_code=422, detail="Выберите раздел меню.")
+    if page_data.is_published:
+        validate_page_publication(page_data.title, page_data.content, page_data.content_blocks,
+                                  page_data.show_in_menu, page_data.menu_location)
+
     # Resolve the actual slug before checking uniqueness (including archived rows).
     slug = canonical_slug(page_data.title, page_data.slug)
     if db.query(Page).filter(Page.slug == slug).first():
@@ -150,6 +167,13 @@ def update_page(
 
     # Update only provided fields
     update_data = page_data.model_dump(exclude_unset=True)
+    show_in_menu = update_data.get("show_in_menu", page.show_in_menu)
+    location = update_data.get("menu_location", page.menu_location)
+    if show_in_menu and location not in {"about", "applicants", "students", "alumni"}:
+        raise HTTPException(status_code=422, detail="Выберите раздел меню.")
+    if update_data.get("is_published", page.is_published):
+        validate_page_publication(update_data.get("title", page.title), update_data.get("content", page.content),
+                                  update_data.get("content_blocks", page.content_blocks), show_in_menu, location)
 
     if "slug" in update_data:
         if update_data["slug"] is None:
@@ -239,3 +263,16 @@ def get_menu_pages(db: Session = Depends(get_db)):
     ).order_by(Page.menu_order, Page.title).all()
 
     return pages
+
+
+@router.post("/{record_id}/restore", response_model=PageResponse)
+def restore_page(record_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_admin)):
+    row = db.query(Page).filter(Page.is_active.is_(False)).filter(Page.id == record_id).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Архивная запись не найдена.")
+    row.is_active = True
+    row.is_published = False
+    record_audit(db, current_user, "restored", "page", row.id)
+    db.commit()
+    db.refresh(row)
+    return row

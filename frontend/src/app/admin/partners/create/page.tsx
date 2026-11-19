@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -11,6 +12,7 @@ import { partnersAPI, uploadAPI, getImageUrl } from '@/lib/api';
 export default function CreatePartnerPage() {
   const { msg } = useLocale();
   const router = useRouter();
+  const [formError, setFormError] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -41,10 +43,12 @@ export default function CreatePartnerPage() {
   }
 
   function addDetail() {
+    editorChanged();
     setDetails([...details, '']);
   }
 
   function removeDetail(index: number) {
+    editorChanged();
     setDetails(details.filter((_, i) => i !== index));
   }
 
@@ -56,9 +60,11 @@ export default function CreatePartnerPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
+    setFormError("");
 
     if (!title) {
-      alert(msg("Заполните обязательное поле: Название"));
+      setFormError(msg("Заполните обязательное поле: Название"));
       return;
     }
 
@@ -78,10 +84,11 @@ export default function CreatePartnerPage() {
       };
 
       await partnersAPI.create(data);
+      editorChanged(false);
       router.push('/admin/partners');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to create partner:', error);
-      alert(msg("Ошибка при создании:") + " " + (error.message ? msg(error.message) : msg("Неизвестная ошибка")));
+      setFormError(msg("Ошибка при создании:") + " " + (error instanceof Error ? msg(error.message) : msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -106,7 +113,8 @@ export default function CreatePartnerPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form data-admin-editor onSubmit={handleSubmit} className="space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -132,6 +140,7 @@ export default function CreatePartnerPage() {
 
           <TextInput
             label={msg("Ссылка на сайт")}
+            type="url"
             placeholder="https://example.com"
             value={link}
             onChange={(e) => setLink(e.currentTarget.value)}
@@ -236,6 +245,7 @@ export default function CreatePartnerPage() {
           <Button
             type="submit"
             loading={loading}
+            disabled={uploading}
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >

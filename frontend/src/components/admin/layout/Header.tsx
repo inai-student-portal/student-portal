@@ -50,6 +50,7 @@ export default function Header({
 
   const handleLogout = async () => {
     try {
+      if (!window.dispatchEvent(new Event('portal-before-logout', { cancelable: true }))) return;
       await authAPI.logout();
       window.location.assign('/admin/login');
     } catch {

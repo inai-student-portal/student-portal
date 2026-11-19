@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { DirectionSelect } from "@/components/admin/DirectionSelect";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState, type FormEvent } from 'react';
@@ -54,6 +55,7 @@ export default function CreateUserPage() {
         group: form.group.trim(), direction: form.direction.trim(),
         is_active: true,
       });
+      editorChanged(false);
       router.push('/admin/users');
       router.refresh();
     } catch (cause) {
@@ -70,7 +72,7 @@ export default function CreateUserPage() {
         {msg("Создавайте учётные записи только по утверждённой политике INAI. Временный пароль передавайте пользователю через безопасный согласованный канал. При первом входе потребуется выбрать собственный пароль.")}
       </Text>
       <Paper withBorder p="xl" radius="md">
-        <form onSubmit={submit}>
+        <form data-admin-editor onSubmit={submit}>
           <Stack gap="md">
             {error && <Alert color="red" role="alert">{msg(error)}</Alert>}
             <TextInput label="Email" type="email" required value={form.email}

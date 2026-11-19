@@ -1,3 +1,4 @@
+from src.schemas.cms_qa import has_visible_text, blocks_have_content
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.exc import IntegrityError
 from src.utils.cms_slugs import canonical_slug
@@ -32,6 +33,15 @@ def past_events(now: datetime | None = None):
     return Event.event_date < local_day
 
 
+def validate_event_publication(title, content, blocks=None, menu=False, location="none"):
+    if not title or not title.strip():
+        raise HTTPException(status_code=422, detail="Введите название.")
+    if not (blocks_have_content(blocks) if blocks else has_visible_text(content)):
+        raise HTTPException(status_code=422, detail="Добавьте видимый текст или изображение.")
+    if menu and location not in {"about", "applicants", "students", "alumni"}:
+        raise HTTPException(status_code=422, detail="Выберите раздел меню.")
+
+
 @router.get("", response_model=List[EventListItem])
 def list_events(
     skip: int = Query(0, ge=0),
@@ -40,13 +50,14 @@ def list_events(
     category: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
     sort: Literal["default", "newest", "oldest"] = "default",
+    archived_items: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
     """
     List all events with filtering (admin only)
     """
-    query = db.query(Event).filter(Event.is_active == True)
+    query = db.query(Event).filter(Event.is_active.is_(not archived_items))
 
     # Filter by status
     if status:
@@ -100,6 +111,9 @@ def create_event(
     """
     Create new event (admin only)
     """
+    if event_data.status == "published":
+        validate_event_publication(event_data.title, event_data.content)
+
     # Resolve the actual slug before checking uniqueness (including archived rows).
     slug = canonical_slug(event_data.title, event_data.slug)
     if db.query(Event).filter(Event.slug == slug).first():
@@ -166,6 +180,8 @@ def update_event(
 
     # Update only provided fields
     update_data = event_data.model_dump(exclude_unset=True)
+    if update_data.get("status", event.status) == "published":
+        validate_event_publication(update_data.get("title", event.title), update_data.get("content", event.content))
     if "organizer_teacher_id" in update_data and update_data["organizer_teacher_id"] != event.organizer_teacher_id:
         validate_staff(db, update_data["organizer_teacher_id"])
     if (update_data.get("status", event.status) == "published"
@@ -330,6 +346,7 @@ def catalog_public_events(
 @router.get("/public/{event_id}", response_model=EventResponse)
 def get_public_event_by_id(
     event_id: int,
+    metadata: bool = False,
     db: Session = Depends(get_db)
 ):
     """
@@ -347,15 +364,29 @@ def get_public_event_by_id(
             detail="Event not found"
         )
 
-    # Atomically count page views.
-    db.query(Event).filter(Event.id == event.id).update(
-        {Event.views: func.coalesce(Event.views, 0) + 1},
-        synchronize_session=False,
-    )
-    db.commit()
-    db.refresh(event)
+    if not metadata:
+        # Atomically count page views.
+        db.query(Event).filter(Event.id == event.id).update(
+            {Event.views: func.coalesce(Event.views, 0) + 1},
+            synchronize_session=False,
+        )
+        db.commit()
+        db.refresh(event)
     response = EventResponse.model_validate(event)
     staff = active_staff(db, event.organizer_teacher_id)
     if staff is None:
         return response.model_copy(update={"organizer_teacher_id": None})
     return response.model_copy(update={"organizer": staff.full_name})
+
+
+@router.post("/{record_id}/restore", response_model=EventResponse)
+def restore_event(record_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_admin)):
+    row = db.query(Event).filter(Event.is_active.is_(False)).filter(Event.id == record_id).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Архивная запись не найдена.")
+    row.is_active = True
+    row.status = "draft"
+    record_audit(db, current_user, "restored", "event", row.id)
+    db.commit()
+    db.refresh(row)
+    return row

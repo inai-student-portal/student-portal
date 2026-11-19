@@ -33,7 +33,7 @@ const fieldNames: Record<string, string> = {
 
 export function ResumePreview({
     resume, onBack, onEdit,
-}: { resume: ResumeRecord; onBack: () => void; onEdit: () => void }) {
+}: { resume: ResumeRecord; onBack: () => void; onEdit?: () => void }) {
     const { msg } = useLocale();
     const sections = [
         { title: "Образование", entries: resume.education },
@@ -103,7 +103,7 @@ export function ResumePreview({
                 )}
                 <Group justify="flex-end">
                     <Button variant="default" onClick={onBack}>{msg("Вернуться в профиль")}</Button>
-                    <Button color="#141A51" onClick={onEdit}>{msg("Изменить резюме")}</Button>
+                    {onEdit && <Button color="#141A51" onClick={onEdit}>{msg("Изменить резюме")}</Button>}
                 </Group>
             </Stack>
         </Card>

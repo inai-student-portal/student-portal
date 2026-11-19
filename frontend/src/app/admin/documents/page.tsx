@@ -1,5 +1,7 @@
 'use client';
 
+import type { AdminDocument } from "@/lib/admin-records";
+
 import { RecordSort } from "@/components/admin/RecordSort";
 import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -27,6 +29,7 @@ const categories = [
 
 export default function DocumentsListPage() {
   const { msg } = useLocale();
+  const [actionError, setActionError] = useState("");
   const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -41,32 +44,34 @@ export default function DocumentsListPage() {
   const key = JSON.stringify([category, debouncedSearch, sort]);
   const {
     records: documents, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(key, (skip, limit) => documentsAPI.getAll({ sort,
+  } = useAdminPagedList<AdminDocument>(key, (skip, limit) => documentsAPI.getAll({ sort,
     skip, limit, category: category === 'all' ? undefined : category,
     search: debouncedSearch || undefined,
   }));
 
   async function handleArchive(id: number) {
+    setActionError("");
     if (deleting !== null || !confirm(msg("Архивировать документ? Публичная загрузка станет недоступной."))) return;
     setDeleting(id);
     try {
       await documentsAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Не удалось архивировать документ"));
+      setActionError(cause instanceof Error ? cause.message : msg("Не удалось архивировать документ"));
     } finally {
       setDeleting(null);
     }
   }
 
   async function handleRestore(id: number) {
+    setActionError("");
     if (deleting !== null || !confirm(msg("Восстановить документ как черновик без публичного доступа?"))) return;
     setDeleting(id);
     try {
       await documentsAPI.update(id, { is_active: true, is_published: false });
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Не удалось восстановить документ"));
+      setActionError(cause instanceof Error ? cause.message : msg("Не удалось восстановить документ"));
     } finally {
       setDeleting(null);
     }
@@ -101,6 +106,7 @@ export default function DocumentsListPage() {
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6">
+      {actionError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(actionError)}</p>}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -142,6 +148,7 @@ export default function DocumentsListPage() {
         {/* Search */}
         <RecordSort value={sort} onChange={setSort} />
         <TextInput
+          aria-label={msg("Поиск")}
           placeholder={msg("Поиск по названию...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
@@ -241,7 +248,7 @@ export default function DocumentsListPage() {
                         <Link
                           href={`/admin/documents/${doc.id}/edit`}
                           className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title={msg("Редактировать")}
+                          aria-label={msg("Редактировать")} title={msg("Редактировать")}
                         >
                           <IconEdit size={16} />
                         </Link>

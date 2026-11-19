@@ -1,7 +1,10 @@
 'use client';
 
+import type { AdminEvent } from "@/lib/admin-records";
+
 import { RecordSort } from "@/components/admin/RecordSort";
 import type { AdminSort } from "@/lib/api";
+import { formatCalendarDate } from "@/lib/calendar-dates";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { TextInput, Select, Badge } from '@mantine/core';
@@ -16,8 +19,10 @@ import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 const categories = ['Все категории', 'Воркаут', 'Хакатоны', 'Гостевые лекции', 'Праздники', 'Конференции', 'Дни открытых дверей', 'Олимпиады', 'Спорт'];
 
 export default function EventsListPage() {
-    const { msg } = useLocale();
-    const [sort, setSort] = useState<AdminSort>("default");
+    const { msg, formatLocale } = useLocale();
+    const [actionError, setActionError] = useState("");
+  const [archive, setArchive] = useState(false);
+  const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [category, setCategory] = useState<string | null>('Все категории');
@@ -29,24 +34,26 @@ export default function EventsListPage() {
       return () => clearTimeout(timeout);
     }, [search]);
 
-    const queryKey = JSON.stringify([activeStatus, category, debouncedSearch, sort]);
+    const queryKey = JSON.stringify([activeStatus, category, debouncedSearch, sort, archive]);
     const {
       records: events, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-    } = useAdminPagedList<any>(queryKey, (skip, limit) => eventsAPI.getAll({
+    } = useAdminPagedList<AdminEvent>(queryKey, (skip, limit) => eventsAPI.getAll({
       skip, limit,
-      status: activeStatus === 'all' ? undefined : activeStatus,
+      status: archive || activeStatus === 'all' ? undefined : activeStatus,
       category: category && category !== 'Все категории' ? category : undefined,
-      search: debouncedSearch || undefined, sort,
+      search: debouncedSearch || undefined, sort, archived_items: archive,
     }));
 
     async function handleDelete(id: number) {
-      if (deleting !== null || !confirm(msg("Удалить мероприятие?"))) return;
+    setActionError("");
+      if (deleting !== null || !confirm(msg(archive ? "Восстановить как черновик?" : "Переместить запись в архив?"))) return;
       setDeleting(id);
       try {
-        await eventsAPI.delete(id);
+        if (archive) await eventsAPI.restore(id);
+      else await eventsAPI.delete(id);
         reload();
       } catch (cause) {
-        alert(cause instanceof Error ? cause.message : msg("Ошибка при удалении мероприятия"));
+        setActionError(cause instanceof Error ? cause.message : msg("Ошибка при удалении мероприятия"));
       } finally {
         setDeleting(null);
       }
@@ -56,6 +63,7 @@ export default function EventsListPage() {
 
     return (
         <div className="max-w-[1400px] mx-auto space-y-6">
+      {actionError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(actionError)}</p>}
 
             {/* ── Шапка страницы ── */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -119,8 +127,11 @@ export default function EventsListPage() {
                 {/* Поля поиска и фильтрации */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="md:col-span-2">
-                        <RecordSort value={sort} onChange={setSort} />
+                        <button type="button" aria-pressed={archive} className="mb-2 rounded border px-3 py-1 text-sm"
+          onClick={() => setArchive(value => !value)}>{msg(archive ? "Показать рабочие записи" : "Архив удалённых записей")}</button>
+        <RecordSort value={sort} onChange={setSort} />
                   <TextInput
+                            aria-label={msg("Поиск")}
                             placeholder={msg("Поиск по названию мероприятия...")}
                             leftSection={<IconSearch size={16} className="text-gray-400" />}
                             value={search}
@@ -174,7 +185,7 @@ export default function EventsListPage() {
                                     {/* Название */}
                                     <td className="p-4">
                                         <div className="font-semibold text-sm text-[#1a2744] hover:text-[#00c5b5] transition-colors">
-                                            <Link href={`/admin/events/${event.id}/edit`}>{event.title}</Link>
+                                            {archive ? event.title : <Link href={`/admin/events/${event.id}/edit`}>{event.title}</Link>}
                                         </div>
                                     </td>
 
@@ -190,7 +201,7 @@ export default function EventsListPage() {
                                         <div className="flex flex-col gap-0.5 text-xs text-gray-600">
                         <span className="flex items-center gap-1 font-medium text-gray-700">
                           <IconCalendar size={13} className="text-gray-400" />
-                            {event.event_date || msg("Не указана")}
+                            {formatCalendarDate(event.event_date, formatLocale) || msg("Не указана")}
                         </span>
                                             <span className="flex items-center gap-1 text-[11px] text-gray-400">
                           <IconClock size={13} />
@@ -210,7 +221,7 @@ export default function EventsListPage() {
                                     {/* Статус */}
                                     <td className="p-4">
                                         {event.status === 'published' && (
-                                            <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">{msg("Активно")}</Badge>
+                                            <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">{msg("Опубликовано")}</Badge>
                                         )}
                                         {event.status === 'draft' && (
                                             <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">{msg("Черновик")}</Badge>
@@ -223,20 +234,20 @@ export default function EventsListPage() {
                                     {/* Действия */}
                                     <td className="p-4 text-right">
                                         <div className="flex items-center justify-end gap-1.5">
-                                            <Link
+                                            {!archive && <Link
                                                 href={`/admin/events/${event.id}/edit`}
                                                 className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                                                title={msg("Редактировать")}
+                                                aria-label={msg("Редактировать")} title={msg("Редактировать")}
                                             >
                                                 <IconEdit size={16} />
-                                            </Link>
+                                            </Link>}
                                             <button
                                                 disabled={deleting !== null}
                                                 onClick={() => void handleDelete(event.id)}
                                                 className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                                title={msg("Удалить")}
+                                                aria-label={msg(archive ? "Восстановить" : "В архив")} title={msg(archive ? "Восстановить" : "В архив")}
                                             >
-                                                <IconTrash size={16} />
+                                                {archive ? <span>{msg("Восстановить")}</span> : <IconTrash size={16} />}
                                             </button>
                                         </div>
                                     </td>

@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { TranslationsEditor } from "@/components/admin/TranslationsEditor";
 import { localContent, type Translations } from "@/lib/cms-content";
 import { StaffPicker } from "@/components/admin/StaffPicker";
@@ -27,7 +28,8 @@ const tags = ['IT', 'Программирование', 'DAAD', 'Студсов�
 export default function CreateEventPage() {
     const { locale, msg } = useLocale();
     const router = useRouter();
-    const [uploadError, setUploadError] = useState("");
+    const [formError, setFormError] = useState("");
+  const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
 
@@ -76,8 +78,10 @@ export default function CreateEventPage() {
     };
 
     const handleSubmit = async () => {
-        if (!title || !content) {
-            alert(msg("Заполните обязательные поля: название и описание мероприятия"));
+    if (loading || uploading) return;
+    setFormError("");
+        if (!title.trim() || !content.trim()) {
+            setFormError(msg("Заполните обязательные поля: название и описание мероприятия"));
             return;
         }
 
@@ -104,18 +108,20 @@ export default function CreateEventPage() {
             };
 
             await eventsAPI.create(eventData);
-            alert(msg("Мероприятие успешно создано!"));
+      editorChanged(false);
+
             router.push('/admin/events');
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Failed to create event:', error);
-            alert(error.message || msg("Ошибка при создании мероприятия"));
+            setFormError(error instanceof Error ? error.message : msg("Ошибка при создании мероприятия"));
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="max-w-[1400px] mx-auto space-y-6">
+        <div data-admin-editor className="max-w-[1400px] mx-auto space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
 
             {/* ── Шапка страницы ── */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -127,7 +133,7 @@ export default function CreateEventPage() {
                     <div className="flex items-center gap-2.5">
                         <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Добавление мероприятия")}</h1>
                         <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">
-                            {msg("Черновик")}
+                            {msg(status === "published" ? "Опубликовано" : status === "archived" ? "Снято с публикации" : "Черновик")}
                         </Badge>
                     </div>
                     <p className="text-xs text-gray-400">{msg("Создание нового события или лекции в календаре КГИИПИ")}</p>
@@ -135,11 +141,14 @@ export default function CreateEventPage() {
 
                 {/* Кнопки действий */}
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <CmsPreview title={localContent({ title, excerpt, content, translations }, locale).title}
-               blocks={[{ image_url: coverImage, content: localContent({ title, excerpt, content, translations }, locale).content, format: "html" }]} />
+                    <CmsPreview kind="event" article={{
+              ...localContent({ title, excerpt, content, translations }, locale), cover_image: coverImage,
+              event_date: eventDate, event_time: eventTime, location, organizer, organizer_teacher_id: staffId,
+            }} />
             <Button
                         onClick={handleSubmit}
                         loading={loading}
+            disabled={uploading}
                         leftSection={<IconDeviceFloppy size={16} />}
                         className="bg-[#00c5b5] hover:bg-[#00b0a2]"
                         radius="xl"
@@ -225,7 +234,7 @@ export default function CreateEventPage() {
                                     radius="md"
                                     classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1.5' }}
                                 />
-                    <TranslationsEditor value={translations} onChange={setTranslations} />
+                    <TranslationsEditor value={translations} onChange={next => { setTranslations(next); editorChanged(); }} />
                             </div>
                         )}
 
@@ -338,7 +347,7 @@ export default function CreateEventPage() {
                                 size="sm"
                                 classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                             />
-                            <StaffPicker value={staffId} onChange={setStaffId} />
+                            <StaffPicker value={staffId} onChange={value => { setStaffId(value); editorChanged(); }} />
                         </div>
                     </div>
 

@@ -1,3 +1,4 @@
+from src.schemas.cms_qa import has_visible_text, blocks_have_content
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.exc import IntegrityError
 from src.utils.cms_slugs import canonical_slug
@@ -19,8 +20,8 @@ router = APIRouter(prefix="/api/admin/news", tags=["News"])
 require_admin = require_permission("news:manage")
 
 
-def editable_news(db: Session, user: User):
-    query = db.query(News).filter(News.is_active.is_(True))
+def editable_news(db: Session, user: User, active: bool = True):
+    query = db.query(News).filter(News.is_active.is_(active))
     return query.filter(News.author_id == user.id) if user.role == "news_contributor" else query
 
 
@@ -37,24 +38,38 @@ def visible_news(now: datetime | None = None):
     )
 
 
+def validate_news_publication(title, content, blocks=None, menu=False, location="none"):
+    if not title or not title.strip():
+        raise HTTPException(status_code=422, detail="Введите название.")
+    if not (blocks_have_content(blocks) if blocks else has_visible_text(content)):
+        raise HTTPException(status_code=422, detail="Добавьте видимый текст или изображение.")
+    if menu and location not in {"about", "applicants", "students", "alumni"}:
+        raise HTTPException(status_code=422, detail="Выберите раздел меню.")
+
+
 @router.get("", response_model=List[NewsListItem])
 def list_news(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=100),
-    status: Optional[str] = Query(None, pattern="^(draft|published|archived)$"),
+    status: Optional[str] = Query(None, pattern="^(draft|published|scheduled|archived)$"),
     category: Optional[str] = None,
     search: Optional[str] = Query(None, max_length=120),
     sort: Literal["default", "newest", "oldest"] = "default",
+    archived_items: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
     """
     List all news with filtering (admin only)
     """
-    query = editable_news(db, current_user)
+    query = editable_news(db, current_user, active=not archived_items)
 
     # Filter by status
-    if status:
+    if status == "scheduled":
+        query = query.filter(News.status == "published", News.publish_date > datetime.utcnow())
+    elif status == "published":
+        query = query.filter(News.status == "published", or_(News.publish_date.is_(None), News.publish_date <= datetime.utcnow()))
+    elif status:
         query = query.filter(News.status == status)
 
     # Filter by category
@@ -105,6 +120,9 @@ def create_news(
     """
     Create new news item (admin only)
     """
+    if news_data.status == "published":
+        validate_news_publication(news_data.title, news_data.content)
+
     # Resolve the actual slug before checking uniqueness (including archived rows).
     slug = canonical_slug(news_data.title, news_data.slug)
     if db.query(News).filter(News.slug == slug).first():
@@ -166,6 +184,8 @@ def update_news(
 
     # Update only provided fields
     update_data = news_data.model_dump(exclude_unset=True)
+    if update_data.get("status", news.status) == "published":
+        validate_news_publication(update_data.get("title", news.title), update_data.get("content", news.content))
 
     if "slug" in update_data:
         if update_data["slug"] is None:
@@ -311,6 +331,7 @@ def catalog_public_news(
 @router.get("/public/{news_id}", response_model=NewsResponse)
 def get_public_news_by_id(
     news_id: int,
+    metadata: bool = False,
     db: Session = Depends(get_db)
 ):
     """
@@ -327,13 +348,14 @@ def get_public_news_by_id(
             detail="News not found"
         )
 
-    # Atomic increment: concurrent page loads must not overwrite one another.
-    db.query(News).filter(News.id == news.id).update(
-        {News.views: func.coalesce(News.views, 0) + 1},
-        synchronize_session=False,
-    )
-    db.commit()
-    db.refresh(news)
+    if not metadata:
+        # Atomic increment: concurrent page loads must not overwrite one another.
+        db.query(News).filter(News.id == news.id).update(
+            {News.views: func.coalesce(News.views, 0) + 1},
+            synchronize_session=False,
+        )
+        db.commit()
+        db.refresh(news)
     return news
 
 
@@ -350,3 +372,16 @@ def get_related_news(news_id: int, db: Session = Depends(get_db)):
     return query.filter(News.id != news_id).order_by(
         News.is_pinned.desc(), News.publish_date.desc().nullslast(), News.id.desc()
     ).limit(2).all()
+
+
+@router.post("/{record_id}/restore", response_model=NewsResponse)
+def restore_news(record_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_admin)):
+    row = editable_news(db, current_user, active=False).filter(News.id == record_id).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Архивная запись не найдена.")
+    row.is_active = True
+    row.status = "draft"
+    record_audit(db, current_user, "restored", "news", row.id)
+    db.commit()
+    db.refresh(row)
+    return row

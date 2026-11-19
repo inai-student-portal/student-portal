@@ -266,7 +266,7 @@ export default function ProfilePage() {
                             <Stack gap="xs" mb="sm">
                               {canManageClub && <Button component={Link} href="/students/club-moderation">{msg("Управление моими клубами")}</Button>}
                               {clubDecisions.map(item => <Alert key={item.club_id} color={item.status === "active" ? "teal" : "yellow"}>
-                                <strong>{item.club_name}</strong>{" — "}{msg(item.status === "active" ? "Заявка одобрена" : item.status === "rejected" ? "Заявка отклонена" : "Участие прекращено")}
+                                <strong>{item.club_name}</strong>{" — "}{msg(item.status === "active" ? "Заявка одобрена" : item.status === "rejected" ? "Заявка отклонена" : item.status === "club_closed" ? "Приём заявок в клуб закрыт" : "Участие прекращено")}
                               </Alert>)}
                             </Stack>
                             <ProfileActions

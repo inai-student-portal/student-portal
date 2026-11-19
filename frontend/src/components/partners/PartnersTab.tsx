@@ -47,12 +47,12 @@ function PartnerCard({ item }: { item: any }) {
                     <p className="text-sm text-gray-600">{item.short_desc}</p>
                 )}
 
-                {isExpanded && item.details && item.details.length > 0 && (
+                {isExpanded && ((item.details?.length ?? 0) > 0 || /^https?:\/\//i.test(item.link || "")) && (
                     <div className="mt-4 pt-4 border-t border-gray-100 animate-slideDown">
                         <ul className="list-disc pl-4 space-y-2 text-sm text-gray-600">
-                            {item.details.map((detail: string, i: number) => <li key={i}>{detail}</li>)}
+                            {(item.details || []).map((detail: string, i: number) => <li key={i}>{detail}</li>)}
                         </ul>
-                        {item.link && (
+                        {/^https?:\/\//i.test(item.link || "") && (
                             <a
                                 href={item.link}
                                 target="_blank"

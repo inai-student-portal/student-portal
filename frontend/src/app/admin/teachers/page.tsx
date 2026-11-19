@@ -1,5 +1,7 @@
 'use client';
 
+import type { AdminTeacher } from "@/lib/admin-records";
+
 import { RecordSort } from "@/components/admin/RecordSort";
 import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -22,6 +24,7 @@ const categories = [
 
 export default function TeachersListPage() {
   const { msg } = useLocale();
+  const [actionError, setActionError] = useState("");
   const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -36,33 +39,35 @@ export default function TeachersListPage() {
   const key = JSON.stringify([category, debouncedSearch, sort]);
   const {
     records: teachers, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(key, (skip, limit) => teachersAPI.getAll({ sort,
+  } = useAdminPagedList<AdminTeacher>(key, (skip, limit) => teachersAPI.getAll({ sort,
     skip, limit, category: category === 'all' ? undefined : category,
     search: debouncedSearch || undefined,
     includeInactive: true,
   }));
 
   async function handleArchive(id: number) {
+    setActionError("");
     if (deleting !== null || !confirm(msg("Архивировать сотрудника? Его публичный профиль исчезнет."))) return;
     setDeleting(id);
     try {
       await teachersAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Не удалось архивировать сотрудника"));
+      setActionError(cause instanceof Error ? cause.message : msg("Не удалось архивировать сотрудника"));
     } finally {
       setDeleting(null);
     }
   }
 
   async function handleRestore(id: number) {
+    setActionError("");
     if (deleting !== null || !confirm(msg("Восстановить сотрудника и его публичный профиль?"))) return;
     setDeleting(id);
     try {
       await teachersAPI.restore(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Не удалось восстановить сотрудника"));
+      setActionError(cause instanceof Error ? cause.message : msg("Не удалось восстановить сотрудника"));
     } finally {
       setDeleting(null);
     }
@@ -87,6 +92,7 @@ export default function TeachersListPage() {
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6">
+      {actionError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(actionError)}</p>}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -128,6 +134,7 @@ export default function TeachersListPage() {
         {/* Search */}
         <RecordSort value={sort} onChange={setSort} />
         <TextInput
+          aria-label={msg("Поиск")}
           placeholder={msg("Поиск по имени...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
@@ -213,7 +220,7 @@ export default function TeachersListPage() {
                           <Link
                             href={`/admin/teachers/${teacher.id}/edit`}
                             className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                            title={msg("Редактировать")}
+                            aria-label={msg("Редактировать")} title={msg("Редактировать")}
                           >
                             <IconEdit size={16} />
                           </Link>

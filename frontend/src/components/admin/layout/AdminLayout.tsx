@@ -3,6 +3,8 @@
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { Drawer } from '@mantine/core';
+import { EditorGuard } from '@/components/admin/EditorGuard';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import { authAPI, APIRequestError } from '@/lib/api';
@@ -89,17 +91,12 @@ function StaffLayout({ children }: { children: React.ReactNode }) {
             <div className="hidden lg:block">
                 <Sidebar role={identity.role} />
             </div>
-            {mobileNavigationOpen && (
-                <div className="fixed inset-0 z-[100] lg:hidden">
-                    <button
-                        type="button"
-                        aria-label={msg("Закрыть меню")}
-                        className="absolute inset-0 w-full bg-black/50"
-                        onClick={() => setMobileMenuPath(null)}
-                    />
-                    <Sidebar role={identity.role} onNavigate={() => setMobileMenuPath(null)} />
-                </div>
-            )}
+            <EditorGuard key={pathname} />
+            <Drawer opened={mobileNavigationOpen} onClose={() => setMobileMenuPath(null)}
+                title={msg("Управление порталом")} closeButtonProps={{ 'aria-label': msg("Закрыть меню") }}
+                size={280} padding={0} classNames={{ body: "relative min-h-0 flex-1 overflow-auto" }}>
+                <Sidebar role={identity.role} mobile onNavigate={() => setMobileMenuPath(null)} />
+            </Drawer>
             <div className="min-w-0 w-full flex flex-col min-h-screen lg:pl-[260px]">
                 <Header
                     role={identity.role}

@@ -129,3 +129,83 @@ def test_page_previews_do_not_publish(portal):
     })
     assert result.is_success, result.text
     assert client.get("/api/admin/pages/slug/preview-test").status_code == 404
+
+
+def test_admin_archives_can_be_restored_as_drafts(portal):
+    client, _, _ = portal
+    for kind, fields in (
+        ("pages", {"content_blocks": [{"type": "text", "content": "Body"}], "is_published": True}),
+        ("news", {"content": "Body", "status": "published"}),
+        ("events", {"content": "Body", "status": "published", "event_date": "2099-01-02"}),
+    ):
+        path = "/api/admin/" + kind
+        created = client.post(path, json={"title": "Restore " + kind, **fields})
+        assert created.status_code == 201, created.text
+        ident = created.json()["id"]
+        assert client.delete(f"{path}/{ident}").is_success
+        assert any(record["id"] == ident for record in client.get(path + "?archived_items=true").json())
+        restored = client.post(f"{path}/{ident}/restore")
+        assert restored.status_code == 200, restored.text
+        if kind == "pages":
+            assert restored.json()["is_published"] is False
+        else:
+            assert restored.json()["status"] == "draft"
+
+
+def test_publication_validation_and_schedule(portal):
+    client, _, _ = portal
+    news = "/api/admin/news"
+    assert client.post(news, json={"title": "  ", "slug": "spaces", "content": "  ", "status": "published"}).status_code == 422
+    assert client.post(news, json={"title": "Empty HTML", "content": "<p>&nbsp;</p>", "status": "published"}).status_code == 422
+    future = client.post(news, json={"title": "Coming later", "content": "Body", "status": "published",
+                                     "publish_date": "2099-01-01T06:00:00Z"}).json()
+    assert any(row["id"] == future["id"] for row in client.get(news + "?status=scheduled").json())
+    assert all(row["id"] != future["id"] for row in client.get(news + "?status=published").json())
+    assert client.get(f"{news}/public/{future['id']}").status_code == 404
+    pages = "/api/admin/pages"
+    assert client.post(pages, json={"title": "Invalid location", "show_in_menu": True}).status_code == 422
+    assert client.post(pages, json={"title": "Invisible image", "is_published": True, "content_blocks": [
+        {"type": "text", "content": "", "image_url": "/uploads/pages/example.png"}
+    ]}).status_code == 422
+
+
+def test_club_visibility_switch_and_archive_close_pending_without_rejection(portal):
+    client, user, _ = portal
+    assert client.put("/api/admin/clubs/1", json={"is_active": False}).is_success
+    assert client.delete("/api/admin/clubs/2").is_success
+    assert client.get("/api/clubs/admin/applications").json() == []
+    for club in (1, 2):
+        history = client.get(f"/api/clubs/admin/applications?history=true&club_id={club}").json()
+        assert len(history) == 1 and history[0]["status"] == "club_closed"
+    user["id"] = 3
+    assert {row["status"] for row in client.get("/api/clubs/my/decisions").json()} == {"club_closed"}
+
+
+def test_public_settings_are_resolved_under_their_canonical_category(portal):
+    client, _, _ = portal
+    result = client.post("/api/admin/settings", json={"key":"contact_phone","value":"+996 555 123 456","category":"general"})
+    assert result.status_code == 201, result.text
+    assert client.get("/api/admin/settings/public").json()["contacts"]["contact_phone"] == "+996 555 123 456"
+
+
+def test_draft_images_are_private_until_a_published_record_links_them(portal, tmp_path, monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+    from src.routers import image_delivery, upload
+
+    client, _, _ = portal
+    monkeypatch.setattr(image_delivery, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(upload, "UPLOAD_DIR", tmp_path)
+    png = BytesIO()
+    Image.new("RGB", (2, 2)).save(png, format="PNG")
+    result = client.post("/api/admin/upload/news", files={"file": ("test.png", png.getvalue(), "image/png")})
+    assert result.status_code == 200, result.text
+    url = result.json()["url"]
+    assert client.get(url).status_code == 404
+    assert client.head(url).status_code == 404
+    article = client.post("/api/admin/news", json={"title": "Image release", "content": "Body", "cover_image": url}).json()
+    assert client.get(url).status_code == 404
+    assert client.put(f"/api/admin/news/{article['id']}", json={"status": "published"}).is_success
+    assert client.get(url).status_code == 200
+    assert client.put(f"/api/admin/news/{article['id']}", json={"status": "archived"}).is_success
+    assert client.get(url).status_code == 404

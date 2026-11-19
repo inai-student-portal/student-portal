@@ -1,5 +1,8 @@
 'use client';
 
+import type { AdminEvent } from "@/lib/admin-records";
+
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { TranslationsEditor } from "@/components/admin/TranslationsEditor";
 import { localContent, type Translations } from "@/lib/cms-content";
 import { StaffPicker } from "@/components/admin/StaffPicker";
@@ -30,12 +33,14 @@ export default function EditEventPage() {
   // Next.js 16 route params are async in page props; useParams resolves them in client components.
   const params = useParams<{ id: string }>();
   const eventId = Number(params.id);
-    const [uploadError, setUploadError] = useState("");
+    const [formError, setFormError] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [loadFailure, setLoadFailure] = useState("");
   const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
 
-    const [eventData, setEventData] = useState<any>(null);
+    const [eventData, setEventData] = useState<AdminEvent | null>(null);
     const [title, setTitle] = useState('');
     const [slug, setSlug] = useState('');
     const [excerpt, setExcerpt] = useState('');
@@ -66,6 +71,7 @@ export default function EditEventPage() {
     async function loadEvent() {
         try {
             setLoading(true);
+      setLoadFailure("");
             const data = await eventsAPI.getById(eventId);
             setEventData(data);
 
@@ -90,7 +96,7 @@ export default function EditEventPage() {
             setSeoKeywords(data.seo_keywords || '');
         } catch (error) {
             console.error('Failed to load event:', error);
-            alert(msg("Ошибка загрузки мероприятия"));
+            setLoadFailure(error instanceof Error ? error.message : "Не удалось загрузить запись.");
         } finally {
             setLoading(false);
         }
@@ -118,8 +124,10 @@ export default function EditEventPage() {
     };
 
     const handleSave = async () => {
-        if (!title || !content) {
-            alert(msg("Заполните обязательные поля: название и описание мероприятия"));
+    if (saving || uploading) return;
+    setFormError("");
+        if (!title.trim() || !content.trim()) {
+            setFormError(msg("Заполните обязательные поля: название и описание мероприятия"));
             return;
         }
 
@@ -146,11 +154,12 @@ export default function EditEventPage() {
             };
 
             await eventsAPI.update(eventId, updateData);
-            alert(msg("Изменения сохранены!"));
+      editorChanged(false);
+
             router.push('/admin/events');
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Failed to update event:', error);
-            alert(error.message || msg("Ошибка при сохранении изменений"));
+            setFormError(error instanceof Error ? error.message : msg("Ошибка при сохранении изменений"));
         } finally {
             setSaving(false);
         }
@@ -161,11 +170,11 @@ export default function EditEventPage() {
 
         try {
             await eventsAPI.delete(eventId);
-            alert(msg("Мероприятие удалено"));
+
             router.push('/admin/events');
         } catch (error) {
             console.error('Failed to delete event:', error);
-            alert(msg("Ошибка при удалении мероприятия"));
+            setFormError(msg("Ошибка при удалении мероприятия"));
         }
     };
 
@@ -179,12 +188,13 @@ export default function EditEventPage() {
         );
     }
 
-    if (!eventData) {
+    if (loadFailure || !eventData) {
         return (
             <div className="max-w-[1400px] mx-auto space-y-6">
                 <div className="text-center py-20">
-                    <p className="text-gray-400">{msg("Мероприятие не найдено")}</p>
-                    <Link href="/admin/events" className="text-[#00c5b5] hover:underline mt-4 inline-block">
+                    <p className="text-gray-400">{msg(loadFailure || "Мероприятие не найдено")}</p>
+                    <Button type="button" onClick={() => void loadEvent()}>{msg("Повторить загрузку")}</Button>
+        <Link href="/admin/events" className="text-[#00c5b5] hover:underline mt-4 inline-block">
                         {msg("Вернуться к списку")}
                     </Link>
                 </div>
@@ -193,7 +203,8 @@ export default function EditEventPage() {
     }
 
     return (
-        <div className="max-w-[1400px] mx-auto space-y-6">
+        <div data-admin-editor className="max-w-[1400px] mx-auto space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
 
             {/* ── Шапка страницы ── */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -211,7 +222,7 @@ export default function EditEventPage() {
                             radius="sm"
                             className="font-bold"
                         >
-                            {status === 'published' ? msg("Активно") : status === 'archived' ? msg("Снято с публикации") : msg("Черновик")}
+                            {msg(status === "published" ? "Опубликовано" : status === "archived" ? "Снято с публикации" : "Черновик")}
                         </Badge>
                     </div>
                     <p className="text-xs text-gray-400">
@@ -231,11 +242,14 @@ export default function EditEventPage() {
                     >
                         {msg("Удалить")}
                     </Button>
-                    <CmsPreview title={localContent({ title, excerpt, content, translations }, locale).title}
-               blocks={[{ image_url: coverImage, content: localContent({ title, excerpt, content, translations }, locale).content, format: "html" }]} />
+                    <CmsPreview kind="event" article={{
+              ...localContent({ title, excerpt, content, translations }, locale), cover_image: coverImage,
+              event_date: eventDate, event_time: eventTime, location, organizer, organizer_teacher_id: staffId,
+            }} />
             <Button
                         onClick={handleSave}
                         loading={saving}
+            disabled={uploading}
                         leftSection={<IconDeviceFloppy size={16} />}
                         className="bg-[#00c5b5] hover:bg-[#00b0a2]"
                         radius="xl"
@@ -314,7 +328,7 @@ export default function EditEventPage() {
                                     radius="md"
                                     classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1.5' }}
                                 />
-                    <TranslationsEditor value={translations} onChange={setTranslations} />
+                    <TranslationsEditor value={translations} onChange={next => { setTranslations(next); editorChanged(); }} />
                             </div>
                         )}
 
@@ -394,7 +408,7 @@ export default function EditEventPage() {
                                 size="sm"
                                 classNames={{ label: 'text-xs font-semibold text-gray-600 mb-1' }}
                             />
-                            <StaffPicker value={staffId} onChange={setStaffId} />
+                            <StaffPicker value={staffId} onChange={value => { setStaffId(value); editorChanged(); }} />
                         </div>
                     </div>
 

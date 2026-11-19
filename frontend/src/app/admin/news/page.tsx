@@ -1,5 +1,7 @@
 'use client';
 
+import type { AdminNews } from "@/lib/admin-records";
+
 import { RecordSort } from "@/components/admin/RecordSort";
 import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -13,15 +15,20 @@ import Link from 'next/link';
 import { newsAPI } from '@/lib/api';
 import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
+const utcDate = (value: string) => new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + "Z");
+
 const categories = ['Все категории', 'События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 
 export default function NewsListPage() {
   const { msg, formatLocale } = useLocale();
+  const [actionError, setActionError] = useState("");
+  const [clock, setClock] = useState(() => Date.now());
+  const [archive, setArchive] = useState(false);
   const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState<string | null>('Все категории');
-  const [activeStatus, setActiveStatus] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
+  const [activeStatus, setActiveStatus] = useState<'all' | 'published' | 'scheduled' | 'draft' | 'archived'>('all');
   const [deleting, setDeleting] = useState<number | null>(null);
 
   useEffect(() => {
@@ -29,24 +36,31 @@ export default function NewsListPage() {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  const queryKey = JSON.stringify([activeStatus, category, debouncedSearch, sort]);
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const queryKey = JSON.stringify([activeStatus, category, debouncedSearch, sort, archive]);
   const {
     records: news, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(queryKey, (skip, limit) => newsAPI.getAll({
+  } = useAdminPagedList<AdminNews>(queryKey, (skip, limit) => newsAPI.getAll({
     skip, limit,
-    status: activeStatus === 'all' ? undefined : activeStatus,
+    status: archive || activeStatus === 'all' ? undefined : activeStatus,
     category: category && category !== 'Все категории' ? category : undefined,
-    search: debouncedSearch || undefined, sort,
+    search: debouncedSearch || undefined, sort, archived_items: archive,
   }));
 
   async function handleDelete(id: number) {
-    if (deleting !== null || !confirm(msg("Удалить новость?"))) return;
+    setActionError("");
+    if (deleting !== null || !confirm(msg(archive ? "Восстановить как черновик?" : "Переместить запись в архив?"))) return;
     setDeleting(id);
     try {
-      await newsAPI.delete(id);
+      if (archive) await newsAPI.restore(id);
+      else await newsAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Ошибка при удалении новости"));
+      setActionError(cause instanceof Error ? cause.message : msg("Ошибка при удалении новости"));
     } finally {
       setDeleting(null);
     }
@@ -56,6 +70,7 @@ export default function NewsListPage() {
 
   return (
       <div className="max-w-[1400px] mx-auto space-y-6">
+      {actionError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(actionError)}</p>}
 
         {/* ── Шапка страницы ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -105,6 +120,8 @@ export default function NewsListPage() {
             >
               {msg("Черновики")}
             </button>
+            <button type="button" aria-pressed={activeStatus === "scheduled"} onClick={() => setActiveStatus("scheduled")}
+              className="text-xs font-bold uppercase">{msg("Запланировано")}</button>
             <button
                 type="button"
                 onClick={() => setActiveStatus('archived')}
@@ -119,8 +136,11 @@ export default function NewsListPage() {
           {/* Поля поиска и фильтрации */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
-              <RecordSort value={sort} onChange={setSort} />
+              <button type="button" aria-pressed={archive} className="mb-2 rounded border px-3 py-1 text-sm"
+          onClick={() => setArchive(value => !value)}>{msg(archive ? "Показать рабочие записи" : "Архив удалённых записей")}</button>
+        <RecordSort value={sort} onChange={setSort} />
                   <TextInput
+                  aria-label={msg("Поиск")}
                   placeholder={msg("Поиск по заголовку новости...")}
                   leftSection={<IconSearch size={16} className="text-gray-400" />}
                   value={search}
@@ -172,7 +192,7 @@ export default function NewsListPage() {
                         {/* Название */}
                         <td className="p-4">
                           <div className="font-semibold text-sm text-[#1a2744] hover:text-[#00c5b5] transition-colors">
-                            <Link href={`/admin/news/${item.id}/edit`}>{item.title}</Link>
+                            {archive ? item.title : <Link href={`/admin/news/${item.id}/edit`}>{item.title}</Link>}
                           </div>
                         </td>
 
@@ -188,7 +208,7 @@ export default function NewsListPage() {
                         <td className="p-4">
                           <div className="flex items-center gap-1.5 text-xs text-gray-600 font-medium">
                             <IconCalendar size={14} className="text-gray-400" />
-                            {item.publish_date ? new Date(item.publish_date).toLocaleDateString(formatLocale) : msg("Не указана")}
+                            {item.publish_date ? utcDate(item.publish_date).toLocaleString(formatLocale, { timeZone: "Asia/Bishkek" }) : msg("Не указана")}
                           </div>
                         </td>
 
@@ -203,7 +223,7 @@ export default function NewsListPage() {
                         {/* Статус */}
                         <td className="p-4">
                           {item.status === 'published' && (
-                              <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">{msg("Опубликовано")}</Badge>
+                              <Badge size="sm" variant="light" color="teal" radius="sm" className="font-bold">{msg(item.publish_date && utcDate(item.publish_date).getTime() > clock ? "Запланировано" : "Опубликовано")}</Badge>
                           )}
                           {item.status === 'draft' && (
                               <Badge size="sm" variant="light" color="gray" radius="sm" className="font-bold">{msg("Черновик")}</Badge>
@@ -216,21 +236,21 @@ export default function NewsListPage() {
                         {/* Действия */}
                         <td className="p-4 text-right">
                           <div className="flex items-center justify-end gap-1.5">
-                            <Link
+                            {!archive && <Link
                                 href={`/admin/news/${item.id}/edit`}
                                 className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                                title={msg("Редактировать")}
+                                aria-label={msg("Редактировать")} title={msg("Редактировать")}
                             >
                               <IconEdit size={16} />
-                            </Link>
+                            </Link>}
                             <button
                                 type="button"
                                 disabled={deleting !== null}
                                 onClick={() => void handleDelete(item.id)}
                                 className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                title={msg("Удалить")}
+                                aria-label={msg(archive ? "Восстановить" : "В архив")} title={msg(archive ? "Восстановить" : "В архив")}
                             >
-                              <IconTrash size={16} />
+                              {archive ? <span>{msg("Восстановить")}</span> : <IconTrash size={16} />}
                             </button>
                           </div>
                         </td>

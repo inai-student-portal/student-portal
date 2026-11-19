@@ -34,7 +34,7 @@ test("resume moderation never treats an unavailable queue as empty", async ({ pa
 });
 
 test("club moderation does not display a false zero count during outages", async ({ page }) => {
-  await page.route("**/api/clubs/admin/applications", async route => {
+  await page.route("**/api/clubs/admin/applications**", async route => {
     await route.fulfill({ status: 503, contentType: "application/json",
       body: JSON.stringify({ detail: "Unavailable" }) });
   });

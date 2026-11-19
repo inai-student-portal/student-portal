@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -26,9 +27,11 @@ export default function EditDocumentPage() {
   const params = useParams();
   const documentId = parseInt(params.id as string);
 
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [loadFailure, setLoadFailure] = useState("");
 
   // Form state
   const [title, setTitle] = useState('');
@@ -52,6 +55,7 @@ export default function EditDocumentPage() {
   async function loadDocument() {
     try {
       setInitialLoading(true);
+      setLoadFailure("");
       const data = await documentsAPI.getById(documentId);
 
       setTitle(data.title || '');
@@ -67,7 +71,7 @@ export default function EditDocumentPage() {
       setFileType(data.file_type || '');
     } catch (error) {
       console.error('Failed to load document:', error);
-      alert(msg("Ошибка при загрузке данных"));
+      setLoadFailure(error instanceof Error ? error.message : "Не удалось загрузить запись.");
     } finally {
       setInitialLoading(false);
     }
@@ -75,6 +79,11 @@ export default function EditDocumentPage() {
 
   async function handleFileUpload(file: File | null) {
     if (!file) return;
+    if (file.size > 50 * 1024 * 1024) {
+      setFormError(msg("Максимальный размер файла — {0} МиБ.", 50));
+      return;
+    }
+    setFormError("");
 
     try {
       setUploading(true);
@@ -82,10 +91,10 @@ export default function EditDocumentPage() {
       setFilePath(result.url);
       setFileName(file.name);
       setFileSize(result.size);
-      setFileType(file.type);
-    } catch (error: any) {
+      setFileType(result.content_type || file.type);
+    } catch (error: unknown) {
       console.error('Failed to upload file:', error);
-      alert(msg("Ошибка при загрузке файла:") + " " + (error.message || msg("Неизвестная ошибка")));
+      setFormError(msg("Ошибка при загрузке файла:") + " " + (error instanceof Error ? error.message : msg("Неизвестная ошибка")));
     } finally {
       setUploading(false);
     }
@@ -93,9 +102,11 @@ export default function EditDocumentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
+    setFormError("");
 
     if (!title || !category || !filePath) {
-      alert(msg("Заполните обязательные поля: Название, Категория и файл"));
+      setFormError(msg("Заполните обязательные поля: Название, Категория и файл"));
       return;
     }
 
@@ -117,14 +128,21 @@ export default function EditDocumentPage() {
       };
 
       await documentsAPI.update(documentId, data);
+      editorChanged(false);
       router.push('/admin/documents');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to update document:', error);
-      alert(msg("Ошибка при обновлении:") + " " + (error.message || msg("Неизвестная ошибка")));
+      setFormError(msg("Ошибка при обновлении:") + " " + (error instanceof Error ? error.message : msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
   }
+
+  if (loadFailure) return <div role="alert" className="space-y-3 p-5">
+    <p>{msg(loadFailure)}</p>
+    <Button type="button" onClick={() => void loadDocument()}>{msg("Повторить загрузку")}</Button>
+    <Link className="ml-3 underline" href="/admin/documents">{msg("Назад")}</Link>
+  </div>;
 
   if (initialLoading) {
     return (
@@ -153,7 +171,8 @@ export default function EditDocumentPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form data-admin-editor onSubmit={handleSubmit} className="space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -265,6 +284,7 @@ export default function EditDocumentPage() {
           <Button
             type="submit"
             loading={loading}
+            disabled={uploading}
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >

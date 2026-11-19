@@ -1,6 +1,7 @@
 "use client";
 
-import { calendarLink, mapLink } from "@/lib/event-links";
+import { ArticleContent } from "@/components/cms/ArticleContent";
+import { formatCalendarDate } from "@/lib/calendar-dates";
 import { localContent } from "@/lib/cms-content";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
@@ -10,7 +11,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, notFound } from 'next/navigation';
 import { eventsAPI, getImageUrl } from '@/lib/api';
-import { formatCalendarDate } from '@/lib/calendar-dates';
 
 export default function EventDetailsPage() {
   const { locale, msg, formatLocale } = useLocale();
@@ -83,7 +83,6 @@ export default function EventDetailsPage() {
     return notFound();
   }
 
-  const calendarUrl = calendarLink(event);
   return (
     <div className="bg-white py-12 md:py-20 min-h-screen">
       <Container size="lg" className="max-w-[1000px] mx-auto">
@@ -119,69 +118,7 @@ export default function EventDetailsPage() {
           </Text>
         </Group>
 
-        <Text c="dimmed" size="sm" mb={40}>
-          {formatCalendarDate(event.event_date, formatLocale) || msg("Дата не указана")}
-          {event.event_time && ` • ${event.event_time}`}
-          {event.location && ` • ${event.location}`}
-        </Text>
-        <Group gap="sm" justify="center" mb="md">
-          {event.location && <Button component="a" href={mapLink(event.location)} target="_blank"
-            rel="noopener noreferrer" variant="light">{msg("Открыть на карте")}</Button>}
-          {calendarUrl && <Button component="a" href={calendarUrl} target="_blank"
-            rel="noopener noreferrer" variant="outline">{msg("Добавить в Google Calendar")}</Button>}
-        </Group>
-
-        {/* Главный заголовок */}
-        <Title
-          order={1}
-          ta="center"
-          mb={60}
-          className="text-[28px] md:text-[36px] text-[#1A235E] uppercase tracking-wider"
-          style={{ fontFamily: "Georgia, 'Times New Roman', Times, serif" }}
-        >
-          {event.title}
-        </Title>
-
-        {/* Главное изображение */}
-        {event.cover_image && (
-          <Box className="relative w-full h-[300px] md:h-[500px] rounded-lg overflow-hidden mb-16 shadow-md">
-            <Image
-              src={getImageUrl(event.cover_image)}
-              alt={event.title}
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          </Box>
-        )}
-
-        {/* Блок "О событии" */}
-        <Box className="mb-20">
-          <Title
-            order={2}
-            mb={30}
-            className="text-[22px] text-[#1A235E] inline-block border-b-2 border-[#1A235E] pb-2"
-          >
-            {msg("О событии")}
-          </Title>
-
-          <Box className="flex flex-col gap-5 text-gray-700 leading-relaxed text-[16px] md:text-[17px]">
-            <div className="cms-rich" dangerouslySetInnerHTML={{ __html: event.content }} />
-          </Box>
-
-          {/* Информация об организаторе */}
-          {(event.organizer || event.organizer_teacher_id) && (
-            <Box mt={30}>
-              <Text fw={600} c="#1A235E" mb={8}>{msg("Организатор:")}</Text>
-              {event.organizer_teacher_id
-                ? <Text component={Link} href={'/about/organigram/' + event.organizer_teacher_id} td="underline">
-                    {event.organizer || msg("Профиль организатора")}
-                  </Text>
-                : <Text c="dimmed">{event.organizer}</Text>}
-            </Box>
-          )}
-        </Box>
-
+        <ArticleContent article={event} kind="event" />
 
         {/* Блок "Читайте также" */}
         {relatedEvents.length > 0 && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { DirectionSelect } from "@/components/admin/DirectionSelect";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState, type FormEvent } from 'react';
@@ -26,6 +27,7 @@ export default function EditUserPage() {
   const [actorRole, setActorRole] = useState('admin');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [error, setError] = useState('');
   const [resetOperatorPassword, setResetOperatorPassword] = useState('');
   const [resetPassword, setResetPassword] = useState('');
@@ -38,8 +40,10 @@ export default function EditUserPage() {
   useEffect(() => {
     let active = true;
     if (!Number.isInteger(id) || id <= 0) {
-      setError('Неверный идентификатор пользователя.');
-      setLoading(false);
+      void Promise.resolve().then(() => {
+        setError('Неверный идентификатор пользователя.');
+        setLoading(false);
+      });
       return;
     }
     void Promise.all([adminAPI.getUser(id), authAPI.getMe()])
@@ -58,7 +62,7 @@ export default function EditUserPage() {
         if (active) setError(cause instanceof Error ? cause.message : "Не удалось загрузить профиль.");
       }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [id]);
+  }, [id, loadAttempt]);
 
   function update(key: keyof UserForm, value: string) {
     setForm(previous => previous ? { ...previous, [key]: value } : previous);
@@ -87,6 +91,7 @@ export default function EditUserPage() {
         short_name: form.short_name.trim(), role: form.role,
         course: form.course.trim(), group: form.group.trim(), direction: form.direction.trim(),
       });
+      editorChanged(false);
       router.push('/admin/users');
       router.refresh();
     } catch (cause) {
@@ -126,11 +131,18 @@ export default function EditUserPage() {
   }
 
   if (loading) return <div role="status" className="p-8"><Loader size="sm" />{" " + msg("Загрузка пользователя…")}</div>;
-  if (!form) return <Alert color="red" role="alert">{msg(error) || msg("Пользователь не найден.")}</Alert>;
+  if (!form) return <div className="space-y-3">
+    <Alert color="red" role="alert">{msg(error) || msg("Пользователь не найден.")}</Alert>
+    {Number.isInteger(id) && id > 0 && <Button onClick={() => {
+      setError("");
+      setLoading(true);
+      setLoadAttempt(attempt => attempt + 1);
+    }}>{msg("Повторить загрузку")}</Button>}
+  </div>;
 
   async function permanentlyDelete() {
     if (!inactive || actorRole !== "superadmin" || deleting || !form) return;
-    const confirmation = window.prompt(msg("Чтобы удалить аккаунт, введите его email."));
+    const confirmation = window.prompt(msg("Удаление необратимо. Резюме и записи об участии в клубах также будут удалены. Введите email аккаунта для подтверждения."));
     if (confirmation !== form.email) return;
     setDeleting(true);
     try { await adminAPI.deleteUserPermanently(id); router.push("/admin/users"); }
@@ -146,7 +158,7 @@ export default function EditUserPage() {
         {msg("Редактировать сотрудников с привилегиями может только суперадминистратор.")}
       </Alert>}
       <Paper withBorder p="xl" radius="md">
-        <form onSubmit={submit}>
+        <form data-admin-editor onSubmit={submit}>
           <Stack gap="md">
             {inactive && actorRole === "superadmin" && <Button type="button" color="red" variant="outline" loading={deleting}
         onClick={() => void permanentlyDelete()}>{msg("Удалить аккаунт навсегда")}</Button>}
@@ -184,7 +196,7 @@ export default function EditUserPage() {
             {resetSuccess && <Alert role="status" color="teal">
               {msg("Пароль изменён и старые сессии отозваны. Передайте новый пароль пользователю по безопасному каналу и попросите сменить после входа.")}
             </Alert>}
-            <form onSubmit={handleResetPassword}>
+            <form data-admin-editor onSubmit={handleResetPassword}>
               <Stack gap="md">
                 <PasswordInput visibilityToggleButtonProps={{ "aria-label": msg("Показать или скрыть пароль") }} label={msg("Ваш текущий пароль администратора")} required
                   value={resetOperatorPassword} onChange={event => setResetOperatorPassword(event.currentTarget.value)}

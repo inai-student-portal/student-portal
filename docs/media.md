@@ -4,7 +4,7 @@
 
 ## Public vs private access
 
-- Public image categories: news, events, clubs, teachers, programs, partners, pages. Existing `/uploads/<category>/<filename>` image URLs continue working.
+- Image categories: news, events, clubs, teachers, programs, partners, pages. Existing `/uploads/<category>/<filename>` URLs are public only while a publicly visible record references the image. Draft and unattached images require an authenticated editor permitted to work with the category. An unauthorized request returns 404.
 - **Documents are never mounted as static files.** A request for `/uploads/documents/<filename>` queries the database first. Published **and** active documents may be downloaded publicly. Draft/inactive documents require a valid administrator session; an unauthorised attempt returns 404 and no bytes.
 - Files not referenced by a document database row are not downloadable from the documents route. Draft file references must not be embedded in public content. Document downloads are served as attachments with `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
 - Administrative deletion is limited to expected media categories and refuses document files still referenced in the database.

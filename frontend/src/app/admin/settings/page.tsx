@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useEffect, useState } from 'react';
 import { Button, Select, Textarea, TextInput } from '@mantine/core';
@@ -32,7 +33,8 @@ export default function SettingsPage() {
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [dirty, setDirty] = useState(false);
+  const [changed, setChanged] = useState<Record<string, string>>({});
+  const dirty = Object.keys(changed).length > 0;
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -43,13 +45,17 @@ export default function SettingsPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setLoadError('');
-    settingsAPI.getAll(category === 'all' ? undefined : category)
+    void Promise.resolve().then(() => {
+      if (!active) return [];
+      setLoading(true);
+      setLoadError('');
+      return settingsAPI.getAll(category === 'all' ? undefined : category);
+    })
       .then((data: SettingRecord[]) => {
         if (!active) return;
         setSettings(data);
-        setDirty(false);
+        setChanged({});
+        editorChanged(false);
       })
       .catch((cause: unknown) => {
         if (!active) return;
@@ -75,7 +81,9 @@ export default function SettingsPage() {
 
   const updateSetting = (id: number, value: string) => {
     setSettings(previous => previous.map(setting => setting.id === id ? { ...setting, value } : setting));
-    setDirty(true);
+    const item = settings.find(setting => setting.id === id);
+    if (item) setChanged(previous => ({ ...previous, [item.key]: value }));
+    editorChanged();
     setNotice('');
   };
 
@@ -85,8 +93,9 @@ export default function SettingsPage() {
     setError('');
     setNotice('');
     try {
-      await settingsAPI.bulkUpdate(Object.fromEntries(settings.map(item => [item.key, item.value ?? ''])));
-      setDirty(false);
+      await settingsAPI.bulkUpdate(changed);
+      setChanged({});
+        editorChanged(false);
       setNotice('Изменения сохранены на сервере.');
       refresh();
     } catch (cause) {
@@ -113,7 +122,7 @@ export default function SettingsPage() {
       await settingsAPI.create({
         key,
         value: newValue,
-        category: newCategory,
+        category: key.startsWith("contact_") ? "contacts" : key.endsWith("_url") && ["instagram_url","facebook_url","telegram_url","youtube_url"].includes(key) ? "social" : newCategory,
         description: newDescription.trim(),
       });
       setNewKey('');
@@ -147,7 +156,7 @@ export default function SettingsPage() {
   const busy = saving || creating || deletingId !== null;
 
   return (
-    <div className="max-w-[1000px] mx-auto space-y-6">
+    <div data-admin-editor className="max-w-[1000px] mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
         <div>
           <h1 className="text-2xl font-bold text-[#1a2744]">{msg("Настройки сайта")}</h1>
@@ -168,7 +177,7 @@ export default function SettingsPage() {
 
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
         <Select label={msg("Категория")} data={categories.map(item => ({ ...item, label: msg(item.label) }))} value={category}
-          onChange={changeCategory} disabled={busy} allowDeselect={false}
+          onChange={next => { changeCategory(next); }} disabled={busy} allowDeselect={false}
           radius="md" size="sm" />
       </div>
 

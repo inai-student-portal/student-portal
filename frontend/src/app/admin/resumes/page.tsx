@@ -2,7 +2,8 @@
 
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge, Button, Card, Group, Select, Stack, Text, Textarea, Title } from "@mantine/core";
+import { Badge, Button, Card, Group, Modal, Select, Stack, Text, Textarea, Title } from "@mantine/core";
+import { ResumePreview } from "@/components/profile/ResumePreview";
 import { moderationAPI, type ResumeRecord } from "@/lib/api";
 
 type ResumeFilter = "pending" | "approved" | "rejected" | "withdrawn";
@@ -15,6 +16,8 @@ export default function ResumeModerationPage() {
   const [working, setWorking] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [preview, setPreview] = useState<ResumeRecord | null>(null);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -62,28 +65,33 @@ export default function ResumeModerationPage() {
   };
 
   useEffect(() => {
-    void reload();
-    return () => { requestId.current += 1; };
+    let live = true;
+    void Promise.resolve().then(() => { if (live) return reload(); });
+    return () => { live = false; requestId.current += 1; };
   }, [reload]);
 
   const decide = async (resume: ResumeRecord, decision: "approve" | "reject") => {
     if (working !== null || loading || error) return;
     setWorking(resume.id);
+    setActionError("");
     setError("");
     setNotice("");
     try {
       await moderationAPI.reviewResume(resume.id, decision, notes[resume.id] || "");
       setNotice(decision === "approve" ? "Резюме одобрено" : msg("Резюме отклонено"));
       await reload();
-    } catch (cause: any) {
-      setError(cause.message || "Не удалось обработать резюме");
+    } catch (cause: unknown) {
+      setActionError(cause instanceof Error ? cause.message : "Не удалось обработать резюме");
     } finally {
       setWorking(null);
     }
   };
 
   return (
-    <Stack gap="lg" p="xl">
+    <Stack gap="lg" p={{ base: 0, sm: "xl" }}>
+      <Modal opened={!!preview} onClose={() => setPreview(null)} size="xl" title={msg("Полное резюме")}>
+        {preview && <ResumePreview resume={preview} onBack={() => setPreview(null)} />}
+      </Modal>
       <Title order={2}>{msg("Проверка резюме студентов")}</Title>
       <Text c="dimmed">{msg("Резюме доступны только автору и администраторам. Одобрение не публикует данные автоматически.")}</Text>
       <Group justify="space-between">
@@ -107,7 +115,7 @@ export default function ResumeModerationPage() {
         />
         <Button variant="light" disabled={working !== null || loading} onClick={() => { void reload(); }}>{msg("Обновить")}</Button>
       </Group>
-      {error && <Text c="red" role="alert">{msg(error)}</Text>}
+      {(error || actionError) && <Text c="red" role="alert">{msg(error || actionError)}</Text>}
       {notice && <Text c="teal" role="status">{msg(notice)}</Text>}
       {loading ? <Text>{msg("Загрузка резюме…")}</Text> : error ? (
         <Card withBorder><Text c="red">{msg("Не удалось проверить актуальное состояние резюме.")}</Text></Card>
@@ -118,6 +126,7 @@ export default function ResumeModerationPage() {
           <Stack gap="sm">
             <Group justify="space-between">
               <Title order={4}>{resume.full_name}</Title>
+              <Button size="compact-sm" variant="subtle" onClick={() => setPreview(resume)}>{msg("Полное резюме")}</Button>
               <Badge color={resume.status === "pending" ? "yellow" : resume.status === "approved" ? "teal" : "gray"}>
                 {msg(({ pending: "На проверке", approved: "Одобрено", rejected: "Отклонено", withdrawn: "Отозвано" })[resume.status] ?? resume.status)}
               </Badge>

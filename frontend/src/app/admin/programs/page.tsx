@@ -1,5 +1,7 @@
 'use client';
 
+import type { AdminProgram } from "@/lib/admin-records";
+
 import { RecordSort } from "@/components/admin/RecordSort";
 import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -20,6 +22,7 @@ const categories = [
 
 export default function ProgramsListPage() {
   const { msg } = useLocale();
+  const [actionError, setActionError] = useState("");
   const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -34,7 +37,7 @@ export default function ProgramsListPage() {
   const key = JSON.stringify([category, debouncedSearch, sort]);
   const {
     records: programs, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(key, (skip, limit) =>
+  } = useAdminPagedList<AdminProgram>(key, (skip, limit) =>
     programsAPI.getAll({ sort,
       skip, limit,
       category: category === 'all' ? undefined : category,
@@ -42,26 +45,28 @@ export default function ProgramsListPage() {
     }));
 
   async function handleArchive(id: number) {
+    setActionError("");
     if (deleting !== null || !confirm(msg("Перенести программу в архив? Она исчезнет с публичного сайта."))) return;
     setDeleting(id);
     try {
       await programsAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Не удалось архивировать программу"));
+      setActionError(cause instanceof Error ? cause.message : msg("Не удалось архивировать программу"));
     } finally {
       setDeleting(null);
     }
   }
 
   async function handleRestore(id: number) {
+    setActionError("");
     if (deleting !== null || !confirm(msg("Восстановить программу как черновик? Для публикации её нужно будет включить отдельно."))) return;
     setDeleting(id);
     try {
       await programsAPI.update(id, { is_active: true, is_published: false });
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Не удалось восстановить программу"));
+      setActionError(cause instanceof Error ? cause.message : msg("Не удалось восстановить программу"));
     } finally {
       setDeleting(null);
     }
@@ -84,6 +89,7 @@ export default function ProgramsListPage() {
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6">
+      {actionError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(actionError)}</p>}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -125,6 +131,7 @@ export default function ProgramsListPage() {
         {/* Search */}
         <RecordSort value={sort} onChange={setSort} />
         <TextInput
+          aria-label={msg("Поиск")}
           placeholder={msg("Поиск по названию...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
@@ -220,7 +227,7 @@ export default function ProgramsListPage() {
                         <Link
                           href={`/admin/programs/${program.id}/edit`}
                           className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title={msg("Редактировать")}
+                          aria-label={msg("Редактировать")} title={msg("Редактировать")}
                         >
                           <IconEdit size={16} />
                         </Link>

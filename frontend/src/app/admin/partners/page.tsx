@@ -1,5 +1,7 @@
 'use client';
 
+import type { AdminPartner } from "@/lib/admin-records";
+
 import { RecordSort } from "@/components/admin/RecordSort";
 import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -14,6 +16,7 @@ import { useAdminPagedList } from '@/hooks/useAdminPagedList';
 
 export default function PartnersListPage() {
   const { msg } = useLocale();
+  const [actionError, setActionError] = useState("");
   const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -26,30 +29,32 @@ export default function PartnersListPage() {
 
   const {
     records: partners, loading, loadingMore, hasMore, error, moreError, reload, loadMore,
-  } = useAdminPagedList<any>(JSON.stringify([debouncedSearch, sort]), (skip, limit) =>
+  } = useAdminPagedList<AdminPartner>(JSON.stringify([debouncedSearch, sort]), (skip, limit) =>
     partnersAPI.getAll({ sort, skip, limit, search: debouncedSearch || undefined }));
 
   async function handleArchive(id: number) {
+    setActionError("");
     if (deleting !== null || !confirm(msg("Архивировать партнёра? Он исчезнет с публичного сайта."))) return;
     setDeleting(id);
     try {
       await partnersAPI.delete(id);
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Не удалось архивировать партнёра"));
+      setActionError(cause instanceof Error ? cause.message : msg("Не удалось архивировать партнёра"));
     } finally {
       setDeleting(null);
     }
   }
 
   async function handleRestore(id: number) {
+    setActionError("");
     if (deleting !== null || !confirm(msg("Восстановить партнёра и снова показывать на публичном сайте?"))) return;
     setDeleting(id);
     try {
       await partnersAPI.update(id, { is_active: true });
       reload();
     } catch (cause) {
-      alert(cause instanceof Error ? cause.message : msg("Не удалось восстановить партнёра"));
+      setActionError(cause instanceof Error ? cause.message : msg("Не удалось восстановить партнёра"));
     } finally {
       setDeleting(null);
     }
@@ -59,6 +64,7 @@ export default function PartnersListPage() {
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6">
+      {actionError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(actionError)}</p>}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -80,6 +86,7 @@ export default function PartnersListPage() {
       <div className="bg-white border border-[#e4e8f0] rounded-2xl p-5 shadow-sm">
         <RecordSort value={sort} onChange={setSort} />
         <TextInput
+          aria-label={msg("Поиск")}
           placeholder={msg("Поиск по названию...")}
           leftSection={<IconSearch size={16} className="text-gray-400" />}
           value={search}
@@ -171,7 +178,7 @@ export default function PartnersListPage() {
                         <Link
                           href={`/admin/partners/${partner.id}/edit`}
                           className="p-1.5 text-gray-400 hover:text-[#00c5b5] hover:bg-gray-100 rounded-lg transition-all"
-                          title={msg("Редактировать")}
+                          aria-label={msg("Редактировать")} title={msg("Редактировать")}
                         >
                           <IconEdit size={16} />
                         </Link>

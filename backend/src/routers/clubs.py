@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import List
@@ -209,7 +209,7 @@ def managed_clubs(db: Session = Depends(get_db), current_user: User = Depends(ge
 def my_decisions(db: Session = Depends(get_db), current_user: User = Depends(require_student)):
     rows = db.query(ClubMembership, Club.name).join(Club, Club.id == ClubMembership.club_id).filter(
         ClubMembership.user_id == current_user.id,
-        ClubMembership.status.in_(("active", "pending", "rejected", "removed", "left")),
+        ClubMembership.status.in_(("active", "pending", "rejected", "removed", "left", "club_closed")),
     ).order_by(ClubMembership.id.desc()).all()
     decisions = {}
     for row, name in rows:
@@ -285,27 +285,31 @@ def remove_moderator(club_id: int, user_id: int, db: Session = Depends(get_db),
 
 @router.get("/admin/applications", response_model=List[ClubMembershipResponse])
 def list_pending_applications(
+    club_id: int | None = None,
+    history: bool = False,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Only administrators may inspect students' pending club applications."""
     scope = moderation_scope(db, current_user)
-    query = db.query(ClubMembership).filter(ClubMembership.status == "pending")
+    query = db.query(ClubMembership, Club.name, User.full_name).join(
+        Club, Club.id == ClubMembership.club_id,
+    ).join(User, User.id == ClubMembership.user_id)
+    if history:
+        query = query.filter(ClubMembership.status.in_(("active", "rejected", "removed", "club_closed")))
+    else:
+        query = query.filter(ClubMembership.status == "pending", Club.is_active.is_(True))
+    if club_id is not None:
+        query = query.filter(ClubMembership.club_id == club_id)
     if scope is not None:
         query = query.filter(ClubMembership.club_id.in_(scope))
-    rows = query.order_by(ClubMembership.id).all()
-    clubs = {club.id: club.name for club in db.query(Club).all()}
-    users = {user.id: user.full_name for user in db.query(User).all()}
+    ordering = ClubMembership.id.desc() if history else ClubMembership.id.asc()
     return [{
-        "id": row.id,
-        "club_id": row.club_id,
-        "club_name": clubs.get(row.club_id, ""),
-        "user_id": row.user_id,
-        "student_name": users.get(row.user_id, ""),
-        "status": row.status,
-        "joined_at": row.joined_at,
-        "contact": row.contact,
-    } for row in rows]
+        "id": row.id, "club_id": row.club_id, "club_name": club_name,
+        "user_id": row.user_id, "student_name": student_name, "status": row.status,
+        "joined_at": row.joined_at, "contact": row.contact,
+    } for row, club_name, student_name in query.order_by(ordering).offset(skip).limit(limit).all()]
 
 
 @router.post("/admin/applications/{application_id}/{decision}", response_model=ClubMembershipResponse)

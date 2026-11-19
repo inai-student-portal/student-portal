@@ -1,6 +1,5 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 import json
 import logging
@@ -22,6 +21,7 @@ from src.routers.search import router as search_router
 from src.routers.events import router as events_router
 from src.routers.dashboard import router as dashboard_router
 from src.routers.upload import router as upload_router, PUBLIC_IMAGE_DIRS, UPLOAD_DIR
+from src.routers.image_delivery import router as image_router
 from src.routers.pages import router as pages_router
 from src.routers.settings import router as settings_router
 from src.routers.teachers import router as teachers_router
@@ -141,16 +141,10 @@ app.include_router(partners_router)
 app.include_router(resumes_router)
 app.include_router(resumes_moderation_router)
 
-# Only explicitly public image folders are mounted as static media.
-# Documents never use StaticFiles: /uploads/documents/{name} checks publication
-# and the current user's role before serving bytes.
+# Media authorization happens before opening the file.
+app.include_router(image_router)
 for category in sorted(PUBLIC_IMAGE_DIRS):
     (UPLOAD_DIR / category).mkdir(parents=True, exist_ok=True)
-    app.mount(
-        f"/uploads/{category}",
-        StaticFiles(directory=str(UPLOAD_DIR / category)),
-        name=f"media-{category}",
-    )
 (UPLOAD_DIR / "documents").mkdir(parents=True, exist_ok=True)
 
 @app.get("/")

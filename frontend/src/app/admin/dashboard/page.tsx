@@ -13,6 +13,16 @@ import {
 import { Avatar, Button } from '@mantine/core';
 import { dashboardAPI } from '@/lib/api';
 
+type Activity = { id: string; user: string; action: string; target: string; time: string };
+const actionLabels: Record<string, string> = {
+  created: "создал запись", updated: "обновил запись", archived: "переместил запись в архив",
+  deleted: "удалил запись", restored: "восстановил запись", bulk_updated: "обновил настройки",
+  user_created: "создал аккаунт", user_updated: "обновил аккаунт", user_deactivated: "деактивировал аккаунт",
+  user_permanently_deleted: "окончательно удалил аккаунт",
+  club_approve: "одобрил заявку", club_reject: "отклонил заявку", club_updated: "обновил клуб",
+  club_deactivated: "скрыл клуб", resume_approved: "одобрил резюме", resume_rejected: "отклонил резюме",
+};
+
 export default function DashboardPage() {
   const { msg, formatLocale } = useLocale();
   const [stats, setStats] = useState([
@@ -20,11 +30,12 @@ export default function DashboardPage() {
     { label: 'Новостей', value: '0', icon: <IconSpeakerphone size={22} />, change: '+0', color: 'bg-[#00c5b5]', text: 'text-[#00c5b5]' },
     { label: 'Мероприятий', value: '0', icon: <IconCalendarEvent size={22} />, change: '+0', color: 'bg-amber-500', text: 'text-amber-500' },
     { label: 'Пользователей', value: '0', icon: <IconUsers size={22} />, change: '0', color: 'bg-purple-500', text: 'text-purple-500' },
-    { label: 'Просмотров', value: '0', icon: <IconEye size={22} />, change: '+0%', color: 'bg-emerald-500', text: 'text-emerald-500' },
+    { label: 'Просмотров новостей и событий', value: '0', icon: <IconEye size={22} />, change: '+0%', color: 'bg-emerald-500', text: 'text-emerald-500' },
   ]);
-  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [recentActivity, setRecentActivity] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [activityError, setActivityError] = useState(false);
 
   useEffect(() => {
     // AdminLayout verifies the session and staff route before rendering
@@ -37,20 +48,25 @@ export default function DashboardPage() {
     try {
       setLoading(true);
       setLoadError(false);
-      const [statsData, activityData] = await Promise.all([
+      const [statsResult, activityResult] = await Promise.allSettled([
         dashboardAPI.getStats(),
         dashboardAPI.getActivity(10),
       ]);
 
+      setLoadError(statsResult.status === "rejected");
+      setActivityError(activityResult.status === "rejected");
+      if (activityResult.status === "fulfilled") setRecentActivity(activityResult.value);
+      if (statsResult.status !== "fulfilled") return;
+      const statsData = statsResult.value;
       setStats([
         { label: 'Страниц', value: statsData.pages_count.toString(), icon: <IconFileText size={22} />, change: statsData.pages_change, color: 'bg-blue-500', text: 'text-blue-500' },
         { label: 'Новостей', value: statsData.news_count.toString(), icon: <IconSpeakerphone size={22} />, change: statsData.news_change, color: 'bg-[#00c5b5]', text: 'text-[#00c5b5]' },
         { label: 'Мероприятий', value: statsData.events_count.toString(), icon: <IconCalendarEvent size={22} />, change: statsData.events_change, color: 'bg-amber-500', text: 'text-amber-500' },
         { label: 'Пользователей', value: statsData.users_count.toString(), icon: <IconUsers size={22} />, change: statsData.users_change, color: 'bg-purple-500', text: 'text-purple-500' },
-        { label: 'Просмотров', value: statsData.views_count.toString(), icon: <IconEye size={22} />, change: statsData.views_change, color: 'bg-emerald-500', text: 'text-emerald-500' },
+        { label: 'Просмотров новостей и событий', value: statsData.views_count.toString(), icon: <IconEye size={22} />, change: statsData.views_change, color: 'bg-emerald-500', text: 'text-emerald-500' },
       ]);
 
-      setRecentActivity(activityData);
+
     } catch (error) {
       console.error('Failed to load dashboard data:', error);
       setLoadError(true);
@@ -68,24 +84,14 @@ export default function DashboardPage() {
     );
   }
 
-  if (loadError) {
-    return (
-      <div className="w-full py-10 text-center space-y-4">
-        <p role="alert" className="text-red-700">
-          {msg("Не удалось загрузить статистику. Данные временно недоступны.")}
-        </p>
-        <Button onClick={() => void loadDashboardData()} color="dark">
-          {msg("Повторить загрузку")}
-        </Button>
-      </div>
-    );
-  }
-
   return (
       <div className="w-full space-y-6 text-left">
 
         {/* Сетка карточек статистики (5 штук) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        {loadError ? <div role="alert" className="space-y-3 text-red-700">
+          <p>{msg("Не удалось загрузить статистику. Данные временно недоступны.")}</p>
+          <Button onClick={() => void loadDashboardData()}>{msg("Повторить загрузку")}</Button>
+        </div> : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {stats.map((stat, idx) => (
               <div key={idx} className="bg-white p-4 rounded-xl border border-[#e4e8f0] shadow-sm flex flex-col justify-between min-h-[110px]">
                 <div className="flex justify-between items-start">
@@ -102,7 +108,7 @@ export default function DashboardPage() {
                 </div>
               </div>
           ))}
-        </div>
+        </div>}
 
         {/* Блок активности (полная ширина) */}
         <div className="bg-white p-5 rounded-xl border border-[#e4e8f0] shadow-sm">
@@ -112,7 +118,10 @@ export default function DashboardPage() {
               {msg("Последняя активность")}
             </h2>
             <div className="space-y-1.5">
-              {recentActivity.length > 0 ? (
+              {activityError ? <div role="alert">
+                <p>{msg("Не удалось загрузить ленту активности.")}</p>
+                {!loadError && <Button onClick={() => void loadDashboardData()}>{msg("Повторить загрузку")}</Button>}
+              </div> : recentActivity.length > 0 ? (
                 recentActivity.map((act) => (
                   <div
                       key={act.id}
@@ -124,7 +133,7 @@ export default function DashboardPage() {
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <p className="text-xs text-gray-600 truncate">
-                          <strong className="text-[#1a2744] font-semibold">{act.user}</strong> {act.action}{' '}
+                          <strong className="text-[#1a2744] font-semibold">{act.user}</strong> {msg(actionLabels[act.action] || "изменил запись")}{' '}
                           <span className="text-[#00c5b5] font-medium">{act.target}</span>
                         </p>
                       </div>

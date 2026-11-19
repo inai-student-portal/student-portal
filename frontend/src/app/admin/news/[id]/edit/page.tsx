@@ -1,5 +1,8 @@
 'use client';
 
+import type { AdminNews } from "@/lib/admin-records";
+
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { TranslationsEditor } from "@/components/admin/TranslationsEditor";
 import { localContent, type Translations } from "@/lib/cms-content";
 import { RelatedNewsPicker } from "@/components/admin/RelatedNewsPicker";
@@ -20,7 +23,7 @@ import {
 import Link from 'next/link';
 import { newsAPI, uploadAPI } from '@/lib/api';
 import { slugFromTitle } from '@/lib/slugs';
-import { localInputToUtc, utcToLocalInput } from '@/lib/datetime-local';
+import { newsPublicationLabel, previewPublicationDate, localInputToUtc, utcToLocalInput } from '@/lib/datetime-local';
 
 const categories = ['События', 'Конференции', 'Мероприятия', 'Партнёрство', 'Достижения', 'Учебный процесс', 'Стажировки'];
 const tags = ['IT', 'Образование', 'Германия', 'Студенты', 'Наука', 'Карьера', 'Конкурс', 'Международный'];
@@ -31,12 +34,14 @@ export default function EditNewsPage() {
   // Next.js 16 route params are async in page props; useParams resolves them in client components.
   const params = useParams<{ id: string }>();
   const newsId = Number(params.id);
+  const [formError, setFormError] = useState("");
   const [uploadError, setUploadError] = useState("");
+  const [loadFailure, setLoadFailure] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  const [newsData, setNewsData] = useState<any>(null);
+  const [newsData, setNewsData] = useState<AdminNews | null>(null);
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [excerpt, setExcerpt] = useState('');
@@ -64,6 +69,7 @@ export default function EditNewsPage() {
   async function loadNews() {
     try {
       setLoading(true);
+      setLoadFailure("");
       const data = await newsAPI.getById(newsId);
       setNewsData(data);
 
@@ -85,7 +91,7 @@ export default function EditNewsPage() {
       setSeoKeywords(data.seo_keywords || '');
     } catch (error) {
       console.error('Failed to load news:', error);
-      alert(msg("Ошибка загрузки новости"));
+      setLoadFailure(error instanceof Error ? error.message : "Не удалось загрузить запись.");
     } finally {
       setLoading(false);
     }
@@ -113,8 +119,10 @@ export default function EditNewsPage() {
   };
 
   const handleSave = async () => {
-    if (!title || !content) {
-      alert(msg("Заполните обязательные поля: заголовок и текст новости"));
+    if (saving || uploading) return;
+    setFormError("");
+    if (!title.trim() || !content.trim()) {
+      setFormError(msg("Заполните обязательные поля: заголовок и текст новости"));
       return;
     }
 
@@ -140,11 +148,12 @@ export default function EditNewsPage() {
       };
 
       await newsAPI.update(newsId, updateData);
-      alert(msg("Изменения сохранены!"));
+      editorChanged(false);
+
       router.push('/admin/news');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to update news:', error);
-      alert(error.message || msg("Ошибка при сохранении изменений"));
+      setFormError(error instanceof Error ? error.message : msg("Ошибка при сохранении изменений"));
     } finally {
       setSaving(false);
     }
@@ -155,11 +164,11 @@ export default function EditNewsPage() {
 
     try {
       await newsAPI.delete(newsId);
-      alert(msg("Новость удалена"));
+
       router.push('/admin/news');
     } catch (error) {
       console.error('Failed to delete news:', error);
-      alert(msg("Ошибка при удалении новости"));
+      setFormError(msg("Ошибка при удалении новости"));
     }
   };
 
@@ -173,12 +182,13 @@ export default function EditNewsPage() {
     );
   }
 
-  if (!newsData) {
+  if (loadFailure || !newsData) {
     return (
       <div className="max-w-[1400px] mx-auto space-y-6">
         <div className="text-center py-20">
-          <p className="text-gray-400">{msg("Новость не найдена")}</p>
-          <Link href="/admin/news" className="text-[#00c5b5] hover:underline mt-4 inline-block">
+          <p className="text-gray-400">{msg(loadFailure || "Новость не найдена")}</p>
+          <Button type="button" onClick={() => void loadNews()}>{msg("Повторить загрузку")}</Button>
+        <Link href="/admin/news" className="text-[#00c5b5] hover:underline mt-4 inline-block">
             {msg("Вернуться к списку")}
           </Link>
         </div>
@@ -187,7 +197,8 @@ export default function EditNewsPage() {
   }
 
   return (
-      <div className="max-w-[1400px] mx-auto space-y-6">
+      <div data-admin-editor className="max-w-[1400px] mx-auto space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
 
         {/* ── Шапка страницы ── */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e4e8f0] pb-5">
@@ -205,7 +216,7 @@ export default function EditNewsPage() {
                 radius="sm"
                 className="font-bold"
               >
-                {status === 'published' ? msg("Опубликовано") : status === 'archived' ? msg("В архиве") : msg("Черновик")}
+                {msg(newsPublicationLabel(status, publishDate))}
               </Badge>
             </div>
             <p className="text-xs text-gray-400">
@@ -225,11 +236,14 @@ export default function EditNewsPage() {
             >
               {msg("Удалить")}
             </Button>
-            <CmsPreview title={localContent({ title, excerpt, content, translations }, locale).title}
-               blocks={[{ image_url: coverImage, content: localContent({ title, excerpt, content, translations }, locale).content, format: "html" }]} />
+            <CmsPreview kind="news" article={{
+              ...localContent({ title, excerpt, content, translations }, locale), cover_image: coverImage,
+              publish_date: previewPublicationDate(publishDate),
+            }} />
             <Button
               onClick={handleSave}
               loading={saving}
+            disabled={uploading}
               leftSection={<IconDeviceFloppy size={16} />}
               className="bg-[#00c5b5] hover:bg-[#00b0a2]"
               radius="xl"
@@ -312,8 +326,8 @@ export default function EditNewsPage() {
                         radius="md"
                         classNames={{ label: 'text-xs font-bold text-[#1a2744] mb-1.5' }}
                     />
-                    <TranslationsEditor value={translations} onChange={setTranslations} />
-                      <RelatedNewsPicker value={relatedIds} onChange={setRelatedIds} />
+                    <TranslationsEditor value={translations} onChange={next => { setTranslations(next); editorChanged(); }} />
+                      <RelatedNewsPicker value={relatedIds} onChange={next => { setRelatedIds(next); editorChanged(); }} />
                   </div>
               )}
 

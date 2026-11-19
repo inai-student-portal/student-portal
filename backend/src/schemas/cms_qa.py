@@ -30,3 +30,18 @@ def clean_page_blocks(value):
         and isinstance(block.get("content"), str) else block
         for block in value
     ]
+
+
+def has_visible_text(value: str | None) -> bool:
+    from html import unescape
+    import re
+    return bool(unescape(re.sub(r"<[^>]*>", "", value or "")).strip())
+
+
+def blocks_have_content(blocks) -> bool:
+    return any(isinstance(block, dict) and (
+        (block.get("type") in {"text", "text-image"} and
+         (has_visible_text(block.get("content")) if block.get("format") == "html"
+          else bool(str(block.get("content") or "").strip()))) or
+        (block.get("type") in {"image", "text-image"} and bool(str(block.get("image_url") or "").strip()))
+    ) for block in (blocks or []))

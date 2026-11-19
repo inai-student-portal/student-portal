@@ -1,5 +1,6 @@
 "use client";
 
+import { ArticleContent } from "@/components/cms/ArticleContent";
 import { localContent } from "@/lib/cms-content";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
@@ -114,48 +115,7 @@ export default function NewsDetailsPage() {
           </Text>
         </Group>
 
-        <Text c="dimmed" size="sm" mb={40}>
-          {newsItem.publish_date ? new Date(newsItem.publish_date).toLocaleDateString(formatLocale) : msg("Дата не указана")}
-        </Text>
-
-        {/* Главный заголовок */}
-        <Title
-          order={1}
-          ta="center"
-          mb={60}
-          className="text-[28px] md:text-[36px] text-[#1A235E] uppercase tracking-wider"
-          style={{ fontFamily: "Georgia, 'Times New Roman', Times, serif" }}
-        >
-          {newsItem.title}
-        </Title>
-
-        {/* Главное изображение */}
-        {newsItem.cover_image && (
-          <Box className="relative w-full h-[300px] md:h-[500px] rounded-lg overflow-hidden mb-16 shadow-md">
-            <Image
-              src={getImageUrl(newsItem.cover_image)}
-              alt={newsItem.title}
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          </Box>
-        )}
-
-        {/* Блок "Подробности" */}
-        <Box className="mb-20">
-          <Title
-            order={2}
-            mb={40}
-            className="text-[22px] text-[#1A235E] inline-block border-b-2 border-[#1A235E] pb-2"
-          >
-            {msg("Подробности")}
-          </Title>
-
-          <Box className="flex flex-col gap-5 text-gray-700 leading-relaxed text-[16px] md:text-[17px]">
-            <div className="cms-rich" dangerouslySetInnerHTML={{ __html: newsItem.content }} />
-          </Box>
-        </Box>
+        <ArticleContent article={newsItem} kind="news" />
 
         {/* Блок "Читайте также" */}
         {relatedNews.length > 0 && (

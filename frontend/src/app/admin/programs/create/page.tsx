@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { ProgramIconPicker } from '@/components/admin/ProgramIconPicker';
 import { CmsPreview } from "@/components/admin/CmsPreview";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -18,6 +19,7 @@ const categories = [
 export default function CreateProgramPage() {
   const { msg } = useLocale();
   const router = useRouter();
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -83,9 +85,11 @@ export default function CreateProgramPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploadingImage || uploadingHero) return;
+    setFormError("");
 
     if (!title || !slug || !description || !category) {
-      alert(msg("Заполните обязательные поля: Название, Slug, Описание и Категория"));
+      setFormError(msg("Заполните обязательные поля: Название, Slug, Описание и Категория"));
       return;
     }
 
@@ -120,10 +124,11 @@ export default function CreateProgramPage() {
       };
 
       await programsAPI.create(data);
+      editorChanged(false);
       router.push('/admin/programs');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to create program:', error);
-      alert(msg("Ошибка при создании:") + " " + (error.message || msg("Неизвестная ошибка")));
+      setFormError(msg("Ошибка при создании:") + " " + (error instanceof Error ? error.message : msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
@@ -148,8 +153,13 @@ export default function CreateProgramPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <CmsPreview title={title} blocks={[{ image_url: heroImage || image, content: description }, { content: introText }, ...features.map(f => ({ heading: f.title, content: f.desc })), { heading: msg("Навыки выпускника"), content: skills.filter(Boolean).join("\n") }, { content: careerText }, ...curriculum.map(p => ({ heading: p.year, content: p.subjects.join("\n") })), { content: conclusionText }]} />
+      <form data-admin-editor onSubmit={handleSubmit} className="space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
+        <CmsPreview program={{
+          title, slug, category, description, hero_image: heroImage, intro_text: introText, career_text: careerText,
+          conclusion_text: conclusionText, features: features.filter(f => f.icon || f.title || f.desc), skills: skills.filter(s => s.trim()),
+          curriculum: curriculum.filter(c => c.year || c.subjects.some(s => s.trim())).map(c => ({ ...c, subjects: c.subjects.filter(s => s.trim()) })),
+        }} />
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -314,6 +324,7 @@ export default function CreateProgramPage() {
               </div>
 
               <ProgramIconPicker value={feature.icon} onChange={value => {
+                  editorChanged();
                   setFeatures(features.map((item, i) => i === index ? { ...item, icon: value } : item));
                 }} />
 
@@ -484,6 +495,7 @@ export default function CreateProgramPage() {
           <Button
             type="submit"
             loading={loading}
+            disabled={uploadingImage || uploadingHero}
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >

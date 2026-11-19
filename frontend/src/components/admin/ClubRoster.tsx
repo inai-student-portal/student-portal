@@ -37,8 +37,8 @@ export function ClubRoster({ clubId, allowAssignments = false }: { clubId: numbe
     let active = true;
     const timer = setTimeout(() => {
       void adminAPI.listUsers({ role: "student", search: search.trim(), limit: 15 }).then(
-        (rows: { id: number; full_name: string; is_active: boolean }[]) => {
-          if (active) setCandidates(rows.filter(r => r.is_active).map(r => ({ value: String(r.id), label: r.full_name })));
+        (rows: { id: number; full_name: string; email: string; is_active: boolean }[]) => {
+          if (active) setCandidates(rows.filter(r => r.is_active).map(r => ({ value: String(r.id), label: r.full_name + " · " + r.email })));
         },
       ).catch(() => { if (active) setError("Не удалось найти студентов."); });
     }, 250);

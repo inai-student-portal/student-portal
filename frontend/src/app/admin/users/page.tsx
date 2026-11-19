@@ -1,5 +1,7 @@
 'use client';
 
+import type { AdminUser } from "@/lib/admin-records";
+
 import { RecordSort } from "@/components/admin/RecordSort";
 import type { AdminSort } from "@/lib/api";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -9,7 +11,7 @@ import {
   IconSearch, IconPlus, IconEdit, IconUserX, IconUserCheck, IconFilter
 } from '@tabler/icons-react';
 import Link from 'next/link';
-import { adminAPI } from '@/lib/api';
+import { adminAPI, authAPI } from '@/lib/api';
 import { USER_ROLE_OPTIONS, displayUserRole } from '@/lib/user-roles';
 
 export default function UsersListPage() {
@@ -18,8 +20,17 @@ export default function UsersListPage() {
   const [sort, setSort] = useState<AdminSort>("default");
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [viewer, setViewer] = useState<{ id: number; role: string } | null>(null);
+  const [activity, setActivity] = useState("all");
+  const [academic, setAcademic] = useState({ group: "", direction: "" });
+  const [academicQuery, setAcademicQuery] = useState(academic);
+  useEffect(() => {
+    let active = true;
+    void authAPI.getMe().then(value => { if (active) setViewer(value); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [role, setRole] = useState<string | null>('all');
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -28,20 +39,21 @@ export default function UsersListPage() {
   const requestId = useRef(0);
 
   useEffect(() => {
-    const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    const timeout = setTimeout(() => { setDebouncedSearch(search.trim()); setAcademicQuery(academic); }, 300);
     return () => clearTimeout(timeout);
-  }, [search]);
+  }, [search, academic]);
 
   useEffect(() => {
     void loadUsers();
     return () => { requestId.current += 1; };
-  }, [role, debouncedSearch, sort]);
+  }, [role, debouncedSearch, sort, activity, academicQuery]);
 
   const query = (skip: number) => ({
     skip,
     limit: PAGE_SIZE,
     role: role && role !== 'all' ? role : undefined,
-    search: debouncedSearch || undefined, sort,
+    search: debouncedSearch || undefined, sort, ...academicQuery,
+    is_active: activity === "all" ? undefined : activity === "active",
   });
 
   async function loadUsers() {
@@ -124,6 +136,7 @@ export default function UsersListPage() {
           <div className="md:col-span-2">
             <RecordSort value={sort} onChange={setSort} />
                   <TextInput
+              aria-label={msg("Поиск")}
               placeholder={msg("Поиск по имени или email...")}
               leftSection={<IconSearch size={16} className="text-gray-400" />}
               value={search}
@@ -145,6 +158,13 @@ export default function UsersListPage() {
         </div>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Select label={msg("Активность учётной записи")} value={activity} onChange={value => setActivity(value || "all")} data={[
+          {value:"all", label:msg("Все")}, {value:"active", label:msg("Активен")}, {value:"inactive", label:msg("Неактивен")},
+        ]} />
+        <TextInput label={msg("Группа")} value={academic.group} onChange={event => setAcademic({ ...academic, group: event.currentTarget.value })} />
+        <TextInput label={msg("Направление")} value={academic.direction} onChange={event => setAcademic({ ...academic, direction: event.currentTarget.value })} />
+      </div>
       <div className="bg-white border border-[#e4e8f0] rounded-2xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -219,7 +239,8 @@ export default function UsersListPage() {
                           aria-label={msg("Редактировать {0}", user.full_name)}
                           title={msg("Редактировать")}
                         ><IconEdit size={16} /></Link>
-                        <button
+                        {viewer && viewer.id !== user.id
+                          && (viewer.role === "superadmin" || !USER_ROLE_OPTIONS.some(role => role.value === user.role && role.privileged)) && <button
                           type="button"
                           onClick={() => void (user.is_active ? handleDeactivate(user.id) : handleReactivate(user.id))}
                           aria-label={user.is_active ? msg("Деактивировать {0}", user.full_name) : msg("Восстановить {0}", user.full_name)}
@@ -227,7 +248,7 @@ export default function UsersListPage() {
                           title={user.is_active ? msg("Деактивировать") : msg("Восстановить")}
                         >
                           {user.is_active ? <IconUserX size={16} /> : <IconUserCheck size={16} />}
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

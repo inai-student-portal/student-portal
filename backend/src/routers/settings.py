@@ -61,6 +61,18 @@ PUBLIC_SETTING_KEYS = {
 }
 
 
+def canonical_setting_category(key: str, category: str | None) -> str | None:
+    if key not in PUBLIC_SETTING_KEYS:
+        return category
+    if key.startswith("contact_"):
+        return "contacts"
+    if key.endswith("_url"):
+        return "social"
+    if key.startswith("seo_"):
+        return "seo"
+    return "general"
+
+
 @router.get("/public")
 def get_public_settings(
     db: Session = Depends(get_db)
@@ -74,9 +86,10 @@ def get_public_settings(
     # Group by category
     result = {}
     for setting in settings:
-        if setting.category not in result:
-            result[setting.category] = {}
-        result[setting.category][setting.key] = setting.value
+        category = canonical_setting_category(setting.key, setting.category)
+        if category not in result:
+            result[category] = {}
+        result[category][setting.key] = setting.value
 
     return result
 
@@ -138,7 +151,7 @@ def create_setting(
     new_setting = Setting(
         key=setting_data.key,
         value=setting_data.value,
-        category=setting_data.category,
+        category=canonical_setting_category(setting_data.key, setting_data.category),
         description=setting_data.description
     )
 
@@ -174,6 +187,7 @@ def update_setting(
     for field, value in update_data.items():
         setattr(setting, field, value)
 
+    setting.category = canonical_setting_category(setting.key, setting.category)
     setting.updated_at = datetime.utcnow()
     record_audit(db, current_user, "updated", "setting", setting.id)
     db.commit()
@@ -195,17 +209,19 @@ def bulk_update_settings(
     updated_count = 0
     created_count = 0
 
-    for key, value in bulk_data.settings.items():
-        setting = db.query(Setting).filter(Setting.key == key).first()
+    for key, value in sorted(bulk_data.settings.items()):
+        setting = db.query(Setting).filter(Setting.key == key).with_for_update().first()
 
         if setting:
+            if setting.value == value:
+                continue
             # Update existing
             setting.value = value
             setting.updated_at = datetime.utcnow()
             updated_count += 1
         else:
             # Create new
-            new_setting = Setting(key=key, value=value)
+            new_setting = Setting(key=key, value=value, category=canonical_setting_category(key, "general"))
             db.add(new_setting)
             created_count += 1
 

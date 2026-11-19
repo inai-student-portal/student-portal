@@ -78,18 +78,13 @@ const navItems: NavItem[] = [
     icon: <IconFileText size={20} />,
   },
   {
-    label: 'Безопасность аккаунта',
-    href: '/admin/security',
-    icon: <IconSettings size={20} />,
-  },
-  {
     label: 'Настройки сайта',
     href: '/admin/settings',
     icon: <IconSettings size={20} />,
   },
 ];
 
-export default function Sidebar({ role, onNavigate }: { role: string; onNavigate?: () => void }) {
+export default function Sidebar({ role, onNavigate, mobile = false }: { role: string; onNavigate?: () => void; mobile?: boolean }) {
   const { msg } = useLocale();
   const pathname = usePathname();
   const visibleItems = ['admin', 'superadmin'].includes(role)
@@ -97,12 +92,11 @@ export default function Sidebar({ role, onNavigate }: { role: string; onNavigate
     : navItems.filter(item =>
         ((role === 'news_editor' || role === 'news_contributor') && item.label === 'Новости') ||
         (role === 'events_editor' && item.label === 'Мероприятия') ||
-        (role === 'resume_moderator' && item.label === 'Резюме') ||
-        item.label === 'Безопасность аккаунта'
+        (role === 'resume_moderator' && item.label === 'Резюме')
       );
 
   return (
-      <aside style={S.sidebar}>
+      <aside style={mobile ? { ...S.sidebar, position: 'static', width: '100%', height: '100%', minHeight: 'calc(100dvh - 60px)' } : S.sidebar}>
         {/* Temporary neutral wordmark until INAI approves the official brand assets. */}
         <div style={S.logoContainer}>
           <Link href="/admin/dashboard" onClick={onNavigate}

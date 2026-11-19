@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { ProgramIconPicker } from '@/components/admin/ProgramIconPicker';
 import { CmsPreview } from "@/components/admin/CmsPreview";
 import { useLocale } from "@/components/layout/LocaleProvider";
@@ -21,11 +22,13 @@ export default function EditProgramPage() {
   const params = useParams();
   const programId = parseInt(params.id as string);
 
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [loadFailure, setLoadFailure] = useState("");
 
   // Form state
   const [title, setTitle] = useState('');
@@ -57,6 +60,7 @@ export default function EditProgramPage() {
   async function loadProgram() {
     try {
       setInitialLoading(true);
+      setLoadFailure("");
       const data = await programsAPI.getById(programId);
 
       setTitle(data.title || '');
@@ -84,7 +88,7 @@ export default function EditProgramPage() {
       }
     } catch (error) {
       console.error('Failed to load program:', error);
-      alert(msg("Ошибка при загрузке данных"));
+      setLoadFailure(error instanceof Error ? error.message : "Не удалось загрузить запись.");
     } finally {
       setInitialLoading(false);
     }
@@ -124,9 +128,11 @@ export default function EditProgramPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploadingImage || uploadingHero) return;
+    setFormError("");
 
     if (!title || !slug || !description || !category) {
-      alert(msg("Заполните обязательные поля: Название, Slug, Описание и Категория"));
+      setFormError(msg("Заполните обязательные поля: Название, Slug, Описание и Категория"));
       return;
     }
 
@@ -160,14 +166,21 @@ export default function EditProgramPage() {
       };
 
       await programsAPI.update(programId, data);
+      editorChanged(false);
       router.push('/admin/programs');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to update program:', error);
-      alert(msg("Ошибка при обновлении:") + " " + (error.message || msg("Неизвестная ошибка")));
+      setFormError(msg("Ошибка при обновлении:") + " " + (error instanceof Error ? error.message : msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
   }
+
+  if (loadFailure) return <div role="alert" className="space-y-3 p-5">
+    <p>{msg(loadFailure)}</p>
+    <Button type="button" onClick={() => void loadProgram()}>{msg("Повторить загрузку")}</Button>
+    <Link className="ml-3 underline" href="/admin/programs">{msg("Назад")}</Link>
+  </div>;
 
   if (initialLoading) {
     return (
@@ -196,8 +209,13 @@ export default function EditProgramPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <CmsPreview title={title} blocks={[{ image_url: heroImage || image, content: description }, { content: introText }, ...features.map(f => ({ heading: f.title, content: f.desc })), { heading: msg("Навыки выпускника"), content: skills.filter(Boolean).join("\n") }, { content: careerText }, ...curriculum.map(p => ({ heading: p.year, content: p.subjects.join("\n") })), { content: conclusionText }]} />
+      <form data-admin-editor onSubmit={handleSubmit} className="space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
+        <CmsPreview program={{
+          title, slug, category, description, hero_image: heroImage, intro_text: introText, career_text: careerText,
+          conclusion_text: conclusionText, features: features.filter(f => f.icon || f.title || f.desc), skills: skills.filter(s => s.trim()),
+          curriculum: curriculum.filter(c => c.year || c.subjects.some(s => s.trim())).map(c => ({ ...c, subjects: c.subjects.filter(s => s.trim()) })),
+        }} />
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -362,6 +380,7 @@ export default function EditProgramPage() {
               </div>
 
               <ProgramIconPicker value={feature.icon} onChange={value => {
+                  editorChanged();
                   setFeatures(features.map((item, i) => i === index ? { ...item, icon: value } : item));
                 }} />
 
@@ -532,6 +551,7 @@ export default function EditProgramPage() {
           <Button
             type="submit"
             loading={loading}
+            disabled={uploadingImage || uploadingHero}
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >

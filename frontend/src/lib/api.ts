@@ -259,7 +259,7 @@ export const clubsAPI = {
   async managedClubs(): Promise<{ id: number; name: string }[]> {
     return fetchWithAuth('/api/clubs/moderation/scope');
   },
-  async decisions(): Promise<{ club_id: number; club_name: string; status: "active" | "rejected" | "removed" }[]> {
+  async decisions(): Promise<{ club_id: number; club_name: string; status: "active" | "rejected" | "removed" | "club_closed" }[]> {
     return fetchWithAuth('/api/clubs/my/decisions');
   },
   async members(clubId: number): Promise<{ id: number; student_name: string }[]> {
@@ -322,8 +322,13 @@ export interface ClubApplicationRecord {
 }
 
 export const moderationAPI = {
-  async clubApplications(): Promise<ClubApplicationRecord[]> {
-    return fetchWithAuth('/api/clubs/admin/applications');
+  async clubApplications(options?: { history?: boolean; clubId?: string | null; skip?: number; limit?: number }): Promise<ClubApplicationRecord[]> {
+    const q = new URLSearchParams();
+    if (options?.history) q.set("history", "true");
+    if (options?.clubId) q.set("club_id", options.clubId);
+    if (options?.skip) q.set("skip", String(options.skip));
+    if (options?.limit) q.set("limit", String(options.limit));
+    return fetchWithAuth('/api/clubs/admin/applications' + (q.size ? '?' + q : ''));
   },
   async decideClub(id: number, decision: 'approve' | 'reject') {
     return fetchWithAuth(`/api/clubs/admin/applications/${id}/${decision}`, {
@@ -378,13 +383,17 @@ export const adminAPI = {
     });
   },
 
-  async listUsers(params?: { skip?: number; limit?: number; role?: string; search?: string; sort?: AdminSort }) {
+  async listUsers(params?: { skip?: number; limit?: number; role?: string; search?: string; sort?: AdminSort; is_active?: boolean; group?: string; direction?: string }) {
     const query = new URLSearchParams();
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.role) query.append('role', params.role);
     if (params?.search) query.append('search', params.search);
     if (params?.sort) query.set('sort', params.sort);
+
+    if (params?.is_active !== undefined) query.set("is_active", String(params.is_active));
+    if (params?.group) query.set("group", params.group);
+    if (params?.direction) query.set("direction", params.direction);
 
     return fetchWithAuth(`/api/admin/users?${query.toString()}`);
   },
@@ -424,12 +433,14 @@ export const adminAPI = {
     });
   },
 
-  async listClubs(params?: { skip?: number; limit?: number; include_inactive?: boolean }): Promise<ClubRecord[]> {
+  async listClubs(params?: { skip?: number; limit?: number; include_inactive?: boolean; search?: string; sort?: AdminSort }): Promise<ClubRecord[]> {
     const query = new URLSearchParams();
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.include_inactive) query.append('include_inactive', 'true');
 
+    if (params?.search) query.set("search", params.search);
+    if (params?.sort) query.set("sort", params.sort);
     return fetchWithAuth(`/api/admin/clubs?${query.toString()}`);
   },
 
@@ -478,8 +489,8 @@ export const newsAPI = {
   async getRelated(id: number) {
     return fetchPublicJson('/api/admin/news/public/' + id + '/related');
   },
-  async getAll(params?: {
-    status?: 'draft' | 'published' | 'archived';
+  async getAll(params?: { archived_items?: boolean;
+    status?: 'draft' | 'published' | 'archived' | 'scheduled';
     category?: string;
     search?: string;
     sort?: AdminSort;
@@ -491,10 +502,15 @@ export const newsAPI = {
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
     if (params?.sort) query.set('sort', params.sort);
+    if (params?.archived_items) query.set("archived_items", "true");
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
     return fetchWithAuth(`/api/admin/news?${query.toString()}`);
+  },
+
+  async restore(id: number) {
+    return fetchWithAuth('/api/admin/news/' + id + '/restore', { method: 'POST' });
   },
 
   async getById(id: number) {
@@ -547,7 +563,7 @@ export const newsAPI = {
 // ==================== EVENTS API ====================
 
 export const eventsAPI = {
-  async getAll(params?: {
+  async getAll(params?: { archived_items?: boolean;
     status?: 'draft' | 'published' | 'archived';
     category?: string;
     search?: string;
@@ -560,10 +576,15 @@ export const eventsAPI = {
     if (params?.category) query.append('category', params.category);
     if (params?.search) query.append('search', params.search);
     if (params?.sort) query.set('sort', params.sort);
+    if (params?.archived_items) query.set("archived_items", "true");
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
     return fetchWithAuth(`/api/admin/events?${query.toString()}`);
+  },
+
+  async restore(id: number) {
+    return fetchWithAuth('/api/admin/events/' + id + '/restore', { method: 'POST' });
   },
 
   async getById(id: number) {
@@ -790,7 +811,7 @@ export const uploadAPI = {
 // ==================== PAGES API ====================
 
 export const pagesAPI = {
-  async getAll(params?: { sort?: AdminSort;
+  async getAll(params?: { archived_items?: boolean; sort?: AdminSort;
     is_published?: boolean;
     template_type?: string;
     search?: string;
@@ -802,10 +823,15 @@ export const pagesAPI = {
     if (params?.template_type) query.append('template_type', params.template_type);
     if (params?.search) query.append('search', params.search);
     if (params?.sort) query.set('sort', params.sort);
+    if (params?.archived_items) query.set("archived_items", "true");
     if (params?.skip) query.append('skip', params.skip.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
     return fetchWithAuth(`/api/admin/pages?${query.toString()}`);
+  },
+
+  async restore(id: number) {
+    return fetchWithAuth('/api/admin/pages/' + id + '/restore', { method: 'POST' });
   },
 
   async getById(id: number) {

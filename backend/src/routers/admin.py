@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -119,6 +119,9 @@ def list_users(
     skip: int = 0,
     limit: int = 100,
     role: str = None,
+    is_active: bool | None = None,
+    group: str | None = None,
+    direction: str | None = None,
     search: str = None,
     sort: Literal["default", "newest", "oldest"] = "default",
     db: Session = Depends(get_db),
@@ -129,6 +132,12 @@ def list_users(
     """
     query = db.query(User)
 
+    if is_active is not None:
+        query = query.filter(User.is_active.is_(is_active))
+    if group and group.strip():
+        query = query.filter(User.group.icontains(group.strip()[:120], autoescape=True))
+    if direction and direction.strip():
+        query = query.filter(User.direction.icontains(direction.strip()[:120], autoescape=True))
     if role:
         query = query.filter(User.role == role)
 
@@ -349,7 +358,9 @@ def create_club(
 @router.get("/clubs", response_model=List[ClubResponse])
 def list_all_clubs(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = Query(100, ge=1, le=200),
+    search: str = "",
+    sort: Literal["default", "newest", "oldest"] = "default",
     include_inactive: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
@@ -362,8 +373,22 @@ def list_all_clubs(
     if not include_inactive:
         query = query.filter(Club.is_active == True)
 
+    if search.strip():
+        query = query.filter(Club.name.icontains(search.strip()[:120], autoescape=True))
+    if sort == "newest":
+        query = query.order_by(Club.created_at.desc(), Club.id.desc())
+    elif sort == "oldest":
+        query = query.order_by(Club.created_at.asc(), Club.id.asc())
+    else:
+        query = query.order_by(Club.name, Club.id)
     clubs = query.offset(skip).limit(limit).all()
     return clubs
+
+
+def close_club_requests(db: Session, club_id: int):
+    db.query(ClubMembership).filter(
+        ClubMembership.club_id == club_id, ClubMembership.status == "pending",
+    ).update({"status": "club_closed", "left_at": datetime.utcnow()}, synchronize_session=False)
 
 
 @router.put("/clubs/{club_id}", response_model=ClubResponse)
@@ -376,7 +401,7 @@ def update_club(
     """
     Update club information (admin only)
     """
-    club = db.query(Club).filter(Club.id == club_id).first()
+    club = db.query(Club).filter(Club.id == club_id).with_for_update().first()
     if not club:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -408,6 +433,8 @@ def update_club(
         raise HTTPException(status_code=409, detail="Club with this slug already exists")
 
     try:
+        if club.is_active and update_data.get("is_active") is False:
+            close_club_requests(db, club.id)
         for field, value in update_data.items():
             setattr(club, field, value)
         if update_data:
@@ -437,9 +464,7 @@ def deactivate_club(
 
     club.is_active = False
     # Close stale pending requests, keeping the historical rows for audit.
-    db.query(ClubMembership).filter(
-        ClubMembership.club_id == club_id, ClubMembership.status == "pending",
-    ).update({"status": "rejected"}, synchronize_session=False)
+    close_club_requests(db, club.id)
     record_audit(db, current_user, "club_deactivated", "club", club.id)
     db.commit()
 

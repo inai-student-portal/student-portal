@@ -18,9 +18,14 @@ export default function StaffSecurityPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const [checkError, setCheckError] = useState(false);
+  const [checkAttempt, setCheckAttempt] = useState(0);
   useEffect(() => {
-    mfaAPI.status().then(setStatus).catch(() => setError("Не удалось проверить состояние двухфакторной защиты."));
-  }, []);
+    let active = true;
+    mfaAPI.status().then(value => { if (active) setStatus(value); })
+      .catch(() => { if (active) setCheckError(true); });
+    return () => { active = false; };
+  }, [checkAttempt]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -74,7 +79,11 @@ export default function StaffSecurityPage() {
         {msg("Второй фактор защищает административный доступ, даже если пароль станет известен постороннему.")}
       </Text>
       {error && <Text role="alert" c="red" mb="md">{msg(error)}</Text>}
-      {!status && <Text role="status">{msg("Проверка состояния защиты...")}</Text>}
+      {!status && checkError && <div role="alert">
+        <Text c="red">{msg("Не удалось проверить состояние двухфакторной защиты.")}</Text>
+        <Button onClick={() => { setCheckError(false); setCheckAttempt(x => x + 1); }}>{msg("Повторить загрузку")}</Button>
+      </div>}
+      {!status && !checkError && <Text role="status">{msg("Проверка состояния защиты...")}</Text>}
 
       {status && !status.enabled && !recoveryCodes.length && (
         <Card withBorder padding="lg" radius="md">

@@ -1,5 +1,6 @@
 'use client';
 
+import { editorChanged } from "@/components/admin/EditorGuard";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -14,10 +15,12 @@ export default function EditPartnerPage() {
   const params = useParams();
   const partnerId = parseInt(params.id as string);
 
+  const [formError, setFormError] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [loadFailure, setLoadFailure] = useState("");
 
   // Form state
   const [title, setTitle] = useState('');
@@ -35,6 +38,7 @@ export default function EditPartnerPage() {
   async function loadPartner() {
     try {
       setInitialLoading(true);
+      setLoadFailure("");
       const data = await partnersAPI.getById(partnerId);
 
       setTitle(data.title || '');
@@ -46,7 +50,7 @@ export default function EditPartnerPage() {
       setDetails(data.details && data.details.length > 0 ? data.details : ['']);
     } catch (error) {
       console.error('Failed to load partner:', error);
-      alert(msg("Ошибка при загрузке данных"));
+      setLoadFailure(error instanceof Error ? error.message : "Не удалось загрузить запись.");
     } finally {
       setInitialLoading(false);
     }
@@ -69,10 +73,12 @@ export default function EditPartnerPage() {
   }
 
   function addDetail() {
+    editorChanged();
     setDetails([...details, '']);
   }
 
   function removeDetail(index: number) {
+    editorChanged();
     setDetails(details.filter((_, i) => i !== index));
   }
 
@@ -84,9 +90,11 @@ export default function EditPartnerPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
+    setFormError("");
 
     if (!title) {
-      alert(msg("Заполните обязательное поле: Название"));
+      setFormError(msg("Заполните обязательное поле: Название"));
       return;
     }
 
@@ -106,14 +114,21 @@ export default function EditPartnerPage() {
       };
 
       await partnersAPI.update(partnerId, data);
+      editorChanged(false);
       router.push('/admin/partners');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to update partner:', error);
-      alert(msg("Ошибка при обновлении:") + " " + (error.message ? msg(error.message) : msg("Неизвестная ошибка")));
+      setFormError(msg("Ошибка при обновлении:") + " " + (error instanceof Error ? msg(error.message) : msg("Неизвестная ошибка")));
     } finally {
       setLoading(false);
     }
   }
+
+  if (loadFailure) return <div role="alert" className="space-y-3 p-5">
+    <p>{msg(loadFailure)}</p>
+    <Button type="button" onClick={() => void loadPartner()}>{msg("Повторить загрузку")}</Button>
+    <Link className="ml-3 underline" href="/admin/partners">{msg("Назад")}</Link>
+  </div>;
 
   if (initialLoading) {
     return (
@@ -142,7 +157,8 @@ export default function EditPartnerPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form data-admin-editor onSubmit={handleSubmit} className="space-y-6">
+        {formError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-800">{msg(formError)}</p>}
 
         {/* Basic Info */}
         <div className="bg-white border border-[#e4e8f0] rounded-2xl p-6 shadow-sm space-y-4">
@@ -168,6 +184,7 @@ export default function EditPartnerPage() {
 
           <TextInput
             label={msg("Ссылка на сайт")}
+            type="url"
             placeholder="https://example.com"
             value={link}
             onChange={(e) => setLink(e.currentTarget.value)}
@@ -273,6 +290,7 @@ export default function EditPartnerPage() {
           <Button
             type="submit"
             loading={loading}
+            disabled={uploading}
             leftSection={<IconDeviceFloppy size={16} />}
             className="bg-[#00c5b5] hover:bg-[#00b0a2]"
           >
